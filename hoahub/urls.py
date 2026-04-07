@@ -13,6 +13,7 @@ How URLs work in Django:
 
 from django.contrib import admin
 from django.urls import path, include
+from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
 
@@ -31,8 +32,8 @@ urlpatterns = [
     path('bookings/', include('bookings.urls')),     # Amenity reservations
     path('community/', include('community.urls')),   # Announcements, complaints
 
-    # Redirect the root URL to the dashboard
-    path('', include('dashboard.urls')),
+    # Redirect the root URL (/) to the dashboard
+    path('', lambda request: redirect('dashboard:home'), name='root'),
 ]
 
 # --- SECTION: Media File Serving (Development Only) ---
