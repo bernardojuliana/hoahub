@@ -1,76 +1,156 @@
 <!--
   FILE: templates/dashboard/admin_dashboard.html
   WHAT IT IS: Admin dashboard template
-  WHAT IT DOES: Shows an overview of system activity for admin users
-  WHY IT EXISTS: Admins need a central place to see pending tasks at a glance
-
-  This template extends base.html and will be populated in Phase 3.
+  WHAT IT DOES: Shows the admin an overview of the HOA system —
+                pending approvals count and quick links to all modules
+  WHY IT EXISTS: Admins need a central control panel to manage the HOA
 -->
 {% extends "base.html" %}
 
 {% block title %}Admin Dashboard{% endblock %}
 
 {% block content %}
-<div class="row mb-4">
-  <div class="col">
-    <h2 class="fw-bold">
-      <i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard
-    </h2>
-    <p class="text-muted">Welcome back, {{ user.get_full_name|default:user.username }}. Here's what needs your attention.</p>
-  </div>
+
+<!-- Page Header -->
+<div class="mb-4">
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard
+  </h3>
+  <p class="text-muted small">
+    Welcome back, {{ user.get_full_name|default:user.username }}.
+  </p>
 </div>
 
-<!-- Placeholder cards — will be filled with real data in Phase 3 -->
-<div class="row g-4">
+<!-- --- SECTION: Summary Cards --- -->
+<div class="row g-3 mb-4">
 
+  <!-- Pending Approvals Card -->
   <div class="col-md-3">
-    <div class="card border-warning shadow-sm text-center">
-      <div class="card-body">
-        <i class="bi bi-person-plus-fill fs-1 text-warning"></i>
-        <h5 class="card-title mt-2">Pending Approvals</h5>
-        <p class="display-6 fw-bold text-warning">—</p>
-        <a href="#" class="btn btn-warning btn-sm">Review</a>
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-warning bg-opacity-10 rounded p-3">
+          <i class="bi bi-person-clock text-warning fs-3"></i>
+        </div>
+        <div>
+          <div class="fs-3 fw-bold">{{ pending_count }}</div>
+          <div class="text-muted small">Pending Approvals</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <a href="{% url 'accounts:pending_approvals' %}" class="btn btn-warning btn-sm w-100">
+          Review Now
+        </a>
       </div>
     </div>
   </div>
 
+  <!-- Payments — placeholder until Phase 5 -->
   <div class="col-md-3">
-    <div class="card border-success shadow-sm text-center">
-      <div class="card-body">
-        <i class="bi bi-credit-card-fill fs-1 text-success"></i>
-        <h5 class="card-title mt-2">Payments to Verify</h5>
-        <p class="display-6 fw-bold text-success">—</p>
-        <a href="#" class="btn btn-success btn-sm">Review</a>
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-success bg-opacity-10 rounded p-3">
+          <i class="bi bi-credit-card text-success fs-3"></i>
+        </div>
+        <div>
+          <div class="fs-3 fw-bold text-muted">—</div>
+          <div class="text-muted small">Payments Pending</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 5</span>
       </div>
     </div>
   </div>
 
+  <!-- Bookings — placeholder until Phase 6 -->
   <div class="col-md-3">
-    <div class="card border-info shadow-sm text-center">
-      <div class="card-body">
-        <i class="bi bi-calendar-check-fill fs-1 text-info"></i>
-        <h5 class="card-title mt-2">Active Bookings</h5>
-        <p class="display-6 fw-bold text-info">—</p>
-        <a href="#" class="btn btn-info btn-sm">View</a>
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-info bg-opacity-10 rounded p-3">
+          <i class="bi bi-calendar-check text-info fs-3"></i>
+        </div>
+        <div>
+          <div class="fs-3 fw-bold text-muted">—</div>
+          <div class="text-muted small">Active Bookings</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 6</span>
       </div>
     </div>
   </div>
 
+  <!-- Assets — placeholder until Phase 4 -->
   <div class="col-md-3">
-    <div class="card border-danger shadow-sm text-center">
-      <div class="card-body">
-        <i class="bi bi-chat-left-text-fill fs-1 text-danger"></i>
-        <h5 class="card-title mt-2">Open Complaints</h5>
-        <p class="display-6 fw-bold text-danger">—</p>
-        <a href="#" class="btn btn-danger btn-sm">View</a>
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-primary bg-opacity-10 rounded p-3">
+          <i class="bi bi-box-seam text-primary fs-3"></i>
+        </div>
+        <div>
+          <div class="fs-3 fw-bold text-muted">—</div>
+          <div class="text-muted small">Assets on Borrow</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 4</span>
       </div>
     </div>
   </div>
 
 </div>
+<!-- END: Summary Cards -->
 
-<div class="alert alert-info mt-4">
-  <i class="bi bi-info-circle me-1"></i>
-  <strong>Phase 1 Complete.</strong> Full dashboard data will be connected in Phase 3.
+
+<!-- --- SECTION: Quick Links --- -->
+<div class="row g-3">
+
+  <!-- User Management -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-people me-2 text-primary"></i>User Management
+        </h6>
+        <a href="{% url 'accounts:pending_approvals' %}" class="list-group-item list-group-item-action rounded d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-person-check me-2"></i>Pending Approvals</span>
+          {% if pending_count > 0 %}
+            <span class="badge bg-warning text-dark">{{ pending_count }}</span>
+          {% endif %}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payments Quick Link -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-cash-stack me-2 text-success"></i>Payments
+        </h6>
+        <p class="text-muted small mb-0">
+          Payment management will be available in Phase 5.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Community Quick Link -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3">
+          <i class="bi bi-megaphone me-2 text-warning"></i>Community
+        </h6>
+        <p class="text-muted small mb-0">
+          Announcements and complaints will be available in Phase 7.
+        </p>
+      </div>
+    </div>
+  </div>
+
 </div>
+<!-- END: Quick Links -->
+
 {% endblock %}
