@@ -4,9 +4,6 @@ WHAT IT IS: Database models for the accounts app
 WHAT IT DOES: Defines the CustomUser model with HOA-specific fields like role and address
 WHY IT EXISTS: Django's default User model doesn't have fields for HOA roles
               (Admin, Homeowner, Tenant), so we extend it with our own fields.
-
-NOTE: This is a STUB for Phase 1 to allow the project to start.
-      Full model with all fields is built in Phase 2.
 """
 
 from django.contrib.auth.models import AbstractUser
