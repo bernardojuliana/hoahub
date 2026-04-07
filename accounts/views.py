@@ -1,3 +1,288 @@
-from django.shortcuts import render
+"""
+FILE: accounts/views.py
+WHAT IT IS: View functions for the accounts app
+WHAT IT DOES: Handles user registration, login, logout, profile, and admin approvals
+WHY IT EXISTS: Each URL the user visits needs a view function to process the request
+               and return the right HTML page or redirect.
 
-# Create your views here.
+Views defined here:
+  - register_view          → new user sign-up page
+  - login_view             → login page with role-based redirect
+  - logout_view            → logs out and redirects to login
+  - profile_view           → view and edit your own profile
+  - pending_approvals_view → admin only: list of users waiting for approval
+  - approve_user_view      → admin only: approve a pending user
+  - reject_user_view       → admin only: reject/delete a pending user
+"""
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+
+from .models import CustomUser, UserRole
+from .forms import RegistrationForm, ProfileEditForm
+
+
+# --- SECTION: Helper — Admin Access Check ---
+# Purpose: A reusable check to block non-admins from admin-only pages.
+# If the user is not an admin, redirect them to their dashboard with an error.
+
+def admin_required(view_func):
+    """
+    Decorator that checks if the logged-in user has the ADMIN role.
+    If not, they are redirected to the dashboard with an error message.
+
+    Usage: Place @admin_required above any view that only admins should access.
+    """
+    def wrapper(request, *args, **kwargs):
+        # First make sure they are logged in
+        if not request.user.is_authenticated:
+            return redirect('accounts:login')
+
+        # Then check if they are an admin
+        # IMPORTANT: This prevents homeowners/tenants from accessing admin pages
+        if request.user.role != UserRole.ADMIN:
+            messages.error(request, "You do not have permission to access that page.")
+            return redirect('dashboard:home')
+
+        return view_func(request, *args, **kwargs)
+
+    # Preserve the original function name (needed for Django's URL resolver)
+    wrapper.__name__ = view_func.__name__
+    return wrapper
+
+
+# --- SECTION: Registration View ---
+# Purpose: Show the sign-up form and create a new (unapproved) user account.
+
+def register_view(request):
+    """
+    Handles new user registration.
+
+    GET  → Show the blank registration form
+    POST → Validate the form, create the user (inactive until admin approves),
+           show a success message, redirect to login page
+
+    NOTE: New users are created with is_approved=False and is_active=False.
+          They cannot log in until an admin approves their account.
+    """
+
+    # If the user is already logged in, send them to the dashboard
+    if request.user.is_authenticated:
+        return redirect('dashboard:home')
+
+    if request.method == 'POST':
+        # Bind the submitted form data (and any uploaded files) to the form
+        form = RegistrationForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            # Save the new user but don't commit to the database yet
+            # We need to set extra fields first
+            new_user = form.save(commit=False)
+
+            # IMPORTANT: Set the account as inactive until admin approves it
+            # is_active=False means the user cannot log in at all
+            new_user.is_active = False
+            new_user.is_approved = False
+
+            # Now save to the database
+            new_user.save()
+
+            # Show a success message and redirect to login
+            messages.success(
+                request,
+                "Your account has been submitted for approval. "
+                "You will be able to log in once an admin approves your account."
+            )
+            return redirect('accounts:login')
+
+        # If the form has errors, fall through to re-render the form with error messages
+
+    else:
+        # GET request — show a fresh empty form
+        form = RegistrationForm()
+
+    return render(request, 'accounts/register.html', {'form': form})
+
+
+# --- SECTION: Login View ---
+# Purpose: Authenticate the user and redirect them to the right dashboard.
+
+def login_view(request):
+    """
+    Handles user login.
+
+    GET  → Show the login form
+    POST → Validate credentials, check approval status, log in, redirect by role
+
+    Role-based redirect:
+      ADMIN     → /dashboard/home/ (admin dashboard)
+      HOMEOWNER → /dashboard/home/ (member dashboard)
+      TENANT    → /dashboard/home/ (member dashboard)
+
+    The dashboard/views.py then checks the role and shows the right template.
+    """
+
+    # If already logged in, go to dashboard
+    if request.user.is_authenticated:
+        return redirect('dashboard:home')
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '').strip()
+
+        # Authenticate checks username + password against the database
+        # NOTE: Django uses hashed passwords — we never compare plain text
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None:
+            # Check if the admin has approved this account
+            # IMPORTANT: Even if the password is correct, unapproved users cannot log in
+            if not user.is_approved:
+                messages.warning(
+                    request,
+                    "Your account is pending admin approval. "
+                    "Please wait for the HOA admin to activate your account."
+                )
+                return redirect('accounts:login')
+
+            # Everything checks out — log the user in
+            login(request, user)
+            messages.success(request, f"Welcome back, {user.get_full_name() or user.username}!")
+
+            # Redirect to the dashboard (dashboard view handles role-based display)
+            return redirect('dashboard:home')
+
+        else:
+            # Wrong username or password
+            messages.error(request, "Invalid username or password. Please try again.")
+
+    return render(request, 'accounts/login.html')
+
+
+# --- SECTION: Logout View ---
+# Purpose: Log the user out and redirect to the login page.
+
+@login_required
+def logout_view(request):
+    """
+    Logs the current user out.
+    Only accepts POST requests to prevent logout via a link (CSRF protection).
+    """
+    if request.method == 'POST':
+        logout(request)
+        messages.info(request, "You have been logged out successfully.")
+    return redirect('accounts:login')
+
+
+# --- SECTION: Profile View ---
+# Purpose: Show the user's profile and let them edit their own information.
+
+@login_required
+def profile_view(request):
+    """
+    Handles viewing and editing the logged-in user's own profile.
+
+    GET  → Show the profile form pre-filled with current info
+    POST → Validate and save the updated profile info
+
+    NOTE: Users can only edit their OWN profile — they cannot access others'.
+          The request.user is always the currently logged-in user.
+    """
+
+    # The user editing their profile is always the one currently logged in
+    # IMPORTANT: We never let users pass a user ID in the URL here
+    #            (that would allow accessing another user's profile)
+    user = request.user
+
+    if request.method == 'POST':
+        form = ProfileEditForm(request.POST, request.FILES, instance=user)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Your profile has been updated successfully.")
+            return redirect('accounts:profile')
+
+    else:
+        # Pre-fill the form with the current user's data
+        form = ProfileEditForm(instance=user)
+
+    return render(request, 'accounts/profile.html', {
+        'form': form,
+        'user_profile': user,
+    })
+
+
+# --- SECTION: Admin — Pending Approvals List ---
+# Purpose: Show admins a list of users who have registered but not yet been approved.
+
+@admin_required
+def pending_approvals_view(request):
+    """
+    Admin-only view showing all users with is_approved=False.
+    Admins can approve or reject each pending account from this page.
+    """
+
+    # Get all users who are waiting for approval
+    # is_active=False means they registered but haven't been approved yet
+    pending_users = CustomUser.objects.filter(
+        is_approved=False,
+        is_active=False
+    ).order_by('date_joined')
+
+    return render(request, 'accounts/pending_approvals.html', {
+        'pending_users': pending_users,
+    })
+
+
+# --- SECTION: Admin — Approve User ---
+# Purpose: Admin approves a pending user, making their account active.
+
+@admin_required
+def approve_user_view(request, user_id):
+    """
+    Admin approves a specific user account.
+    Sets is_approved=True and is_active=True so they can log in.
+    """
+
+    if request.method == 'POST':
+        # get_object_or_404 safely fetches the user, or shows a 404 if not found
+        user_to_approve = get_object_or_404(CustomUser, id=user_id)
+
+        # Activate the account
+        user_to_approve.is_approved = True
+        user_to_approve.is_active = True
+        user_to_approve.save()
+
+        messages.success(
+            request,
+            f"{user_to_approve.get_full_name() or user_to_approve.username}'s "
+            f"account has been approved."
+        )
+
+    return redirect('accounts:pending_approvals')
+
+
+# --- SECTION: Admin — Reject User ---
+# Purpose: Admin rejects and deletes a pending user's registration.
+
+@admin_required
+def reject_user_view(request, user_id):
+    """
+    Admin rejects and permanently deletes a pending user account.
+    This is used when a registration is fraudulent or doesn't belong to the HOA.
+    """
+
+    if request.method == 'POST':
+        user_to_reject = get_object_or_404(CustomUser, id=user_id)
+        username = user_to_reject.get_full_name() or user_to_reject.username
+
+        # Only allow rejecting accounts that are still pending
+        if not user_to_reject.is_approved:
+            user_to_reject.delete()
+            messages.warning(request, f"{username}'s registration has been rejected and removed.")
+        else:
+            messages.error(request, "Cannot reject an already approved account.")
+
+    return redirect('accounts:pending_approvals')
