@@ -1,0 +1,16 @@
+# FILE: requirements.txt
+# WHAT IT IS: Python package dependency list
+# WHAT IT DOES: Lists every package that needs to be installed for HOA Hub to run
+# WHY IT EXISTS: Anyone setting up the project can run: pip install -r requirements.txt
+
+# --- Core Framework ---
+Django                # Web framework — the foundation of HOA Hub
+
+# --- Database Adapter ---
+mysqlclient           # Connects Django to MySQL (requires MySQL client libs installed)
+
+# --- Environment Variables ---
+python-decouple       # Reads SECRET_KEY and DB credentials from the .env file
+
+# --- Image/File Handling ---
+Pillow                # Required for Django's ImageField — handles payment proof uploads
