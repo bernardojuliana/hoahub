@@ -64,6 +64,15 @@ class CustomUser(AbstractUser):
         help_text="Admin must approve this account before the user can log in"
     )
 
+    # Document upload — for rental agreements, valid IDs, proof of residency
+    # IMPORTANT: Only jpg, png, pdf allowed — validated in forms.py
+    document = models.FileField(
+        upload_to='documents/',   # Saved inside media/documents/
+        blank=True,
+        null=True,
+        help_text="Upload a valid ID, rental agreement, or proof of residency (JPG, PNG, PDF only)"
+    )
+
     def __str__(self):
         """String representation — shows in Django admin and dropdowns"""
         return f"{self.get_full_name() or self.username} ({self.role})"
