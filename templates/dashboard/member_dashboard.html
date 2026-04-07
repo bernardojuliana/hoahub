@@ -1,0 +1,65 @@
+<!--
+  FILE: templates/dashboard/member_dashboard.html
+  WHAT IT IS: Member dashboard template (for Homeowners and Tenants)
+  WHAT IT DOES: Shows personal payment status, bookings, and announcements
+  WHY IT EXISTS: Members need a summary of their account activity
+
+  This template extends base.html and will be populated in Phase 3.
+-->
+{% extends "base.html" %}
+
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col">
+    <h2 class="fw-bold">
+      <i class="bi bi-house-door me-2 text-primary"></i>My Dashboard
+    </h2>
+    <p class="text-muted">Welcome, {{ user.get_full_name|default:user.username }}. Here's your account summary.</p>
+  </div>
+</div>
+
+<!-- Placeholder cards — will be filled with real data in Phase 3 -->
+<div class="row g-4">
+
+  <div class="col-md-4">
+    <div class="card border-success shadow-sm text-center">
+      <div class="card-body">
+        <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+        <h5 class="card-title mt-2">Payment Status</h5>
+        <p class="text-muted small">Your latest dues status will appear here.</p>
+        <a href="#" class="btn btn-success btn-sm">View Payments</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-primary shadow-sm text-center">
+      <div class="card-body">
+        <i class="bi bi-calendar2-event-fill fs-1 text-primary"></i>
+        <h5 class="card-title mt-2">My Bookings</h5>
+        <p class="text-muted small">Your active amenity reservations will appear here.</p>
+        <a href="#" class="btn btn-primary btn-sm">View Bookings</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-warning shadow-sm text-center">
+      <div class="card-body">
+        <i class="bi bi-megaphone-fill fs-1 text-warning"></i>
+        <h5 class="card-title mt-2">Announcements</h5>
+        <p class="text-muted small">Latest HOA announcements will appear here.</p>
+        <a href="#" class="btn btn-warning btn-sm">Read All</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="alert alert-info mt-4">
+  <i class="bi bi-info-circle me-1"></i>
+  <strong>Phase 1 Complete.</strong> Full member dashboard data will be connected in Phase 3.
+</div>
+{% endblock %}
