@@ -1,3 +1,84 @@
+"""
+FILE: accounts/models.py
+WHAT IT IS: Database models for the accounts app
+WHAT IT DOES: Defines the CustomUser model with HOA-specific fields like role and address
+WHY IT EXISTS: Django's default User model doesn't have fields for HOA roles
+              (Admin, Homeowner, Tenant), so we extend it with our own fields.
+
+NOTE: This is a STUB for Phase 1 to allow the project to start.
+      Full model with all fields is built in Phase 2.
+"""
+
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-# Create your models here.
+
+# --- SECTION: Role Choices ---
+# Purpose: Define the three user roles in the HOA system.
+# Each user can be an Admin, a Homeowner, or a Tenant.
+
+class UserRole(models.TextChoices):
+    ADMIN     = 'ADMIN',     'Admin'       # HOA staff/manager
+    HOMEOWNER = 'HOMEOWNER', 'Homeowner'   # Property owner
+    TENANT    = 'TENANT',    'Tenant'      # Renter/occupant
+
+
+# --- SECTION: Custom User Model ---
+# Purpose: Extend Django's built-in User model with HOA-specific fields.
+# NOTE: We inherit from AbstractUser so we keep all of Django's auth features
+#       (password hashing, sessions, permissions) while adding our own fields.
+
+class CustomUser(AbstractUser):
+    """
+    The main user model for HOA Hub.
+    Extends Django's AbstractUser with:
+      - role: What type of user this is (Admin, Homeowner, Tenant)
+      - address: Which unit/house they live in
+      - contact_number: Phone number for HOA contact
+      - is_approved: Admin must approve new accounts before they can log in
+    """
+
+    # What type of HOA member this user is
+    role = models.CharField(
+        max_length=20,
+        choices=UserRole.choices,
+        default=UserRole.HOMEOWNER,
+        help_text="User's role in the HOA system"
+    )
+
+    # Their house/unit address in the HOA
+    address = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="House or unit address within the subdivision"
+    )
+
+    # Contact number for HOA communications
+    contact_number = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text="Phone number for HOA contact"
+    )
+
+    # IMPORTANT: New accounts must be approved by admin before logging in
+    # This prevents unauthorized people from accessing the HOA system
+    is_approved = models.BooleanField(
+        default=False,
+        help_text="Admin must approve this account before the user can log in"
+    )
+
+    def __str__(self):
+        """String representation — shows in Django admin and dropdowns"""
+        return f"{self.get_full_name() or self.username} ({self.role})"
+
+    def is_admin(self):
+        """Helper method — returns True if this user is an Admin"""
+        return self.role == UserRole.ADMIN
+
+    def is_homeowner(self):
+        """Helper method — returns True if this user is a Homeowner"""
+        return self.role == UserRole.HOMEOWNER
+
+    def is_tenant(self):
+        """Helper method — returns True if this user is a Tenant"""
+        return self.role == UserRole.TENANT
