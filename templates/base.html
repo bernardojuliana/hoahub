@@ -115,7 +115,7 @@
           </li>
 
           <li class="nav-item">
-            <a class="nav-link" href="#">
+            <a class="nav-link" href="{% url 'payments:my_payments' %}">
               <i class="bi bi-credit-card me-1"></i> Payments
             </a>
           </li>
@@ -149,6 +149,21 @@
               <li>
                 <a class="dropdown-item" href="{% url 'accounts:pending_approvals' %}">
                   <i class="bi bi-person-check me-1"></i> User Approvals
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'payments:admin_dues_list' %}">
+                  <i class="bi bi-cash-stack me-1"></i> Dues Management
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'payments:admin_payments_list' %}">
+                  <i class="bi bi-receipt me-1"></i> Payment Submissions
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'assets:admin_asset_list' %}">
+                  <i class="bi bi-box-seam me-1"></i> Asset Inventory
                 </a>
               </li>
               <li>

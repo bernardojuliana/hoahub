@@ -1,16 +1,38 @@
 """
 FILE: payments/urls.py
 WHAT IT IS: URL routes for the payments app
-WHAT IT DOES: Maps URL paths to payment submission and verification views
+WHAT IT DOES: Maps URL paths to payment views
 WHY IT EXISTS: Keeps all payment-related URLs organized in one place
 
-Routes will be added in Phase 5.
+Routes defined here:
+  Member:
+    /payments/                    → my dues and payment history
+    /payments/submit/<due_id>/    → submit proof of payment for a due
+
+  Admin:
+    /payments/admin/dues/           → all dues list
+    /payments/admin/dues/create/    → create a new due
+    /payments/admin/dues/delete/1/  → delete a due
+    /payments/admin/submissions/    → all payment submissions
+    /payments/admin/verify/1/       → verify a payment
+    /payments/admin/reject/1/       → reject a payment
 """
 
 from django.urls import path
+from . import views
 
 app_name = 'payments'
 
 urlpatterns = [
-    # Phase 5 will populate this
+    # --- Member URLs ---
+    path('',                          views.my_payments,     name='my_payments'),
+    path('submit/<int:due_id>/',      views.payment_submit,  name='payment_submit'),
+
+    # --- Admin URLs ---
+    path('admin/dues/',                         views.admin_dues_list,      name='admin_dues_list'),
+    path('admin/dues/create/',                  views.admin_due_create,     name='admin_due_create'),
+    path('admin/dues/delete/<int:due_id>/',     views.admin_due_delete,     name='admin_due_delete'),
+    path('admin/submissions/',                  views.admin_payments_list,  name='admin_payments_list'),
+    path('admin/verify/<int:payment_id>/',      views.admin_verify_payment, name='admin_verify_payment'),
+    path('admin/reject/<int:payment_id>/',      views.admin_reject_payment, name='admin_reject_payment'),
 ]

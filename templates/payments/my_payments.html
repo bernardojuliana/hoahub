@@ -1,0 +1,181 @@
+<!--
+  FILE: templates/payments/my_payments.html
+  WHAT IT IS: Member payments page
+  WHAT IT DOES: Shows unpaid dues, paid dues, and payment history for the member
+  WHY IT EXISTS: Members need to see what they owe and track their payment submissions
+-->
+{% extends "base.html" %}
+
+{% block title %}My Payments{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-credit-card me-2 text-primary"></i>My Payments
+  </h3>
+  <p class="text-muted small">View your dues and payment history</p>
+</div>
+
+<!-- Delinquency Warning -->
+{% if is_delinquent %}
+<div class="alert alert-danger d-flex gap-2 align-items-center mb-4">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div>
+    <strong>You have overdue unpaid dues.</strong>
+    Please settle your balance as soon as possible to avoid penalties.
+  </div>
+</div>
+{% endif %}
+
+<!-- Unpaid Dues -->
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-exclamation-circle text-danger me-2"></i>Unpaid Dues
+</h5>
+
+{% if unpaid_dues %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for due in unpaid_dues %}
+          <tr>
+            <td>{{ due.get_due_type_display }}</td>
+            <td class="text-muted small">{{ due.description|default:"—" }}</td>
+            <td class="fw-bold">PHP {{ due.amount }}</td>
+            <td>
+              {{ due.due_date|date:"M d, Y" }}
+              {% if due.is_overdue %}
+                <span class="badge bg-danger ms-1">Overdue</span>
+              {% endif %}
+            </td>
+            <td><span class="badge bg-warning text-dark">Unpaid</span></td>
+            <td>
+              <!-- Check if there's a pending payment already submitted for this due -->
+              {% with pending=due.payments.all %}
+                {% if pending|length > 0 and pending.0.status == 'PENDING' %}
+                  <span class="badge bg-info">Awaiting Verification</span>
+                {% elif pending|length > 0 and pending.0.status == 'REJECTED' %}
+                  <a href="{% url 'payments:payment_submit' due.id %}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-arrow-repeat me-1"></i>Resubmit
+                  </a>
+                {% else %}
+                  <a href="{% url 'payments:payment_submit' due.id %}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-upload me-1"></i>Pay Now
+                  </a>
+                {% endif %}
+              {% endwith %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-success mb-4">
+  <i class="bi bi-check-circle me-2"></i>You have no unpaid dues. You're all caught up!
+</div>
+{% endif %}
+
+<!-- Paid Dues -->
+{% if paid_dues %}
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-check-circle text-success me-2"></i>Paid Dues
+</h5>
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Type</th><th>Description</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for due in paid_dues %}
+          <tr>
+            <td>{{ due.get_due_type_display }}</td>
+            <td class="text-muted small">{{ due.description|default:"—" }}</td>
+            <td class="fw-bold">PHP {{ due.amount }}</td>
+            <td>{{ due.due_date|date:"M d, Y" }}</td>
+            <td><span class="badge bg-success">Paid</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Payment Submission History -->
+<h5 class="fw-semibold mb-3">
+  <i class="bi bi-clock-history text-secondary me-2"></i>Submission History
+</h5>
+
+{% if payment_history %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Due Type</th>
+            <th>Amount Paid</th>
+            <th>Reference #</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Admin Remarks</th>
+            <th>Proof</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for payment in payment_history %}
+          <tr>
+            <td>{{ payment.due.get_due_type_display }}</td>
+            <td class="fw-bold">PHP {{ payment.amount_paid }}</td>
+            <td class="text-muted small">{{ payment.reference_number|default:"—" }}</td>
+            <td class="text-muted small">{{ payment.date_submitted|date:"M d, Y" }}</td>
+            <td>
+              {% if payment.status == 'PENDING' %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% elif payment.status == 'VERIFIED' %}
+                <span class="badge bg-success">Verified</span>
+              {% else %}
+                <span class="badge bg-danger">Rejected</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ payment.admin_remarks|default:"—" }}</td>
+            <td>
+              <a href="{{ payment.proof_image.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-4 text-muted">
+    <i class="bi bi-inbox" style="font-size:2rem;"></i>
+    <p class="mt-2 mb-0">No payment submissions yet.</p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

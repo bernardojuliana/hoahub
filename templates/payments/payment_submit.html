@@ -1,0 +1,98 @@
+<!--
+  FILE: templates/payments/payment_submit.html
+  WHAT IT IS: Payment proof submission form
+  WHAT IT DOES: Member uploads their GCash screenshot or receipt for a specific due
+  WHY IT EXISTS: Members need to submit proof before their due can be marked as paid
+-->
+{% extends "base.html" %}
+
+{% block title %}Submit Payment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1">
+          <i class="bi bi-upload me-2 text-primary"></i>Submit Payment Proof
+        </h5>
+
+        <!-- Due Summary Box -->
+        <div class="alert alert-light border mb-4">
+          <div class="row">
+            <div class="col-6">
+              <div class="text-muted small">Due Type</div>
+              <div class="fw-semibold">{{ due.get_due_type_display }}</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted small">Amount Due</div>
+              <div class="fw-bold text-danger fs-5">PHP {{ due.amount }}</div>
+            </div>
+            <div class="col-12 mt-2">
+              <div class="text-muted small">Due Date</div>
+              <div class="fw-semibold">
+                {{ due.due_date|date:"F d, Y" }}
+                {% if due.is_overdue %}<span class="badge bg-danger ms-1">Overdue</span>{% endif %}
+              </div>
+            </div>
+            {% if due.description %}
+            <div class="col-12 mt-2">
+              <div class="text-muted small">Description</div>
+              <div>{{ due.description }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="alert alert-info small">
+          <i class="bi bi-info-circle me-1"></i>
+          Pay via <strong>GCash</strong> or <strong>bank transfer</strong> first, then upload your
+          screenshot or receipt below. The admin will verify your submission.
+        </div>
+
+        <!-- IMPORTANT: enctype="multipart/form-data" required for file upload -->
+        <!-- IMPORTANT: {% csrf_token %} protects this form -->
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Amount Paid (PHP) <span class="text-danger">*</span>
+            </label>
+            {{ form.amount_paid }}
+            {% if form.amount_paid.errors %}
+              <div class="text-danger small mt-1">{{ form.amount_paid.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">
+              Proof of Payment <span class="text-danger">*</span>
+            </label>
+            {{ form.proof_image }}
+            <div class="form-text">Upload a screenshot or photo of your GCash receipt, bank transfer confirmation, or payment slip. (JPG, PNG, or PDF — max 5MB)</div>
+            {% if form.proof_image.errors %}
+              <div class="text-danger small mt-1">{{ form.proof_image.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Reference Number</label>
+            {{ form.reference_number }}
+            <div class="form-text">Optional — GCash reference #, bank transaction ID, etc.</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i>Submit Payment
+            </button>
+            <a href="{% url 'payments:my_payments' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
