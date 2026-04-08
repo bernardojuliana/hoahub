@@ -1,0 +1,94 @@
+<!--
+  FILE: templates/community/announcements_list.html
+  WHAT IT IS: Announcements page
+  WHAT IT DOES: Shows all published announcements to members; admins see drafts too
+  WHY IT EXISTS: Members need to stay informed about HOA news and updates
+-->
+{% extends "base.html" %}
+
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-megaphone me-2 text-primary"></i>Announcements
+    </h3>
+    <p class="text-muted small mb-0">HOA news, reminders, and updates</p>
+  </div>
+  {% if user.role == 'ADMIN' %}
+  <a href="{% url 'community:admin_announcement_create' %}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Post Announcement
+  </a>
+  {% endif %}
+</div>
+
+{% if announcements %}
+<div class="row g-3">
+  {% for announcement in announcements %}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h5 class="fw-bold mb-1">
+              <a href="{% url 'community:announcement_detail' announcement.id %}"
+                 class="text-decoration-none text-dark">
+                {{ announcement.title }}
+              </a>
+            </h5>
+            <div class="text-muted small mb-2">
+              <i class="bi bi-clock me-1"></i>{{ announcement.date_created|date:"F d, Y" }}
+              {% if announcement.posted_by %}
+                &mdash; Posted by {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}
+              {% endif %}
+            </div>
+            <p class="mb-0 text-muted">{{ announcement.content|truncatechars:180 }}</p>
+          </div>
+          <div class="ms-3 text-end flex-shrink-0">
+            <!-- Status badge — only visible to admins -->
+            {% if user.role == 'ADMIN' %}
+              {% if announcement.status == 'PUBLISHED' %}
+                <span class="badge bg-success mb-2 d-block">Published</span>
+              {% else %}
+                <span class="badge bg-secondary mb-2 d-block">Draft</span>
+              {% endif %}
+              <a href="{% url 'community:admin_announcement_edit' announcement.id %}"
+                 class="btn btn-outline-primary btn-sm me-1">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form method="post" action="{% url 'community:admin_announcement_delete' announcement.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm"
+                  onclick="return confirm('Delete this announcement?')">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        <a href="{% url 'community:announcement_detail' announcement.id %}"
+           class="btn btn-link btn-sm ps-0 mt-2 text-primary">
+          Read more <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-megaphone text-muted" style="font-size:3rem;"></i>
+    <h5 class="mt-3">No announcements yet</h5>
+    <p class="text-muted">Check back later for HOA news and updates.</p>
+    {% if user.role == 'ADMIN' %}
+    <a href="{% url 'community:admin_announcement_create' %}" class="btn btn-primary">Post First Announcement</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

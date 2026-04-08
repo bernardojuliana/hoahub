@@ -1,0 +1,66 @@
+<!--
+  FILE: templates/community/admin_complaint_update.html
+  WHAT IT IS: Admin complaint status update form
+  WHAT IT DOES: Admin updates the status and adds resolution notes to a complaint
+  WHY IT EXISTS: Admin needs to communicate progress back to the member
+-->
+{% extends "base.html" %}
+
+{% block title %}Update Complaint{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+
+    <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-link ps-0 mb-3 text-muted">
+      <i class="bi bi-arrow-left me-1"></i>Back to Complaints
+    </a>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1">
+          <i class="bi bi-pencil me-2 text-primary"></i>Update Complaint
+        </h5>
+
+        <!-- Complaint Summary -->
+        <div class="alert alert-light border mb-4">
+          <div class="fw-semibold mb-1">{{ complaint.subject }}</div>
+          <div class="text-muted small mb-1">
+            From: {{ complaint.submitted_by.get_full_name|default:complaint.submitted_by.username }}
+            &mdash; {{ complaint.date_submitted|date:"M d, Y" }}
+          </div>
+          <div class="text-muted small mb-1">
+            Category: {{ complaint.get_category_display }}
+          </div>
+          <p class="small mb-0">{{ complaint.description }}</p>
+        </div>
+
+        <!-- IMPORTANT: {% csrf_token %} required -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+            {{ form.status }}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Admin Notes</label>
+            {{ form.admin_notes }}
+            <div class="form-text">These notes are visible to the member.</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Update
+            </button>
+            <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -109,7 +109,7 @@
           </li>
 
           <li class="nav-item">
-            <a class="nav-link" href="#">
+            <a class="nav-link" href="{% url 'community:announcements_list' %}">
               <i class="bi bi-megaphone me-1"></i> Announcements
             </a>
           </li>
@@ -166,6 +166,17 @@
                   <i class="bi bi-box-seam me-1"></i> Asset Inventory
                 </a>
               </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'community:admin_complaints_list' %}">
+                  <i class="bi bi-chat-left-text me-1"></i> Complaints
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{% url 'community:donations_list' %}">
+                  <i class="bi bi-heart me-1"></i> Donations
+                </a>
+              </li>
+              <li><hr class="dropdown-divider" /></li>
               <li>
                 <a class="dropdown-item" href="#">
                   <i class="bi bi-bar-chart me-1"></i> Reports

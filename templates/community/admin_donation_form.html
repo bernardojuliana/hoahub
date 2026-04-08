@@ -1,0 +1,78 @@
+<!--
+  FILE: templates/community/admin_donation_form.html
+  WHAT IT IS: Admin donation logging form
+  WHAT IT DOES: Admin enters details of a donation received by the HOA
+  WHY IT EXISTS: All donations must be recorded for HOA transparency and accountability
+-->
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-heart me-2 text-danger"></i>{{ form_title }}
+        </h5>
+
+        <!-- IMPORTANT: {% csrf_token %} required -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Donor Name <span class="text-danger">*</span></label>
+            {{ form.donor_name }}
+            {% if form.donor_name.errors %}<div class="text-danger small mt-1">{{ form.donor_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Donation Type <span class="text-danger">*</span></label>
+              {{ form.donation_type }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Date Received <span class="text-danger">*</span></label>
+              {{ form.date_received }}
+              {% if form.date_received.errors %}<div class="text-danger small mt-1">{{ form.date_received.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Amount (PHP)</label>
+            {{ form.amount }}
+            <div class="form-text">For monetary donations only.</div>
+            {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Item Description</label>
+            {{ form.item_description }}
+            <div class="form-text">For physical donations — describe the items.</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Fund Allocation / Notes</label>
+            {{ form.fund_allocation }}
+            <div class="form-text">How was or will this donation be used?</div>
+          </div>
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Donation
+            </button>
+            <a href="{% url 'community:donations_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+<!--
+  FILE: templates/community/announcement_detail.html
+  WHAT IT IS: Single announcement detail page
+  WHAT IT DOES: Shows the full content of one announcement
+  WHY IT EXISTS: Members click "Read more" from the list to see the full post
+-->
+{% extends "base.html" %}
+
+{% block title %}{{ announcement.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-9">
+
+    <a href="{% url 'community:announcements_list' %}" class="btn btn-link ps-0 mb-3 text-muted">
+      <i class="bi bi-arrow-left me-1"></i>Back to Announcements
+    </a>
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <!-- Status badge for admin -->
+        {% if user.role == 'ADMIN' %}
+        <div class="mb-2">
+          {% if announcement.status == 'PUBLISHED' %}
+            <span class="badge bg-success">Published</span>
+          {% else %}
+            <span class="badge bg-secondary">Draft — not visible to members</span>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <h3 class="fw-bold mb-1">{{ announcement.title }}</h3>
+        <div class="text-muted small mb-4">
+          <i class="bi bi-clock me-1"></i>{{ announcement.date_created|date:"F d, Y" }}
+          {% if announcement.posted_by %}
+            &mdash; {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}
+          {% endif %}
+        </div>
+
+        <!-- Full announcement content -->
+        <div style="white-space: pre-line; line-height: 1.8;">{{ announcement.content }}</div>
+
+        <!-- Admin actions -->
+        {% if user.role == 'ADMIN' %}
+        <hr class="mt-4" />
+        <div class="d-flex gap-2">
+          <a href="{% url 'community:admin_announcement_edit' announcement.id %}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Edit
+          </a>
+          <form method="post" action="{% url 'community:admin_announcement_delete' announcement.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm"
+              onclick="return confirm('Delete this announcement?')">
+              <i class="bi bi-trash me-1"></i>Delete
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

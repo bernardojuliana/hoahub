@@ -1,0 +1,71 @@
+<!--
+  FILE: templates/community/my_complaints.html
+  WHAT IT IS: Member complaint tracking page
+  WHAT IT DOES: Shows the member all their submitted complaints and current statuses
+  WHY IT EXISTS: Members need to track the progress of their submissions
+-->
+{% extends "base.html" %}
+
+{% block title %}My Complaints & Requests{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-chat-left-text me-2 text-primary"></i>My Complaints & Requests
+  </h3>
+  <a href="{% url 'community:complaint_submit' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus me-1"></i>Submit New
+  </a>
+</div>
+
+{% if complaints %}
+<div class="row g-3">
+  {% for complaint in complaints %}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="fw-bold mb-1">{{ complaint.subject }}</h6>
+            <div class="text-muted small mb-2">
+              <span class="badge bg-secondary me-2">{{ complaint.get_category_display }}</span>
+              <i class="bi bi-clock me-1"></i>{{ complaint.date_submitted|date:"M d, Y" }}
+            </div>
+            <p class="text-muted small mb-0">{{ complaint.description|truncatechars:120 }}</p>
+          </div>
+          <div class="ms-3 text-end flex-shrink-0">
+            {% if complaint.status == 'RECEIVED' %}
+              <span class="badge bg-info">Received</span>
+            {% elif complaint.status == 'IN_PROGRESS' %}
+              <span class="badge bg-warning text-dark">In Progress</span>
+            {% else %}
+              <span class="badge bg-success">Resolved</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if complaint.admin_notes %}
+        <div class="alert alert-light border mt-3 mb-0 small">
+          <strong><i class="bi bi-person-gear me-1"></i>Admin Note:</strong>
+          {{ complaint.admin_notes }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-chat-left-text text-muted" style="font-size:3rem;"></i>
+    <h5 class="mt-3">No complaints or requests yet</h5>
+    <p class="text-muted">Submit a complaint or service request to the HOA.</p>
+    <a href="{% url 'community:complaint_submit' %}" class="btn btn-primary">Submit Now</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

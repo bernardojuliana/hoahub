@@ -1,0 +1,58 @@
+<!--
+  FILE: templates/community/admin_announcement_form.html
+  WHAT IT IS: Create/Edit announcement form (admin only)
+  WHAT IT DOES: Admin writes and saves an announcement as Draft or Published
+  WHY IT EXISTS: Both create and edit share the same form layout
+-->
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-megaphone me-2 text-primary"></i>{{ form_title }}
+        </h5>
+
+        <!-- IMPORTANT: {% csrf_token %} required -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+            {{ form.title }}
+            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Content <span class="text-danger">*</span></label>
+            {{ form.content }}
+            {% if form.content.errors %}<div class="text-danger small mt-1">{{ form.content.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Status</label>
+            {{ form.status }}
+            <div class="form-text">
+              <strong>Draft</strong> = only you can see it.
+              <strong>Published</strong> = all members can see it.
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Announcement
+            </button>
+            <a href="{% url 'community:announcements_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

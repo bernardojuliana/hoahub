@@ -1,3 +1,288 @@
-from django.shortcuts import render
+"""
+FILE: community/views.py
+WHAT IT IS: View functions for the community app
+WHAT IT DOES: Handles announcements, complaints/requests, and donation logs
+WHY IT EXISTS: Each URL needs a view to process the request and return a response.
 
-# Create your views here.
+Views defined here:
+  --- Shared/Member views ---
+  announcements_list     → all published announcements (members) / all (admin)
+  announcement_detail    → view a single announcement
+  complaint_submit       → member submits a complaint or request
+  my_complaints          → member tracks their own complaint submissions
+  donations_list         → public donation log visible to all members
+
+  --- Admin views ---
+  admin_announcement_create → create a new announcement
+  admin_announcement_edit   → edit an announcement
+  admin_announcement_delete → delete an announcement
+  admin_complaints_list     → all complaints with status filter
+  admin_complaint_update    → admin updates status and adds notes
+  admin_donation_log        → admin views and logs donations
+  admin_donation_create     → admin creates a donation record
+  admin_donation_delete     → admin deletes a donation record
+"""
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+
+from .models import (
+    Announcement, AnnouncementStatus,
+    Complaint, ComplaintStatus,
+    Donation
+)
+from .forms import AnnouncementForm, ComplaintForm, ComplaintUpdateForm, DonationForm
+from accounts.models import UserRole
+
+
+# --- SECTION: Helper — Admin Access Check ---
+
+def admin_required(view_func):
+    """Decorator to restrict a view to ADMIN role users only."""
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('accounts:login')
+        if request.user.role != UserRole.ADMIN:
+            messages.error(request, "You do not have permission to access that page.")
+            return redirect('dashboard:home')
+        return view_func(request, *args, **kwargs)
+    wrapper.__name__ = view_func.__name__
+    return wrapper
+
+
+# ============================================================
+# ANNOUNCEMENTS
+# ============================================================
+
+# --- SECTION: Announcements List ---
+# Members see only PUBLISHED. Admins see all (draft + published).
+
+@login_required
+def announcements_list(request):
+    """
+    Shows announcements to all logged-in users.
+    - Members only see PUBLISHED announcements.
+    - Admins see all announcements including drafts.
+    """
+    if request.user.role == UserRole.ADMIN:
+        announcements = Announcement.objects.all()
+    else:
+        announcements = Announcement.objects.filter(status=AnnouncementStatus.PUBLISHED)
+
+    return render(request, 'community/announcements_list.html', {
+        'announcements': announcements,
+    })
+
+
+# --- SECTION: Announcement Detail ---
+
+@login_required
+def announcement_detail(request, announcement_id):
+    """
+    Shows the full content of a single announcement.
+    Members can only view PUBLISHED announcements.
+    """
+    if request.user.role == UserRole.ADMIN:
+        announcement = get_object_or_404(Announcement, id=announcement_id)
+    else:
+        # IMPORTANT: Members cannot view draft announcements
+        announcement = get_object_or_404(
+            Announcement,
+            id=announcement_id,
+            status=AnnouncementStatus.PUBLISHED
+        )
+
+    return render(request, 'community/announcement_detail.html', {
+        'announcement': announcement,
+    })
+
+
+# --- SECTION: Admin — Create Announcement ---
+
+@admin_required
+def admin_announcement_create(request):
+    """Admin creates a new announcement (saved as Draft or Published)."""
+    if request.method == 'POST':
+        form = AnnouncementForm(request.POST)
+        if form.is_valid():
+            announcement = form.save(commit=False)
+            announcement.posted_by = request.user
+            announcement.save()
+            messages.success(request, f"Announcement '{announcement.title}' saved.")
+            return redirect('community:announcements_list')
+    else:
+        form = AnnouncementForm()
+
+    return render(request, 'community/admin_announcement_form.html', {
+        'form':       form,
+        'form_title': 'Create Announcement',
+    })
+
+
+# --- SECTION: Admin — Edit Announcement ---
+
+@admin_required
+def admin_announcement_edit(request, announcement_id):
+    """Admin edits an existing announcement."""
+    announcement = get_object_or_404(Announcement, id=announcement_id)
+
+    if request.method == 'POST':
+        form = AnnouncementForm(request.POST, instance=announcement)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Announcement updated.")
+            return redirect('community:announcements_list')
+    else:
+        form = AnnouncementForm(instance=announcement)
+
+    return render(request, 'community/admin_announcement_form.html', {
+        'form':         form,
+        'form_title':   f'Edit: {announcement.title}',
+        'announcement': announcement,
+    })
+
+
+# --- SECTION: Admin — Delete Announcement ---
+
+@admin_required
+def admin_announcement_delete(request, announcement_id):
+    """Admin deletes an announcement."""
+    announcement = get_object_or_404(Announcement, id=announcement_id)
+    if request.method == 'POST':
+        title = announcement.title
+        announcement.delete()
+        messages.success(request, f"'{title}' has been deleted.")
+    return redirect('community:announcements_list')
+
+
+# ============================================================
+# COMPLAINTS & REQUESTS
+# ============================================================
+
+# --- SECTION: Member — Submit Complaint ---
+
+@login_required
+def complaint_submit(request):
+    """Member submits a new complaint or service request."""
+    if request.method == 'POST':
+        form = ComplaintForm(request.POST)
+        if form.is_valid():
+            complaint = form.save(commit=False)
+            complaint.submitted_by = request.user
+            complaint.status = ComplaintStatus.RECEIVED
+            complaint.save()
+            messages.success(
+                request,
+                "Your complaint/request has been submitted. "
+                "You can track its status on this page."
+            )
+            return redirect('community:my_complaints')
+    else:
+        form = ComplaintForm()
+
+    return render(request, 'community/complaint_form.html', {'form': form})
+
+
+# --- SECTION: Member — My Complaints ---
+# IMPORTANT: Members only see their OWN complaints.
+
+@login_required
+def my_complaints(request):
+    """Shows the logged-in member their own complaint/request submissions."""
+    complaints = Complaint.objects.filter(submitted_by=request.user)
+    return render(request, 'community/my_complaints.html', {
+        'complaints': complaints,
+    })
+
+
+# --- SECTION: Admin — All Complaints ---
+
+@admin_required
+def admin_complaints_list(request):
+    """Admin sees all complaints across all members, filterable by status."""
+    status_filter = request.GET.get('status', '')
+    complaints = Complaint.objects.select_related('submitted_by')
+
+    if status_filter:
+        complaints = complaints.filter(status=status_filter)
+
+    return render(request, 'community/admin_complaints_list.html', {
+        'complaints':     complaints,
+        'status_choices': ComplaintStatus.choices,
+        'status_filter':  status_filter,
+    })
+
+
+# --- SECTION: Admin — Update Complaint Status ---
+
+@admin_required
+def admin_complaint_update(request, complaint_id):
+    """Admin updates the status and adds notes to a complaint."""
+    complaint = get_object_or_404(Complaint, id=complaint_id)
+
+    if request.method == 'POST':
+        form = ComplaintUpdateForm(request.POST, instance=complaint)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Complaint status updated.")
+            return redirect('community:admin_complaints_list')
+    else:
+        form = ComplaintUpdateForm(instance=complaint)
+
+    return render(request, 'community/admin_complaint_update.html', {
+        'form':      form,
+        'complaint': complaint,
+    })
+
+
+# ============================================================
+# DONATIONS
+# ============================================================
+
+# --- SECTION: Donations List (Public — all members can see) ---
+
+@login_required
+def donations_list(request):
+    """
+    Shows the public donation log.
+    All approved members can see this for HOA transparency.
+    """
+    donations = Donation.objects.all()
+    return render(request, 'community/donations_list.html', {
+        'donations': donations,
+    })
+
+
+# --- SECTION: Admin — Log New Donation ---
+
+@admin_required
+def admin_donation_create(request):
+    """Admin logs a new donation received by the HOA."""
+    if request.method == 'POST':
+        form = DonationForm(request.POST)
+        if form.is_valid():
+            donation = form.save(commit=False)
+            donation.logged_by = request.user
+            donation.save()
+            messages.success(request, "Donation logged successfully.")
+            return redirect('community:donations_list')
+    else:
+        form = DonationForm()
+
+    return render(request, 'community/admin_donation_form.html', {
+        'form':       form,
+        'form_title': 'Log New Donation',
+    })
+
+
+# --- SECTION: Admin — Delete Donation ---
+
+@admin_required
+def admin_donation_delete(request, donation_id):
+    """Admin deletes a donation record."""
+    donation = get_object_or_404(Donation, id=donation_id)
+    if request.method == 'POST':
+        donation.delete()
+        messages.success(request, "Donation record deleted.")
+    return redirect('community:donations_list')
