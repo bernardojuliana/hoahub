@@ -1,0 +1,76 @@
+<!--
+  FILE: templates/assets/borrow_request_form.html
+  WHAT IT IS: Borrow request form page
+  WHAT IT DOES: Lets a member fill in details to request borrowing an asset
+  WHY IT EXISTS: Members need to provide purpose and dates before an admin approves
+-->
+{% extends "base.html" %}
+
+{% block title %}Borrow Request — {{ asset.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1">
+          <i class="bi bi-hand-index me-2 text-primary"></i>Request to Borrow
+        </h5>
+        <p class="text-muted small mb-4">Asset: <strong>{{ asset.name }}</strong> &mdash; {{ asset.quantity_available }} unit(s) available</p>
+
+        <!-- IMPORTANT: {% csrf_token %} protects this form -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Number of Units <span class="text-danger">*</span></label>
+            {{ form.quantity_requested }}
+            <div class="form-text">Max available: {{ asset.quantity_available }}</div>
+            {% if form.quantity_requested.errors %}
+              <div class="text-danger small mt-1">{{ form.quantity_requested.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Purpose <span class="text-danger">*</span></label>
+            {{ form.purpose }}
+            {% if form.purpose.errors %}
+              <div class="text-danger small mt-1">{{ form.purpose.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Borrow Date <span class="text-danger">*</span></label>
+              {{ form.borrow_date }}
+              {% if form.borrow_date.errors %}
+                <div class="text-danger small mt-1">{{ form.borrow_date.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Return Date <span class="text-danger">*</span></label>
+              {{ form.return_date }}
+              {% if form.return_date.errors %}
+                <div class="text-danger small mt-1">{{ form.return_date.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i> Submit Request
+            </button>
+            <a href="{% url 'assets:asset_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

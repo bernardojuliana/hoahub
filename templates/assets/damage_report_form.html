@@ -1,0 +1,63 @@
+<!--
+  FILE: templates/assets/damage_report_form.html
+  WHAT IT IS: Damage report form page
+  WHAT IT DOES: Lets a member report damage on a borrowed asset
+  WHY IT EXISTS: HOA needs to track asset damage and who caused it
+-->
+{% extends "base.html" %}
+
+{% block title %}Report Damage{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm border-warning">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1 text-warning">
+          <i class="bi bi-exclamation-triangle me-2"></i>Report Asset Damage
+        </h5>
+        <p class="text-muted small mb-4">
+          Asset: <strong>{{ borrow_request.asset.name }}</strong>
+        </p>
+
+        <div class="alert alert-warning">
+          <i class="bi bi-info-circle me-1"></i>
+          Please describe the damage honestly. This will be reviewed by the HOA admin.
+        </div>
+
+        <!-- IMPORTANT: enctype="multipart/form-data" needed for photo upload -->
+        <!-- IMPORTANT: {% csrf_token %} protects this form -->
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description of Damage <span class="text-danger">*</span></label>
+            {{ form.description }}
+            {% if form.description.errors %}
+              <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Photo Evidence (Optional)</label>
+            {{ form.photo }}
+            <div class="form-text">JPG or PNG, max 5MB</div>
+            {% if form.photo.errors %}
+              <div class="text-danger small mt-1">{{ form.photo.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-warning">
+              <i class="bi bi-send me-1"></i>Submit Report
+            </button>
+            <a href="{% url 'assets:my_borrow_requests' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
