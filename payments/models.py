@@ -1,3 +1,172 @@
-from django.db import models
+"""
+FILE: payments/models.py
+WHAT IT IS: Database models for the payments app
+WHAT IT DOES: Defines Due and Payment models for HOA billing and payment tracking
+WHY IT EXISTS: The HOA needs to track what each member owes and whether they've paid.
 
-# Create your models here.
+Two models:
+  Due     → What the admin says a member owes (monthly dues, amenity fees, etc.)
+  Payment → A member's submitted proof of payment for a specific due
+"""
+
+from django.db import models
+from django.conf import settings
+from django.utils import timezone
+
+
+# --- SECTION: Due Type Choices ---
+# Purpose: Categorize what kind of fee the due is for.
+
+class DueType(models.TextChoices):
+    MONTHLY  = 'MONTHLY',  'Monthly Dues'
+    AMENITY  = 'AMENITY',  'Amenity Fee'
+    PARKING  = 'PARKING',  'Parking Fee'
+    SPECIAL  = 'SPECIAL',  'Special Assessment'
+    OTHER    = 'OTHER',    'Other'
+
+
+# --- SECTION: Due Model ---
+# Purpose: Represents a fee that a specific member is required to pay.
+# Created by the admin. Members cannot create their own dues.
+
+class Due(models.Model):
+    """
+    A billing record — what a member owes the HOA.
+    Admin creates this; the member sees it on their payment page.
+    """
+
+    # Which member this due is billed to
+    # NOTE: Using settings.AUTH_USER_MODEL so we reference our CustomUser correctly
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='dues'
+    )
+
+    # What type of fee this is
+    due_type = models.CharField(
+        max_length=20,
+        choices=DueType.choices,
+        default=DueType.MONTHLY
+    )
+
+    # How much is owed
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text="Amount owed in Philippine Peso (PHP)"
+    )
+
+    # When it must be paid by
+    due_date = models.DateField(
+        help_text="Deadline for payment"
+    )
+
+    # Description or notes about this due
+    description = models.TextField(
+        blank=True,
+        help_text="e.g. Monthly dues for April 2026"
+    )
+
+    # Whether this due has been fully paid and verified
+    is_paid = models.BooleanField(
+        default=False,
+        help_text="Automatically set to True when a payment is verified"
+    )
+
+    # When the admin created this due record
+    date_created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-due_date']
+
+    def __str__(self):
+        return f"{self.member.username} — {self.get_due_type_display()} — PHP {self.amount}"
+
+    def is_overdue(self):
+        """Returns True if this due is unpaid and past its due date."""
+        return not self.is_paid and self.due_date < timezone.now().date()
+
+
+# --- SECTION: Payment Status Choices ---
+# Purpose: Track where a payment submission is in the verification process.
+
+class PaymentStatus(models.TextChoices):
+    PENDING  = 'PENDING',  'Pending Verification'  # Submitted, awaiting admin review
+    VERIFIED = 'VERIFIED', 'Verified'              # Admin confirmed the payment
+    REJECTED = 'REJECTED', 'Rejected'              # Admin rejected — needs resubmission
+
+
+# --- SECTION: Payment Model ---
+# Purpose: A member's submission of proof that they paid a specific due.
+
+class Payment(models.Model):
+    """
+    A payment submission by a member.
+    The member uploads a GCash screenshot or receipt as proof.
+    The admin then verifies or rejects it.
+    """
+
+    # Which due this payment is for
+    due = models.ForeignKey(
+        Due,
+        on_delete=models.CASCADE,
+        related_name='payments'
+    )
+
+    # Who submitted this payment (should always match due.member)
+    # IMPORTANT: We store this separately for quick queries
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='payments'
+    )
+
+    # The amount the member claims to have paid
+    amount_paid = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        help_text="Amount the member claims to have paid"
+    )
+
+    # Proof of payment — GCash screenshot, bank receipt, etc.
+    # IMPORTANT: File type validation is handled in forms.py
+    proof_image = models.ImageField(
+        upload_to='payments/proofs/',
+        help_text="Upload a screenshot or photo of your payment receipt"
+    )
+
+    # Optional reference number from GCash or bank
+    reference_number = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="GCash reference number or bank transaction ID (optional)"
+    )
+
+    # Current verification status
+    status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING
+    )
+
+    # Admin's note when verifying or rejecting
+    admin_remarks = models.TextField(
+        blank=True,
+        help_text="Admin note explaining verification or rejection"
+    )
+
+    # When the member submitted this payment
+    date_submitted = models.DateTimeField(auto_now_add=True)
+
+    # When the admin verified or rejected it (set manually in the view)
+    date_reviewed = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        ordering = ['-date_submitted']
+
+    def __str__(self):
+        return f"{self.member.username} — PHP {self.amount_paid} — {self.status}"
