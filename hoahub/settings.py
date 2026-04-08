@@ -135,7 +135,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # --- SECTION: Login / Logout URLs ---
 # Purpose: Where Django redirects users after login/logout actions.
 LOGIN_URL = '/accounts/login/'
-LOGIN_REDIRECT_URL = '/dashboard/'
+LOGIN_REDIRECT_URL = '/dashboard/home/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 
 

@@ -1,9 +1,8 @@
 <!--
   FILE: templates/dashboard/member_dashboard.html
-  WHAT IT IS: Member dashboard template (for Homeowners and Tenants)
-  WHAT IT DOES: Shows the member a summary of their account — profile info,
-                payment status, bookings, and announcements
-  WHY IT EXISTS: Members need a personal home page showing their HOA activity
+  WHAT IT IS: Member dashboard template
+  WHAT IT DOES: Shows the member their unpaid dues count, active bookings, and quick links
+  WHY IT EXISTS: Members need a personal home page showing their HOA status at a glance
 -->
 {% extends "base.html" %}
 
@@ -11,7 +10,6 @@
 
 {% block content %}
 
-<!-- Page Header -->
 <div class="mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-house-door me-2 text-primary"></i>My Dashboard
@@ -22,89 +20,116 @@
   </p>
 </div>
 
-<!-- --- SECTION: Account Status Banner --- -->
-<!-- Show a warning if the account is somehow not yet approved -->
-{% if not user.is_approved %}
-<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
-  <i class="bi bi-clock-history fs-5"></i>
+<!-- Delinquency warning -->
+{% if is_delinquent %}
+<div class="alert alert-danger d-flex gap-2 align-items-center mb-4">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
   <div>
-    <strong>Your account is pending approval.</strong>
-    Please wait for the HOA admin to review your registration.
+    <strong>You have overdue unpaid dues.</strong>
+    Please settle your balance immediately.
+    <a href="{% url 'payments:my_payments' %}" class="alert-link ms-2">Pay now →</a>
   </div>
 </div>
 {% endif %}
 
-<!-- --- SECTION: Quick Info Cards --- -->
+<!-- Summary Cards -->
 <div class="row g-3 mb-4">
 
-  <!-- Profile Card -->
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
-      <div class="card-body">
-        <div class="d-flex align-items-center gap-3 mb-3">
-          <i class="bi bi-person-circle text-primary fs-2"></i>
-          <div>
-            <div class="fw-bold">{{ user.get_full_name|default:user.username }}</div>
-            <div class="text-muted small">{{ user.address|default:"No address on file" }}</div>
-          </div>
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-{% if unpaid_dues_count %}danger{% else %}success{% endif %} bg-opacity-10 rounded p-3">
+          <i class="bi bi-credit-card text-{% if unpaid_dues_count %}danger{% else %}success{% endif %} fs-3"></i>
         </div>
-        <div class="text-muted small mb-1">
-          <i class="bi bi-envelope me-1"></i>{{ user.email|default:"No email" }}
-        </div>
-        <div class="text-muted small">
-          <i class="bi bi-telephone me-1"></i>{{ user.contact_number|default:"No contact number" }}
+        <div>
+          <div class="fs-3 fw-bold">{{ unpaid_dues_count }}</div>
+          <div class="text-muted small">Unpaid Dues</div>
         </div>
       </div>
-      <div class="card-footer bg-transparent border-0">
-        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary btn-sm w-100">
-          <i class="bi bi-pencil me-1"></i>Edit Profile
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <a href="{% url 'payments:my_payments' %}" class="btn btn-outline-primary btn-sm w-100">View Payments</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-success bg-opacity-10 rounded p-3">
+          <i class="bi bi-calendar-check text-success fs-3"></i>
+        </div>
+        <div>
+          <div class="fs-3 fw-bold">{{ active_bookings }}</div>
+          <div class="text-muted small">Active Bookings</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-primary btn-sm w-100">View Bookings</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <div class="bg-primary bg-opacity-10 rounded p-3">
+          <i class="bi bi-person-circle text-primary fs-3"></i>
+        </div>
+        <div>
+          <div class="fw-bold">{{ user.get_full_name|default:user.username }}</div>
+          <div class="text-muted small">{{ user.address|default:"No address on file" }}</div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent border-0 pt-0">
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-primary btn-sm w-100">Edit Profile</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Quick Links -->
+<div class="row g-3">
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-grid me-2 text-secondary"></i>Quick Actions</h6>
+        <div class="d-flex flex-column gap-2">
+          <a href="{% url 'payments:my_payments' %}" class="list-group-item list-group-item-action rounded">
+            <i class="bi bi-upload me-2"></i>Submit Payment Proof
+          </a>
+          <a href="{% url 'bookings:amenity_list' %}" class="list-group-item list-group-item-action rounded">
+            <i class="bi bi-calendar-plus me-2"></i>Book an Amenity
+          </a>
+          <a href="{% url 'assets:asset_list' %}" class="list-group-item list-group-item-action rounded">
+            <i class="bi bi-box-seam me-2"></i>Browse Assets
+          </a>
+          <a href="{% url 'community:complaint_submit' %}" class="list-group-item list-group-item-action rounded">
+            <i class="bi bi-chat-left-text me-2"></i>Submit a Complaint
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-megaphone me-2 text-warning"></i>Latest Announcements</h6>
+        {% with announcements=user.get_full_name %}
+        <!-- Announcements loaded via include in future enhancement -->
+        <p class="text-muted small mb-2">
+          Check the <a href="{% url 'community:announcements_list' %}">Announcements</a> page for the latest HOA news.
+        </p>
+        {% endwith %}
+        <a href="{% url 'community:announcements_list' %}" class="btn btn-outline-warning btn-sm">
+          <i class="bi bi-megaphone me-1"></i>View Announcements
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Payment Status — placeholder until Phase 5 -->
-  <div class="col-md-4">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body text-center py-4">
-        <i class="bi bi-credit-card text-success fs-2 mb-2"></i>
-        <h6 class="fw-bold">Payment Status</h6>
-        <p class="text-muted small">Your dues and payment history will appear here in Phase 5.</p>
-      </div>
-      <div class="card-footer bg-transparent border-0">
-        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 5</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bookings — placeholder until Phase 6 -->
-  <div class="col-md-4">
-    <div class="card border-0 shadow-sm h-100">
-      <div class="card-body text-center py-4">
-        <i class="bi bi-calendar-check text-primary fs-2 mb-2"></i>
-        <h6 class="fw-bold">My Bookings</h6>
-        <p class="text-muted small">Your amenity reservations will appear here in Phase 6.</p>
-      </div>
-      <div class="card-footer bg-transparent border-0">
-        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 6</span>
-      </div>
-    </div>
-  </div>
-
-</div>
-<!-- END: Quick Info Cards -->
-
-
-<!-- --- SECTION: Announcements --- -->
-<div class="card border-0 shadow-sm">
-  <div class="card-body">
-    <h6 class="fw-bold mb-3">
-      <i class="bi bi-megaphone me-2 text-warning"></i>Latest Announcements
-    </h6>
-    <p class="text-muted small mb-0">
-      HOA announcements will appear here once Phase 7 is complete.
-    </p>
-  </div>
 </div>
 
 {% endblock %}

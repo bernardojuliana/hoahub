@@ -17,6 +17,12 @@ from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
 
+# --- SECTION: Custom Error Handlers ---
+# Purpose: Show friendly custom pages for 403 and 404 errors
+# NOTE: These only activate when DEBUG = False in production
+handler403 = 'django.views.defaults.permission_denied'
+handler404 = 'django.views.defaults.page_not_found'
+
 # --- SECTION: URL Patterns ---
 # Purpose: Connect each URL prefix to its matching app's URL file.
 

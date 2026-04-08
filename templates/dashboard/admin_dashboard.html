@@ -1,9 +1,8 @@
 <!--
   FILE: templates/dashboard/admin_dashboard.html
   WHAT IT IS: Admin dashboard template
-  WHAT IT DOES: Shows the admin an overview of the HOA system —
-                pending approvals count and quick links to all modules
-  WHY IT EXISTS: Admins need a central control panel to manage the HOA
+  WHAT IT DOES: Shows real-time counts for pending approvals, payments, bookings, complaints
+  WHY IT EXISTS: Admins need a central control panel showing what needs their attention
 -->
 {% extends "base.html" %}
 
@@ -11,20 +10,16 @@
 
 {% block content %}
 
-<!-- Page Header -->
 <div class="mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard
   </h3>
-  <p class="text-muted small">
-    Welcome back, {{ user.get_full_name|default:user.username }}.
-  </p>
+  <p class="text-muted small">Welcome back, {{ user.get_full_name|default:user.username }}.</p>
 </div>
 
-<!-- --- SECTION: Summary Cards --- -->
+<!-- Summary Cards -->
 <div class="row g-3 mb-4">
 
-  <!-- Pending Approvals Card -->
   <div class="col-md-3">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body d-flex align-items-center gap-3">
@@ -37,14 +32,11 @@
         </div>
       </div>
       <div class="card-footer bg-transparent border-0 pt-0">
-        <a href="{% url 'accounts:pending_approvals' %}" class="btn btn-warning btn-sm w-100">
-          Review Now
-        </a>
+        <a href="{% url 'accounts:pending_approvals' %}" class="btn btn-warning btn-sm w-100">Review</a>
       </div>
     </div>
   </div>
 
-  <!-- Payments — placeholder until Phase 5 -->
   <div class="col-md-3">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body d-flex align-items-center gap-3">
@@ -52,17 +44,16 @@
           <i class="bi bi-credit-card text-success fs-3"></i>
         </div>
         <div>
-          <div class="fs-3 fw-bold text-muted">—</div>
-          <div class="text-muted small">Payments Pending</div>
+          <div class="fs-3 fw-bold">{{ pending_payments }}</div>
+          <div class="text-muted small">Payments to Verify</div>
         </div>
       </div>
       <div class="card-footer bg-transparent border-0 pt-0">
-        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 5</span>
+        <a href="{% url 'payments:admin_payments_list' %}" class="btn btn-success btn-sm w-100">Review</a>
       </div>
     </div>
   </div>
 
-  <!-- Bookings — placeholder until Phase 6 -->
   <div class="col-md-3">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body d-flex align-items-center gap-3">
@@ -70,87 +61,79 @@
           <i class="bi bi-calendar-check text-info fs-3"></i>
         </div>
         <div>
-          <div class="fs-3 fw-bold text-muted">—</div>
-          <div class="text-muted small">Active Bookings</div>
+          <div class="fs-3 fw-bold">{{ pending_bookings }}</div>
+          <div class="text-muted small">Pending Bookings</div>
         </div>
       </div>
       <div class="card-footer bg-transparent border-0 pt-0">
-        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 6</span>
+        <a href="{% url 'bookings:admin_bookings_list' %}" class="btn btn-info btn-sm w-100 text-white">Review</a>
       </div>
     </div>
   </div>
 
-  <!-- Assets — placeholder until Phase 4 -->
   <div class="col-md-3">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body d-flex align-items-center gap-3">
-        <div class="bg-primary bg-opacity-10 rounded p-3">
-          <i class="bi bi-box-seam text-primary fs-3"></i>
+        <div class="bg-danger bg-opacity-10 rounded p-3">
+          <i class="bi bi-chat-left-text text-danger fs-3"></i>
         </div>
         <div>
-          <div class="fs-3 fw-bold text-muted">—</div>
-          <div class="text-muted small">Assets on Borrow</div>
+          <div class="fs-3 fw-bold">{{ open_complaints }}</div>
+          <div class="text-muted small">Open Complaints</div>
         </div>
       </div>
       <div class="card-footer bg-transparent border-0 pt-0">
-        <span class="btn btn-outline-secondary btn-sm w-100 disabled">Phase 4</span>
+        <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-danger btn-sm w-100">Review</a>
       </div>
     </div>
   </div>
 
 </div>
-<!-- END: Summary Cards -->
 
-
-<!-- --- SECTION: Quick Links --- -->
+<!-- Quick Links -->
 <div class="row g-3">
 
-  <!-- User Management -->
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
-        <h6 class="fw-bold mb-3">
-          <i class="bi bi-people me-2 text-primary"></i>User Management
-        </h6>
-        <a href="{% url 'accounts:pending_approvals' %}" class="list-group-item list-group-item-action rounded d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-3"><i class="bi bi-people me-2 text-primary"></i>Members</h6>
+        <a href="{% url 'accounts:pending_approvals' %}" class="list-group-item list-group-item-action rounded mb-2 d-flex justify-content-between">
           <span><i class="bi bi-person-check me-2"></i>Pending Approvals</span>
-          {% if pending_count > 0 %}
-            <span class="badge bg-warning text-dark">{{ pending_count }}</span>
-          {% endif %}
+          {% if pending_count %}<span class="badge bg-warning text-dark">{{ pending_count }}</span>{% endif %}
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Payments Quick Link -->
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
-        <h6 class="fw-bold mb-3">
-          <i class="bi bi-cash-stack me-2 text-success"></i>Payments
-        </h6>
-        <p class="text-muted small mb-0">
-          Payment management will be available in Phase 5.
-        </p>
+        <h6 class="fw-bold mb-3"><i class="bi bi-cash-stack me-2 text-success"></i>Finances</h6>
+        <a href="{% url 'payments:admin_dues_list' %}" class="list-group-item list-group-item-action rounded mb-2">
+          <i class="bi bi-receipt me-2"></i>Dues Management
+        </a>
+        <a href="{% url 'payments:admin_payments_list' %}" class="list-group-item list-group-item-action rounded d-flex justify-content-between">
+          <span><i class="bi bi-check2-circle me-2"></i>Payment Submissions</span>
+          {% if pending_payments %}<span class="badge bg-success">{{ pending_payments }}</span>{% endif %}
+        </a>
       </div>
     </div>
   </div>
 
-  <!-- Community Quick Link -->
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
       <div class="card-body">
-        <h6 class="fw-bold mb-3">
-          <i class="bi bi-megaphone me-2 text-warning"></i>Community
-        </h6>
-        <p class="text-muted small mb-0">
-          Announcements and complaints will be available in Phase 7.
-        </p>
+        <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart me-2 text-secondary"></i>Reports</h6>
+        <a href="{% url 'dashboard:reports_home' %}" class="list-group-item list-group-item-action rounded mb-2">
+          <i class="bi bi-file-earmark-bar-graph me-2"></i>View Reports
+        </a>
+        <a href="{% url 'dashboard:export_payments_csv' %}" class="list-group-item list-group-item-action rounded">
+          <i class="bi bi-download me-2"></i>Export Payments CSV
+        </a>
       </div>
     </div>
   </div>
 
 </div>
-<!-- END: Quick Links -->
 
 {% endblock %}

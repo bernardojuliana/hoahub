@@ -1,0 +1,147 @@
+<!--
+  FILE: templates/dashboard/reports.html
+  WHAT IT IS: Admin reports overview page
+  WHAT IT DOES: Shows payment, asset, and booking summaries with CSV export buttons
+  WHY IT EXISTS: Admin needs consolidated data views and downloadable reports
+-->
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+
+<div class="mb-4">
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-bar-chart me-2 text-primary"></i>Reports
+  </h3>
+  <p class="text-muted small">System-wide summaries and CSV exports</p>
+</div>
+
+<!-- Payment Filter -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h6 class="fw-bold mb-3"><i class="bi bi-funnel me-2"></i>Filter Payment Report</h6>
+    <form method="get" class="row g-2">
+      <div class="col-md-3">
+        <select name="month" class="form-select form-select-sm">
+          <option value="">All Months</option>
+          {% for num, name in months %}
+          <option value="{{ num }}" {% if selected_month == num|stringformat:"s" %}selected{% endif %}>
+            {{ name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="year" class="form-select form-select-sm">
+          {% for yr in years %}
+          <option value="{{ yr }}" {% if selected_year == yr|stringformat:"s" %}selected{% endif %}>
+            {{ yr }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-secondary btn-sm w-100">Apply Filter</button>
+      </div>
+      <div class="col-md-2">
+        <a href="{% url 'dashboard:reports_home' %}" class="btn btn-outline-secondary btn-sm w-100">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Summary Cards Row -->
+<div class="row g-3 mb-4">
+
+  <!-- Payments Collected -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-cash-coin text-success fs-1 mb-2"></i>
+        <div class="fs-3 fw-bold text-success">PHP {{ total_collected }}</div>
+        <div class="text-muted">Verified Payments Collected</div>
+        <div class="text-muted small">({{ payment_count }} transactions)</div>
+      </div>
+      <div class="card-footer bg-transparent">
+        <a href="{% url 'dashboard:export_payments_csv' %}?month={{ selected_month }}&year={{ selected_year }}"
+           class="btn btn-outline-success btn-sm w-100">
+          <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delinquent Members -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-exclamation-circle text-danger fs-1 mb-2"></i>
+        <div class="fs-3 fw-bold text-danger">{{ overdue_count }}</div>
+        <div class="text-muted">Overdue Unpaid Dues</div>
+        <div class="text-muted small">(as of today)</div>
+      </div>
+      <div class="card-footer bg-transparent">
+        <a href="{% url 'payments:admin_dues_list' %}?status=unpaid" class="btn btn-outline-danger btn-sm w-100">
+          <i class="bi bi-eye me-1"></i>View Unpaid Dues
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assets -->
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm text-center h-100">
+      <div class="card-body py-4">
+        <i class="bi bi-box-seam text-primary fs-1 mb-2"></i>
+        <div class="fs-3 fw-bold text-primary">{{ total_assets }}</div>
+        <div class="text-muted">Total Assets</div>
+        <div class="text-muted small">{{ borrowed_assets }} currently borrowed &bull; {{ damage_reports }} damage reports</div>
+      </div>
+      <div class="card-footer bg-transparent">
+        <a href="{% url 'dashboard:export_assets_csv' %}" class="btn btn-outline-primary btn-sm w-100">
+          <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bookings Summary -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h6 class="fw-bold mb-1"><i class="bi bi-calendar-check me-2 text-info"></i>Bookings Summary</h6>
+        <p class="text-muted small mb-0">
+          <strong>{{ approved_bookings }}</strong> approved &nbsp;|&nbsp;
+          <strong>{{ total_bookings }}</strong> total bookings in the system
+        </p>
+      </div>
+      <a href="{% url 'dashboard:export_bookings_csv' %}" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-download me-1"></i>Export CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- All Export Buttons -->
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <h6 class="fw-bold mb-3"><i class="bi bi-download me-2"></i>Download Full Reports</h6>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'dashboard:export_payments_csv' %}" class="btn btn-success">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>All Payments CSV
+      </a>
+      <a href="{% url 'dashboard:export_assets_csv' %}" class="btn btn-primary">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Asset Usage CSV
+      </a>
+      <a href="{% url 'dashboard:export_bookings_csv' %}" class="btn btn-info text-white">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Bookings History CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
