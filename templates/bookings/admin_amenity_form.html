@@ -1,0 +1,84 @@
+<!--
+  FILE: templates/bookings/admin_amenity_form.html
+  WHAT IT IS: Shared Add/Edit amenity form (admin only)
+  WHAT IT DOES: Admin creates or updates an amenity's details
+  WHY IT EXISTS: Both add and edit share the same form layout
+-->
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-building me-2 text-primary"></i>{{ form_title }}
+        </h5>
+
+        <!-- IMPORTANT: enctype needed for photo upload, csrf_token required -->
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Amenity Name <span class="text-danger">*</span></label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Location</label>
+            {{ form.location }}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description</label>
+            {{ form.description }}
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Capacity (persons)</label>
+              {{ form.capacity }}
+              {% if form.capacity.errors %}<div class="text-danger small mt-1">{{ form.capacity.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Member Rate (PHP)</label>
+              {{ form.rate_member }}
+              <div class="form-text">Set 0 for free</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Non-Member Rate (PHP)</label>
+              {{ form.rate_non_member }}
+              <div class="form-text">Set 0 for free</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Photo</label>
+            {{ form.photo }}
+            <div class="form-text">JPG or PNG, max 5MB</div>
+          </div>
+
+          <div class="mb-4 form-check">
+            {{ form.is_active }}
+            <label class="form-check-label fw-semibold" for="{{ form.is_active.id_for_label }}">
+              Active (members can book this amenity)
+            </label>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Amenity
+            </button>
+            <a href="{% url 'bookings:admin_amenity_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

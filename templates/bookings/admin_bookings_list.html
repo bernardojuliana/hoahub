@@ -1,0 +1,120 @@
+<!--
+  FILE: templates/bookings/admin_bookings_list.html
+  WHAT IT IS: Admin booking requests management page
+  WHAT IT DOES: Shows all booking requests with Approve/Reject buttons
+  WHY IT EXISTS: Admin needs to review and act on all member reservation requests
+-->
+{% extends "base.html" %}
+
+{% block title %}Booking Requests{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-list-check me-2 text-primary"></i>Booking Requests
+    </h3>
+    <p class="text-muted small mb-0">Review and manage member reservation requests</p>
+  </div>
+  <a href="{% url 'bookings:admin_amenity_list' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Amenities
+  </a>
+</div>
+
+<!-- Status Filter -->
+<div class="d-flex gap-2 mb-4 flex-wrap">
+  {% for value, label in status_choices %}
+  <a href="?status={{ value }}"
+     class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+  <a href="?"
+     class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+    All
+  </a>
+</div>
+
+{% if bookings %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Member</th>
+            <th>Amenity</th>
+            <th>Date</th>
+            <th>Time Slot</th>
+            <th>Guests</th>
+            <th>Purpose</th>
+            <th>Status</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for booking in bookings %}
+          <tr>
+            <td class="fw-semibold">{{ booking.member.get_full_name|default:booking.member.username }}</td>
+            <td>{{ booking.amenity.name }}</td>
+            <td>{{ booking.booking_date|date:"M d, Y" }}</td>
+            <td>{{ booking.get_time_slot_display }}</td>
+            <td>{{ booking.number_of_guests }}</td>
+            <td class="text-muted small">{{ booking.purpose|truncatechars:40 }}</td>
+            <td>
+              {% if booking.status == 'PENDING' %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% elif booking.status == 'APPROVED' %}
+                <span class="badge bg-success">Approved</span>
+              {% elif booking.status == 'REJECTED' %}
+                <span class="badge bg-danger">Rejected</span>
+              {% else %}
+                <span class="badge bg-secondary">Cancelled</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              {% if booking.status == 'PENDING' %}
+              <div class="d-flex gap-1 justify-content-center">
+                <!-- Approve -->
+                <form method="post" action="{% url 'bookings:admin_approve_booking' booking.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="admin_remarks" value="">
+                  <button type="submit" class="btn btn-success btn-sm"
+                    onclick="return confirm('Approve this booking request?')">
+                    <i class="bi bi-check-lg"></i>
+                  </button>
+                </form>
+                <!-- Reject -->
+                <form method="post" action="{% url 'bookings:admin_reject_booking' booking.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="admin_remarks" value="">
+                  <button type="submit" class="btn btn-danger btn-sm"
+                    onclick="return confirm('Reject this booking request?')">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </form>
+              </div>
+              {% else %}
+              <span class="text-muted small">{{ booking.admin_remarks|default:"—" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
+    <h5 class="mt-3">No booking requests found</h5>
+    <p class="text-muted">No requests match the current filter.</p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

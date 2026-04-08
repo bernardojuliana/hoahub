@@ -1,0 +1,54 @@
+<!--
+  FILE: templates/bookings/booking_cancel.html
+  WHAT IT IS: Booking cancellation confirmation page
+  WHAT IT DOES: Member confirms cancellation and provides a reason
+  WHY IT EXISTS: Cancellations require a reason so admin can track patterns
+-->
+{% extends "base.html" %}
+
+{% block title %}Cancel Booking{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm border-danger">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1 text-danger">
+          <i class="bi bi-x-circle me-2"></i>Cancel Booking
+        </h5>
+
+        <div class="alert alert-warning mt-3">
+          <div class="fw-semibold">{{ booking.amenity.name }}</div>
+          <div class="text-muted small">
+            {{ booking.booking_date|date:"F d, Y" }} &mdash; {{ booking.get_time_slot_display }}
+          </div>
+        </div>
+
+        <p class="text-muted small mb-3">Are you sure you want to cancel this reservation? Please provide a reason.</p>
+
+        <!-- IMPORTANT: {% csrf_token %} required -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Reason for Cancellation</label>
+            {{ form.cancellation_reason }}
+            {% if form.cancellation_reason.errors %}
+              <div class="text-danger small mt-1">{{ form.cancellation_reason.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-x-lg me-1"></i>Confirm Cancellation
+            </button>
+            <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-secondary">Go Back</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

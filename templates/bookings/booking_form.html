@@ -1,0 +1,102 @@
+<!--
+  FILE: templates/bookings/booking_form.html
+  WHAT IT IS: Booking request form page
+  WHAT IT DOES: Member fills in date, time slot, and purpose to book an amenity
+  WHY IT EXISTS: Members need to submit a reservation request for admin approval
+-->
+{% extends "base.html" %}
+
+{% block title %}Book {{ amenity.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-1">
+          <i class="bi bi-calendar-plus me-2 text-primary"></i>Book an Amenity
+        </h5>
+        <p class="text-muted small mb-4">Reserving: <strong>{{ amenity.name }}</strong></p>
+
+        <!-- Amenity Info Summary -->
+        <div class="alert alert-light border mb-4">
+          <div class="row text-center">
+            <div class="col-4">
+              <div class="text-muted small">Capacity</div>
+              <div class="fw-semibold">{{ amenity.capacity }} pax</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted small">Member Rate</div>
+              <div class="fw-semibold text-success">
+                {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted small">Non-Member</div>
+              <div class="fw-semibold">
+                {% if amenity.rate_non_member == 0 %}Free{% else %}PHP {{ amenity.rate_non_member }}{% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- IMPORTANT: {% csrf_token %} protects this form -->
+        <form method="post">
+          {% csrf_token %}
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+              {{ form.booking_date }}
+              {% if form.booking_date.errors %}
+                <div class="text-danger small mt-1">{{ form.booking_date.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Time Slot <span class="text-danger">*</span></label>
+              {{ form.time_slot }}
+              {% if form.time_slot.errors %}
+                <div class="text-danger small mt-1">{{ form.time_slot.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Number of Guests <span class="text-danger">*</span></label>
+            {{ form.number_of_guests }}
+            <div class="form-text">Maximum capacity: {{ amenity.capacity }} persons</div>
+            {% if form.number_of_guests.errors %}
+              <div class="text-danger small mt-1">{{ form.number_of_guests.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Purpose / Description <span class="text-danger">*</span></label>
+            {{ form.purpose }}
+            {% if form.purpose.errors %}
+              <div class="text-danger small mt-1">{{ form.purpose.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i>Submit Booking Request
+            </button>
+            <a href="{% url 'bookings:amenity_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
