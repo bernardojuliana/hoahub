@@ -1,0 +1,57 @@
+<!--
+  FILE: templates/partials/pagination.html
+  WHAT IT IS: Reusable pagination component
+  WHAT IT DOES: Renders previous/next page controls for any paginated list
+  WHY IT EXISTS: Every list page uses the same pagination UI — define it once,
+                 include it everywhere with {% include "partials/pagination.html" %}
+
+  Usage:
+    In the view:   page_obj = paginator.get_page(request.GET.get('page'))
+    In template:   {% include "partials/pagination.html" with page_obj=page_obj %}
+-->
+{% if page_obj.has_other_pages %}
+<nav aria-label="Page navigation" class="mt-4">
+  <ul class="pagination justify-content-center mb-0">
+
+    <!-- Previous button -->
+    <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+      <a class="page-link"
+         href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}"
+         aria-label="Previous">
+        <i class="bi bi-chevron-left"></i>
+      </a>
+    </li>
+
+    <!-- Page number buttons -->
+    {% for num in page_obj.paginator.page_range %}
+      {% if page_obj.number == num %}
+        <li class="page-item active">
+          <span class="page-link">{{ num }}</span>
+        </li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li class="page-item">
+          <a class="page-link"
+             href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ num }}">
+            {{ num }}
+          </a>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    <!-- Next button -->
+    <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+      <a class="page-link"
+         href="?{% if request.GET.urlencode %}{{ request.GET.urlencode }}&{% endif %}page={{ page_obj.next_page_number }}"
+         aria-label="Next">
+        <i class="bi bi-chevron-right"></i>
+      </a>
+    </li>
+
+  </ul>
+  <!-- Show current page info -->
+  <p class="text-center text-muted small mt-2 mb-0">
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    ({{ page_obj.paginator.count }} total)
+  </p>
+</nav>
+{% endif %}

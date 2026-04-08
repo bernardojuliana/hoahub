@@ -25,6 +25,7 @@ Views defined here:
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 from .models import Asset, BorrowRequest, DamageReport, AssetStatus, BorrowStatus
 from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, DamageReportForm
@@ -75,9 +76,13 @@ def asset_list(request):
     from .models import AssetCategory
     categories = AssetCategory.choices
 
+    paginator = Paginator(assets, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'assets/asset_list.html', {
-        'assets': assets,
-        'categories': categories,
+        'assets':            page_obj,
+        'page_obj':          page_obj,
+        'categories':        categories,
         'selected_category': category_filter,
     })
 
@@ -152,10 +157,13 @@ def my_borrow_requests(request):
     IMPORTANT: Members can only see their OWN requests — not other members'.
     """
     # Filter by the currently logged-in user only
-    my_requests = BorrowRequest.objects.filter(member=request.user)
+    my_requests_qs = BorrowRequest.objects.filter(member=request.user)
+    paginator = Paginator(my_requests_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'assets/my_borrow_requests.html', {
-        'borrow_requests': my_requests,
+        'borrow_requests': page_obj,
+        'page_obj':        page_obj,
     })
 
 
@@ -215,9 +223,13 @@ def damage_report_submit(request, borrow_request_id):
 @admin_required
 def admin_asset_list(request):
     """Full asset inventory — admin only."""
-    assets = Asset.objects.all()
+    assets_qs = Asset.objects.all()
+    paginator = Paginator(assets_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'assets/admin_asset_list.html', {
-        'assets': assets,
+        'assets':   page_obj,
+        'page_obj': page_obj,
     })
 
 
@@ -292,9 +304,13 @@ def admin_borrow_requests(request):
     if status_filter:
         requests = requests.filter(status=status_filter)
 
+    paginator = Paginator(requests, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'assets/admin_borrow_requests.html', {
-        'borrow_requests': requests,
-        'status_choices': BorrowStatus.choices,
+        'borrow_requests': page_obj,
+        'page_obj':        page_obj,
+        'status_choices':  BorrowStatus.choices,
         'selected_status': status_filter,
     })
 

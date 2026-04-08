@@ -24,6 +24,7 @@ Views defined here:
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 from .models import Amenity, Booking, BookingStatus
 from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm
@@ -111,10 +112,13 @@ def my_bookings(request):
     Shows the logged-in member's own bookings.
     IMPORTANT: Only shows bookings belonging to the current user.
     """
-    my_bookings = Booking.objects.filter(member=request.user).select_related('amenity')
+    bookings_qs = Booking.objects.filter(member=request.user).select_related('amenity')
+    paginator   = Paginator(bookings_qs, 10)
+    page_obj    = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'bookings/my_bookings.html', {
-        'bookings': my_bookings,
+        'bookings': page_obj,
+        'page_obj': page_obj,
     })
 
 
@@ -234,13 +238,17 @@ def admin_amenity_delete(request, amenity_id):
 def admin_bookings_list(request):
     """Admin views all bookings filterable by status."""
     status_filter = request.GET.get('status', 'PENDING')
-    bookings = Booking.objects.select_related('member', 'amenity')
+    bookings_qs = Booking.objects.select_related('member', 'amenity')
 
     if status_filter:
-        bookings = bookings.filter(status=status_filter)
+        bookings_qs = bookings_qs.filter(status=status_filter)
+
+    paginator = Paginator(bookings_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'bookings/admin_bookings_list.html', {
-        'bookings':       bookings,
+        'bookings':       page_obj,
+        'page_obj':       page_obj,
         'status_choices': BookingStatus.choices,
         'status_filter':  status_filter,
     })

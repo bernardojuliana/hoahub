@@ -26,6 +26,7 @@ Views defined here:
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 from .models import (
     Announcement, AnnouncementStatus,
@@ -66,12 +67,16 @@ def announcements_list(request):
     - Admins see all announcements including drafts.
     """
     if request.user.role == UserRole.ADMIN:
-        announcements = Announcement.objects.all()
+        announcements_qs = Announcement.objects.all()
     else:
-        announcements = Announcement.objects.filter(status=AnnouncementStatus.PUBLISHED)
+        announcements_qs = Announcement.objects.filter(status=AnnouncementStatus.PUBLISHED)
+
+    paginator = Paginator(announcements_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'community/announcements_list.html', {
-        'announcements': announcements,
+        'announcements': page_obj,
+        'page_obj':      page_obj,
     })
 
 
@@ -190,9 +195,13 @@ def complaint_submit(request):
 @login_required
 def my_complaints(request):
     """Shows the logged-in member their own complaint/request submissions."""
-    complaints = Complaint.objects.filter(submitted_by=request.user)
+    complaints_qs = Complaint.objects.filter(submitted_by=request.user)
+    paginator     = Paginator(complaints_qs, 10)
+    page_obj      = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'community/my_complaints.html', {
-        'complaints': complaints,
+        'complaints': page_obj,
+        'page_obj':   page_obj,
     })
 
 
@@ -202,13 +211,17 @@ def my_complaints(request):
 def admin_complaints_list(request):
     """Admin sees all complaints across all members, filterable by status."""
     status_filter = request.GET.get('status', '')
-    complaints = Complaint.objects.select_related('submitted_by')
+    complaints_qs = Complaint.objects.select_related('submitted_by')
 
     if status_filter:
-        complaints = complaints.filter(status=status_filter)
+        complaints_qs = complaints_qs.filter(status=status_filter)
+
+    paginator = Paginator(complaints_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'community/admin_complaints_list.html', {
-        'complaints':     complaints,
+        'complaints':     page_obj,
+        'page_obj':       page_obj,
         'status_choices': ComplaintStatus.choices,
         'status_filter':  status_filter,
     })
@@ -248,9 +261,13 @@ def donations_list(request):
     Shows the public donation log.
     All approved members can see this for HOA transparency.
     """
-    donations = Donation.objects.all()
+    donations_qs = Donation.objects.all()
+    paginator    = Paginator(donations_qs, 10)
+    page_obj     = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'community/donations_list.html', {
-        'donations': donations,
+        'donations': page_obj,
+        'page_obj':  page_obj,
     })
 
 

@@ -19,6 +19,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.paginator import Paginator
 
 from .models import CustomUser, UserRole
 from .forms import RegistrationForm, ProfileEditForm
@@ -226,13 +227,17 @@ def pending_approvals_view(request):
 
     # Get all users who are waiting for approval
     # is_active=False means they registered but haven't been approved yet
-    pending_users = CustomUser.objects.filter(
+    pending_users_qs = CustomUser.objects.filter(
         is_approved=False,
         is_active=False
     ).order_by('date_joined')
 
+    paginator = Paginator(pending_users_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'accounts/pending_approvals.html', {
-        'pending_users': pending_users,
+        'pending_users': page_obj,
+        'page_obj':      page_obj,
     })
 
 

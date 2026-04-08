@@ -22,6 +22,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.core.paginator import Paginator
 
 from .models import Due, Payment, PaymentStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm
@@ -152,24 +153,27 @@ def admin_dues_list(request):
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
 
-    dues = Due.objects.select_related('member').order_by('-date_created')
+    dues_qs = Due.objects.select_related('member').order_by('-date_created')
 
     if member_filter:
-        dues = dues.filter(member__id=member_filter)
+        dues_qs = dues_qs.filter(member__id=member_filter)
 
     if status_filter == 'paid':
-        dues = dues.filter(is_paid=True)
+        dues_qs = dues_qs.filter(is_paid=True)
     elif status_filter == 'unpaid':
-        dues = dues.filter(is_paid=False)
+        dues_qs = dues_qs.filter(is_paid=False)
 
-    # Get member list for the filter dropdown
+    paginator = Paginator(dues_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
+
     members = CustomUser.objects.filter(is_approved=True, is_active=True).order_by('last_name')
 
     return render(request, 'payments/admin_dues_list.html', {
-        'dues':           dues,
-        'members':        members,
-        'member_filter':  member_filter,
-        'status_filter':  status_filter,
+        'dues':          page_obj,
+        'page_obj':      page_obj,
+        'members':       members,
+        'member_filter': member_filter,
+        'status_filter': status_filter,
     })
 
 
@@ -217,13 +221,17 @@ def admin_payments_list(request):
 
     status_filter = request.GET.get('status', 'PENDING')
 
-    payments = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
+    payments_qs = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
 
     if status_filter:
-        payments = payments.filter(status=status_filter)
+        payments_qs = payments_qs.filter(status=status_filter)
+
+    paginator = Paginator(payments_qs, 10)
+    page_obj  = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'payments/admin_payments_list.html', {
-        'payments':       payments,
+        'payments':       page_obj,
+        'page_obj':       page_obj,
         'status_choices': PaymentStatus.choices,
         'status_filter':  status_filter,
     })
