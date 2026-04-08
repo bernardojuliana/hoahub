@@ -1,0 +1,137 @@
+"""
+FILE: assets/forms.py
+WHAT IT IS: Django forms for the assets app
+WHAT IT DOES: Defines forms for adding assets, submitting borrow requests,
+              and filing damage reports
+WHY IT EXISTS: Forms validate user input before it reaches the database.
+"""
+
+from django import forms
+from .models import Asset, BorrowRequest, DamageReport
+import os
+
+# Allowed image types for asset photos and damage reports
+ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png']
+MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
+
+
+# --- SECTION: Asset Form (Admin) ---
+# Purpose: Admin uses this to add or edit an asset in the inventory.
+
+class AssetForm(forms.ModelForm):
+    """Form for creating or editing an HOA asset."""
+
+    class Meta:
+        model = Asset
+        fields = [
+            'name', 'category', 'quantity', 'quantity_available',
+            'condition', 'status', 'description', 'photo'
+        ]
+        widgets = {
+            'name':               forms.TextInput(attrs={'class': 'form-control'}),
+            'category':           forms.Select(attrs={'class': 'form-select'}),
+            'quantity':           forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'quantity_available': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'condition':          forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Good, Fair, Needs repair'}),
+            'status':             forms.Select(attrs={'class': 'form-select'}),
+            'description':        forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'photo':              forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }
+
+    def clean_photo(self):
+        """Validate photo file type and size."""
+        photo = self.cleaned_data.get('photo')
+        if photo and hasattr(photo, 'name'):
+            ext = os.path.splitext(photo.name)[1].lower()
+            if ext not in ALLOWED_IMAGE_EXTENSIONS:
+                raise forms.ValidationError("Only JPG and PNG images are allowed.")
+            if photo.size > MAX_UPLOAD_SIZE_BYTES:
+                raise forms.ValidationError("Image must be under 5MB.")
+        return photo
+
+    def clean(self):
+        """Make sure quantity_available does not exceed total quantity."""
+        cleaned_data = super().clean()
+        quantity = cleaned_data.get('quantity')
+        quantity_available = cleaned_data.get('quantity_available')
+
+        if quantity is not None and quantity_available is not None:
+            if quantity_available > quantity:
+                raise forms.ValidationError(
+                    "Available quantity cannot be greater than total quantity."
+                )
+        return cleaned_data
+
+
+# --- SECTION: Borrow Request Form (Member) ---
+# Purpose: Member submits this to request borrowing an asset.
+
+class BorrowRequestForm(forms.ModelForm):
+    """Form for members to submit a borrow request for an asset."""
+
+    class Meta:
+        model = BorrowRequest
+        fields = ['quantity_requested', 'purpose', 'borrow_date', 'return_date']
+        widgets = {
+            'quantity_requested': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'purpose':            forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Why do you need this asset?'}),
+            'borrow_date':        forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'return_date':        forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+        }
+
+    def clean(self):
+        """Make sure return date is after borrow date."""
+        cleaned_data = super().clean()
+        borrow_date = cleaned_data.get('borrow_date')
+        return_date = cleaned_data.get('return_date')
+
+        if borrow_date and return_date:
+            if return_date < borrow_date:
+                raise forms.ValidationError(
+                    "Return date must be on or after the borrow date."
+                )
+        return cleaned_data
+
+
+# --- SECTION: Admin Remarks Form ---
+# Purpose: Admin uses this to add remarks when approving or rejecting a request.
+
+class AdminRemarksForm(forms.ModelForm):
+    """Simple form for admin to add remarks when acting on a borrow request."""
+
+    class Meta:
+        model = BorrowRequest
+        fields = ['admin_remarks']
+        widgets = {
+            'admin_remarks': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Add a note for the member (optional)'
+            })
+        }
+
+
+# --- SECTION: Damage Report Form (Member) ---
+# Purpose: Member files this when returning a damaged asset.
+
+class DamageReportForm(forms.ModelForm):
+    """Form for members to report damage on a borrowed asset."""
+
+    class Meta:
+        model = DamageReport
+        fields = ['description', 'photo']
+        widgets = {
+            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Describe the damage in detail'}),
+            'photo':       forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        }
+
+    def clean_photo(self):
+        """Validate damage photo file type and size."""
+        photo = self.cleaned_data.get('photo')
+        if photo and hasattr(photo, 'name'):
+            ext = os.path.splitext(photo.name)[1].lower()
+            if ext not in ALLOWED_IMAGE_EXTENSIONS:
+                raise forms.ValidationError("Only JPG and PNG images are allowed.")
+            if photo.size > MAX_UPLOAD_SIZE_BYTES:
+                raise forms.ValidationError("Image must be under 5MB.")
+        return photo
