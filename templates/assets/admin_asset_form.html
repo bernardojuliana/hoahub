@@ -1,0 +1,88 @@
+<!--
+  FILE: templates/assets/admin_asset_form.html
+  WHAT IT IS: Shared Add/Edit asset form template (admin only)
+  WHAT IT DOES: Form for creating or updating an asset in the inventory
+  WHY IT EXISTS: Both add and edit actions use the same form layout
+-->
+{% extends "base.html" %}
+
+{% block title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-box-seam me-2 text-primary"></i>{{ form_title }}
+        </h5>
+
+        <!-- IMPORTANT: enctype="multipart/form-data" for photo upload -->
+        <!-- IMPORTANT: {% csrf_token %} required on all forms -->
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="row mb-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Asset Name <span class="text-danger">*</span></label>
+              {{ form.name }}
+              {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Category</label>
+              {{ form.category }}
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Total Quantity</label>
+              {{ form.quantity }}
+              {% if form.quantity.errors %}<div class="text-danger small mt-1">{{ form.quantity.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Available Quantity</label>
+              {{ form.quantity_available }}
+              {% if form.quantity_available.errors %}<div class="text-danger small mt-1">{{ form.quantity_available.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Status</label>
+              {{ form.status }}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Condition</label>
+            {{ form.condition }}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Description / Notes</label>
+            {{ form.description }}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Photo</label>
+            {{ form.photo }}
+            <div class="form-text">JPG or PNG, max 5MB</div>
+            {% if form.photo.errors %}<div class="text-danger small mt-1">{{ form.photo.errors.0 }}</div>{% endif %}
+          </div>
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+              <i class="bi bi-check-lg me-1"></i>Save Asset
+            </button>
+            <a href="{% url 'assets:admin_asset_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
