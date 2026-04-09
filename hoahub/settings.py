@@ -27,6 +27,11 @@ DEBUG = config('DEBUG', default=True, cast=bool)
 # IMPORTANT: In production, list your domain here (e.g., ['yourdomain.com'])
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')
 
+# Trust the ngrok domain for CSRF so POST forms work over the tunnel
+CSRF_TRUSTED_ORIGINS = [
+    'https://lionel-gorilloid-goadingly.ngrok-free.dev',
+]
+
 
 # --- SECTION: Installed Applications ---
 # Purpose: Register all Django built-in apps and our custom HOA Hub apps.
