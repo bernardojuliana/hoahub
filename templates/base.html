@@ -297,5 +297,244 @@
   <!-- Extra scripts — child templates can add page-specific JS here -->
   {% block extra_scripts %}{% endblock %}
 
+  <!-- DEV TOOL: Triple-CapsLock to auto-fill any form with random fake data -->
+  <script>
+  (function () {
+    /* ── trigger detection ───────────────────────────── */
+    var capsCount = 0, capsTimer = null;
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'CapsLock') return;
+      capsCount++;
+      clearTimeout(capsTimer);
+      if (capsCount >= 3) { capsCount = 0; fillForms(); }
+      else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
+    });
+
+    /* ── tiny helpers ────────────────────────────────── */
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function isoDate(offset) {
+      var d = new Date(); d.setDate(d.getDate() + (offset || 0));
+      return d.toISOString().split('T')[0];
+    }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    /* ── data pools ──────────────────────────────────── */
+    var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza',
+                 'Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
+    var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez',
+                 'Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
+    var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia',
+                   'Dahlia','Jasmine','Molave','Narra','Acacia'];
+    var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights',
+                  'Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
+    var COMPLAINT_SUBJ = [
+      'Broken street light near Gate {n}',
+      'Flooded drainage along {st} Street',
+      'Stray dogs near the basketball court',
+      'Loud noise complaint at Block {n}',
+      'Damaged perimeter fence at the back gate',
+      'Request: additional CCTV near the playground',
+      'Pothole on main road near the guardhouse',
+      'Overgrown grass in the vacant lot, Block {n}',
+    ];
+    var COMPLAINT_DESC = [
+      'This issue has been ongoing for {d} days now and poses a safety hazard to residents, especially children. Immediate attention is requested.',
+      'Several neighbors have also noticed this problem. We kindly ask the HOA to address it as soon as possible.',
+      'I have tried to resolve this informally but the issue persists. Please look into this at your earliest convenience.',
+      'The situation worsens during rainy season and affects {n} households in the vicinity. Prompt action would be appreciated.',
+    ];
+    var DONOR_TITLE = ['Mr.','Ms.','Mrs.','Engr.','Dr.','Atty.'];
+    var ASSET_NAMES = [
+      'Folding Tables (Set of {n})', 'Plastic Chairs (Pack of {n})',
+      'Extension Cord ({n}m)', 'Portable Generator', 'Pressure Washer',
+      'Sound System & Microphone', 'Projector & Screen', 'Garden Hose ({n}m)',
+      'First Aid Kit', 'Traffic Cones (Set of {n})', 'Ladder ({n}ft)',
+    ];
+    var AMENITY_NAMES = [
+      'Clubhouse','Basketball Court','Swimming Pool','Function Hall',
+      'Covered Court','Badminton Court','Children\'s Playground','Fitness Gym',
+      'Gazebo','Rooftop Deck',
+    ];
+    var LOCATIONS = [
+      'Clubhouse, Ground Floor', 'Main Entrance', 'Storage Room A',
+      'Covered Court Area', 'Garden Shed', 'Maintenance Office',
+      'Phase 1 Entrance', 'Phase 2 Entrance', 'Near Guardhouse',
+    ];
+    var ANNOUNCE_TITLES = [
+      'General Assembly — {month} {year}',
+      'Notice: Water Service Interruption on {date}',
+      'Reminder: HOA Dues Payment Deadline',
+      'Community Clean-Up Drive — {month} {year}',
+      'Holiday Party Invitation — {year}',
+      'Security Advisory: Gate Access Policy Update',
+      'Maintenance Schedule: Road Repainting',
+      'Reminder: No Parking on Main Road',
+      'New HOA Officers for {year}',
+      'Reminder: Proper Waste Segregation',
+    ];
+    var ANNOUNCE_CONTENT = [
+      'Dear HOA Members,\n\nThis is to inform all residents that {title}.\n\nFor concerns, please visit the HOA office or email us.\n\nThank you for your cooperation.\n\nHOA Administration',
+      'Dear Homeowners and Tenants,\n\n{title}. All residents are requested to take note of this announcement and act accordingly.\n\nShould you have any questions, please do not hesitate to contact the HOA office.\n\nBest regards,\nHOA Management',
+      'Attention All Residents,\n\nWe would like to remind everyone that {title}. Compliance is expected from all members of the community.\n\nThank you for helping us maintain a safe and orderly neighborhood.\n\nYours truly,\nHOA Board of Directors',
+    ];
+    var PURPOSES = [
+      'Birthday party for family and close friends',
+      'Small business product launch event',
+      'Reunion gathering of college batchmates',
+      'Community organization meeting',
+      'Kids\' graduation celebration',
+      'Wedding reception for HOA member',
+      'Debut party preparation and setup',
+      'Team-building activity for office staff',
+    ];
+    var FUND_ALLOC = [
+      'For clubhouse maintenance and general repairs',
+      'For beautification of the entrance gate area',
+      'For purchase of additional CCTV cameras',
+      'For road repair and pothole patching',
+      'For children\'s playground equipment',
+      'For common area landscaping and gardening',
+    ];
+    var ITEM_DESC = [
+      'Assorted cleaning supplies and mop sets',
+      'Office supplies and stationery',
+      'Sports equipment: basketball, volleyball, badminton rackets',
+      'Seedlings and potted plants for the garden',
+      'Printer paper and toner cartridges',
+      'Electrical materials and replacement bulbs',
+    ];
+    var ADMIN_NOTES = [
+      'Reviewed. Will coordinate with the maintenance team this week.',
+      'Acknowledged. Scheduled for inspection on the next working day.',
+      'Noted. Member has been contacted for follow-up.',
+      'Under review. Awaiting confirmation from the property committee.',
+      'Resolved. Contractor has been dispatched to address the issue.',
+    ];
+    var MONTHS = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+
+    /* ── fake data generator ─────────────────────────── */
+    function fake() {
+      var fn  = pick(FIRST), ln = pick(LAST);
+      var user = (fn.toLowerCase() + ln.toLowerCase().replace(/\s/g,'') + rand(10,99));
+      var n   = rand(1,9), st = pick(STREETS), yr = new Date().getFullYear();
+      var mon = pick(MONTHS);
+      var qty = rand(5,20), qtyAvail = qty - rand(0,3);
+      var amtBase = rand(5,50) * 100;
+      var rateM   = rand(2,10) * 100, rateNM = rateM + rand(1,5) * 100;
+      var cap     = pick([20,30,40,50,80,100,120,150,200]);
+      var refNum  = 'GC-' + yr + pad(rand(1,12)) + pad(rand(1,28)) + rand(10000,99999);
+      var compSubj = pick(COMPLAINT_SUBJ).replace('{n}', n).replace('{st}', st);
+      var compDesc = pick(COMPLAINT_DESC).replace('{d}', rand(2,14)).replace('{n}', rand(2,8));
+      var assetNm  = pick(ASSET_NAMES).replace('{n}', rand(4,20));
+      var amenNm   = pick(AMENITY_NAMES);
+      var annTitle = pick(ANNOUNCE_TITLES)
+                       .replace('{month}', mon).replace('{year}', yr)
+                       .replace('{date}', mon + ' ' + rand(5,28));
+      var annContent = pick(ANNOUNCE_CONTENT)
+                         .replace('{title}', annTitle.toLowerCase());
+      var donorName = pick(DONOR_TITLE) + ' ' + fn + ' ' + ln;
+
+      return {
+        username:           user,
+        password:           'Pass' + rand(1000,9999) + '!',
+        password1:          'Pass' + rand(1000,9999) + '!',
+        password2:          null, // handled separately — matches password1
+        first_name:         fn,
+        last_name:          ln,
+        email:              fn.toLowerCase() + '.' + ln.toLowerCase().replace(/\s/g,'') + '@email.com',
+        address:            'Blk ' + rand(1,15) + ' Lot ' + rand(1,20) + ', ' + st + ' St., ' + pick(SUBD),
+        contact_number:     '09' + pick(['17','18','19','55','65','75','85','91','92','93','94','95','96','97','98','99']) + String(rand(1000000,9999999)),
+        subject:            compSubj,
+        description:        compDesc,
+        donor_name:         donorName,
+        amount:             amtBase.toFixed(2),
+        amount_paid:        amtBase.toFixed(2),
+        item_description:   pick(ITEM_DESC),
+        fund_allocation:    pick(FUND_ALLOC),
+        title:              annTitle,
+        content:            annContent,
+        admin_notes:        pick(ADMIN_NOTES),
+        name:               assetNm,     // asset name; amenity name uses same field
+        _amenity_name:      amenNm,
+        location:           pick(LOCATIONS),
+        quantity:           String(qty),
+        quantity_available: String(qtyAvail),
+        quantity_requested: String(rand(1, Math.min(3, qtyAvail))),
+        purpose:            pick(PURPOSES),
+        number_of_guests:   String(rand(10, cap)),
+        reference_number:   refNum,
+        rate_member:        String(rateM),
+        rate_non_member:    String(rateNM),
+        capacity:           String(cap),
+        booking_date:       isoDate(rand(3,14)),
+        borrow_date:        isoDate(rand(1,7)),
+        return_date:        isoDate(rand(8,20)),
+        date_received:      isoDate(-rand(0,5)),
+        due_date:           isoDate(rand(14,60)),
+      };
+    }
+
+    /* ── form filler ─────────────────────────────────── */
+    function fillForms() {
+      var forms = document.querySelectorAll('form');
+      var filled = 0;
+
+      forms.forEach(function (form) {
+        if (form.id === 'logoutForm') return;
+        var fields = form.querySelectorAll(
+          'input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select'
+        );
+        if (!fields.length) return;
+
+        // Generate a fresh fake record per form
+        var data = fake();
+        var pw1 = null;
+
+        fields.forEach(function (el) {
+          var name = el.name;
+          if (!name || name === 'csrfmiddlewaretoken') return;
+
+          if (el.tagName === 'SELECT') {
+            // Random non-blank option
+            var opts = Array.prototype.filter.call(el.options, function (o) { return o.value !== ''; });
+            if (opts.length) el.value = pick(opts).value;
+          } else if (el.type === 'checkbox') {
+            el.checked = Math.random() > 0.3; // mostly checked
+          } else if (el.type === 'date') {
+            el.value = data[name] || isoDate(rand(3,14));
+          } else if (el.type === 'number') {
+            el.value = data[name] || String(rand(1,10));
+          } else if (el.type === 'password') {
+            if (name === 'password1') { pw1 = 'Pass' + rand(1000,9999) + '!'; el.value = pw1; }
+            else if (name === 'password2' && pw1) { el.value = pw1; }
+            else { el.value = data[name] || 'Pass' + rand(1000,9999) + '!'; }
+          } else {
+            if (data[name] !== undefined && data[name] !== null) el.value = data[name];
+          }
+          filled++;
+        });
+      });
+
+      flash(filled > 0 ? '\uD83C\uDFB2 Random data filled (3\xd7 CapsLock)' : 'No fillable form found');
+    }
+
+    /* ── toast notification ──────────────────────────── */
+    function flash(msg) {
+      var div = document.createElement('div');
+      div.textContent = msg;
+      div.style.cssText =
+        'position:fixed;top:70px;right:20px;z-index:9999;' +
+        'background:#198754;color:#fff;padding:10px 18px;' +
+        'border-radius:8px;font-size:14px;font-family:inherit;' +
+        'box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
+      document.body.appendChild(div);
+      setTimeout(function () { div.style.opacity = '0'; }, 1600);
+      setTimeout(function () { div.remove(); }, 2200);
+    }
+  })();
+  </script>
+
 </body>
 </html>
