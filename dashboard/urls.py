@@ -21,6 +21,7 @@ app_name = 'dashboard'
 urlpatterns = [
     path('',       views.index_redirect, name='index'),
     path('home/',  views.dashboard_home, name='home'),
+    path('tutorial/', views.tutorial,   name='tutorial'),
 
     # --- Reports (admin only) ---
     path('reports/',                         views.reports_home,            name='reports_home'),

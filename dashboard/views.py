@@ -260,6 +260,12 @@ def export_assets_csv(request):
 
 # --- SECTION: Export Bookings CSV ---
 
+@login_required
+def tutorial(request):
+    """Renders the grouped Help & Tutorial page for all authenticated users."""
+    return render(request, 'dashboard/tutorial.html')
+
+
 @admin_required
 def export_bookings_csv(request):
     """Exports booking history as a CSV file."""

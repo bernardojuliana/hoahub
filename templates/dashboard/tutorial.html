@@ -1,0 +1,793 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Help & Tutorial{% endblock %}
+
+{% block extra_head %}
+<style>
+  .tutorial-sidebar {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+  .tutorial-sidebar .nav-link {
+    font-size: 0.875rem;
+    color: #495057;
+    padding: 0.3rem 0.75rem;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+  }
+  .tutorial-sidebar .nav-link:hover {
+    background: #e9ecef !important;
+    border-left-color: #0d6efd;
+    border-radius: 0;
+  }
+  .tutorial-sidebar .nav-link.active {
+    border-left-color: #0d6efd;
+    background: #e7f0ff !important;
+    color: #0d6efd !important;
+    border-radius: 0;
+  }
+  .tutorial-sidebar .nav-group-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #adb5bd;
+    padding: 0.6rem 0.75rem 0.2rem;
+  }
+  .tutorial-section {
+    scroll-margin-top: 80px;
+  }
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: #0d6efd;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin-bottom: 0.6rem;
+  }
+  .step-row .step-text {
+    flex: 1;
+    padding-top: 0.1rem;
+  }
+  .status-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin: 0.5rem 0;
+  }
+  .status-flow .arrow {
+    color: #adb5bd;
+    font-size: 1rem;
+  }
+  .tip-box {
+    background: #f0f7ff;
+    border-left: 4px solid #0d6efd;
+    border-radius: 0 6px 6px 0;
+    padding: 0.65rem 1rem;
+    font-size: 0.875rem;
+  }
+  .warn-box {
+    background: #fff8e1;
+    border-left: 4px solid #ffc107;
+    border-radius: 0 6px 6px 0;
+    padding: 0.65rem 1rem;
+    font-size: 0.875rem;
+  }
+  .section-divider {
+    border-color: #dee2e6;
+    margin: 2.5rem 0;
+  }
+  .role-badge-admin {
+    background: #dc3545;
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  .role-badge-member {
+    background: #0d6efd;
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+  h4.section-heading {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- ===== LEFT SIDEBAR NAV ===== -->
+  <div class="col-lg-3 d-none d-lg-block">
+    <div class="tutorial-sidebar card border-0 shadow-sm p-3">
+      <div class="fw-bold text-primary mb-2 ps-2">
+        <i class="bi bi-book me-1"></i> Tutorial Contents
+      </div>
+
+      <nav id="tutorialNav" class="nav flex-column">
+        <div class="nav-group-label">Getting Started</div>
+        <a class="nav-link" href="#create-account">Create an Account</a>
+        <a class="nav-link" href="#login">Log In & Log Out</a>
+        <a class="nav-link" href="#profile">Manage Your Profile</a>
+
+        <div class="nav-group-label mt-2">Payments & Dues</div>
+        <a class="nav-link" href="#view-dues">View Your Dues</a>
+        <a class="nav-link" href="#submit-payment">Submit a Payment</a>
+
+        <div class="nav-group-label mt-2">Bookings</div>
+        <a class="nav-link" href="#browse-amenities">Browse Amenities</a>
+        <a class="nav-link" href="#book-amenity">Book an Amenity</a>
+        <a class="nav-link" href="#my-bookings">Track Your Bookings</a>
+
+        <div class="nav-group-label mt-2">Asset Borrowing</div>
+        <a class="nav-link" href="#browse-assets">Browse Assets</a>
+        <a class="nav-link" href="#borrow-asset">Borrow an Asset</a>
+        <a class="nav-link" href="#damage-report">File a Damage Report</a>
+
+        <div class="nav-group-label mt-2">Community</div>
+        <a class="nav-link" href="#announcements">View Announcements</a>
+        <a class="nav-link" href="#complaints">Submit a Complaint</a>
+        <a class="nav-link" href="#donations">Donation Log</a>
+
+        {% if user.role == 'ADMIN' %}
+        <div class="nav-group-label mt-2">Admin Guide</div>
+        <a class="nav-link" href="#admin-approvals">Approve Members</a>
+        <a class="nav-link" href="#admin-dues">Manage Dues</a>
+        <a class="nav-link" href="#admin-payments">Verify Payments</a>
+        <a class="nav-link" href="#admin-bookings">Manage Bookings</a>
+        <a class="nav-link" href="#admin-assets">Manage Assets</a>
+        <a class="nav-link" href="#admin-complaints">Handle Complaints</a>
+        <a class="nav-link" href="#admin-announcements">Post Announcements</a>
+        <a class="nav-link" href="#admin-donations">Log Donations</a>
+        <a class="nav-link" href="#admin-reports">Reports & Exports</a>
+        {% endif %}
+      </nav>
+    </div>
+  </div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="col-lg-9">
+
+    <!-- Page header -->
+    <div class="mb-4">
+      <h2 class="fw-bold mb-1"><i class="bi bi-book text-primary me-2"></i>HOA Hub Tutorial</h2>
+      <p class="text-muted mb-0">Step-by-step guides for all features in the system.</p>
+    </div>
+
+    <!-- ============================================================
+         GROUP 1 — GETTING STARTED
+    ============================================================ -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-primary text-white fw-bold py-2">
+        <i class="bi bi-person-circle me-1"></i> Getting Started
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Create Account -->
+        <section id="create-account" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-person-plus text-primary me-1"></i> Create an Account
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">New residents must register first. An admin will review and approve your account before you can log in.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to the login page and click <strong>"Register here"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Fill in your details: <strong>Username</strong>, <strong>First &amp; Last Name</strong>, <strong>Email</strong>, <strong>Role</strong> (Homeowner or Tenant), <strong>Address</strong>, and <strong>Contact Number</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Optionally upload a supporting document (ID or proof of residency — JPG, PNG, or PDF, max 5 MB).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Register"</strong>. Your account will be placed in a <em>pending approval</em> queue.</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Wait for the HOA admin to approve your account. Once approved, you can log in.</div></div>
+
+          <div class="tip-box mt-3">
+            <i class="bi bi-lightbulb text-primary me-1"></i>
+            <strong>Tip:</strong> Make sure your username is unique. Usernames cannot be changed after registration.
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Login -->
+        <section id="login" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-box-arrow-in-right text-primary me-1"></i> Log In &amp; Log Out
+            <span class="role-badge-member ms-2">ALL USERS</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Access your account to use all HOA Hub features.</p>
+
+          <p class="fw-semibold mb-2">Logging In</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Navigate to the HOA Hub login page.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter your <strong>Username</strong> and <strong>Password</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Login"</strong>. You will be taken to your dashboard.</div></div>
+
+          <p class="fw-semibold mb-2 mt-3">Logging Out</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click your name in the top-right corner of the navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Select <strong>"Logout"</strong> from the dropdown menu.</div></div>
+
+          <div class="warn-box mt-3">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+            <strong>Note:</strong> Your account must be approved by an admin before you can log in. If login fails, contact your HOA office.
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Profile -->
+        <section id="profile" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-person-gear text-primary me-1"></i> Manage Your Profile
+            <span class="role-badge-member ms-2">ALL USERS</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Keep your contact details and supporting documents up to date.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click your name in the top-right navigation, then select <strong>"My Profile"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Update your <strong>First/Last Name</strong>, <strong>Email</strong>, <strong>Address</strong>, or <strong>Contact Number</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">To replace your document, upload a new file (JPG, PNG, or PDF, max 5 MB).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Save Changes"</strong>.</div></div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         GROUP 2 — PAYMENTS & DUES
+    ============================================================ -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-success text-white fw-bold py-2">
+        <i class="bi bi-credit-card me-1"></i> Payments &amp; Dues
+      </div>
+      <div class="card-body p-4">
+
+        <!-- View Dues -->
+        <section id="view-dues" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-receipt text-success me-1"></i> View Your Dues
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">See all outstanding and paid dues assigned to your account.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Payments"</strong> in the top navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">You will see a list of all your dues — both <strong>unpaid</strong> and <strong>paid</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Unpaid dues show a <strong>"Pay Now"</strong> button. Dues past their due date are flagged as overdue.</div></div>
+
+          <div class="warn-box mt-3">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+            <strong>Delinquency Notice:</strong> If you have overdue unpaid dues, a delinquency warning will appear on your dashboard and payments page.
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Submit Payment -->
+        <section id="submit-payment" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-send-check text-success me-1"></i> Submit a Payment
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Upload proof of payment (e.g., GCash screenshot) for admin verification.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">On the Payments page, find the due you want to pay and click <strong>"Pay Now"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter the <strong>Amount Paid</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Upload your <strong>proof of payment</strong> (JPG or PNG screenshot of your GCash transaction, max 5 MB).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Optionally enter your <strong>Reference Number</strong> (GCash or bank transaction ID).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Payment"</strong>.</div></div>
+
+          <p class="fw-semibold mt-3 mb-1">Payment Status Flow</p>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-success">Verified</span>
+            <span class="text-muted small ms-1">(due marked as paid)</span>
+          </div>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-danger">Rejected</span>
+            <span class="text-muted small ms-1">(you can resubmit)</span>
+          </div>
+
+          <div class="tip-box mt-2">
+            <i class="bi bi-lightbulb text-primary me-1"></i>
+            <strong>Tip:</strong> You cannot submit another payment while the previous one is still <em>Pending</em>. Wait for admin review first.
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         GROUP 3 — BOOKINGS
+    ============================================================ -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-info text-white fw-bold py-2">
+        <i class="bi bi-calendar-check me-1"></i> Amenity Bookings
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Browse Amenities -->
+        <section id="browse-amenities" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-grid text-info me-1"></i> Browse Amenities
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">View all HOA facilities available for booking.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Bookings"</strong> in the top navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">A list of all active amenities (Clubhouse, Basketball Court, etc.) is shown with their capacity, location, and booking rate.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Book Now"</strong> on any amenity to start a booking request.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Book Amenity -->
+        <section id="book-amenity" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-calendar-plus text-info me-1"></i> Book an Amenity
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Reserve an HOA facility for a specific date and time slot.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Select your <strong>Booking Date</strong> (must be today or a future date).</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Choose a <strong>Time Slot</strong>:
+            <div class="mt-1">
+              <span class="badge bg-secondary">Morning</span> 6AM–12PM &nbsp;
+              <span class="badge bg-secondary">Afternoon</span> 12PM–6PM &nbsp;
+              <span class="badge bg-secondary">Evening</span> 6PM–10PM &nbsp;
+              <span class="badge bg-secondary">Full Day</span> 6AM–10PM
+            </div>
+          </div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Enter your <strong>Purpose</strong> (e.g., "Birthday party for 50 guests").</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Enter the <strong>Number of Guests</strong>. This must not exceed the amenity's capacity.</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Booking"</strong>. Your request will be reviewed by an admin.</div></div>
+
+          <p class="fw-semibold mt-3 mb-1">Booking Status Flow</p>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-success">Approved</span>
+          </div>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-danger">Rejected</span>
+          </div>
+          <div class="status-flow">
+            <span class="badge bg-success">Approved</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-secondary">Cancelled</span>
+            <span class="text-muted small ms-1">(by you or admin)</span>
+          </div>
+
+          <div class="warn-box mt-2">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+            <strong>Note:</strong> The same amenity cannot be booked twice for the same date and time slot if one booking is already approved.
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- My Bookings -->
+        <section id="my-bookings" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-calendar-week text-info me-1"></i> Track Your Bookings
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">View the status of all your booking requests.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Bookings"</strong> in the navigation, then select <strong>"My Bookings"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">All your booking requests are listed with their current status and admin remarks (if any).</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">To cancel a booking, click <strong>"Cancel"</strong> on any Pending or Approved booking, enter a reason, and confirm.</div></div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         GROUP 4 — ASSET BORROWING
+    ============================================================ -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-warning text-dark fw-bold py-2">
+        <i class="bi bi-box-seam me-1"></i> Asset Borrowing
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Browse Assets -->
+        <section id="browse-assets" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-boxes text-warning me-1"></i> Browse Available Assets
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">View HOA-owned items available for borrowing (chairs, tables, generators, etc.).</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Assets"</strong> in the top navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Browse the list of assets. You can filter by category (Furniture, Equipment, Sports, etc.).</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Each asset shows its <strong>available quantity</strong>, condition, and current status.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Borrow"</strong> on any available asset to submit a request.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Borrow Asset -->
+        <section id="borrow-asset" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-arrow-left-right text-warning me-1"></i> Borrow an Asset
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Submit a request to borrow an HOA item for a specified period.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Enter the <strong>Quantity</strong> you need (cannot exceed available units).</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter your <strong>Purpose</strong> (e.g., "Birthday party setup").</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select your <strong>Borrow Date</strong> (when you will pick up the item).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Select your <strong>Return Date</strong> (must be on or after the borrow date).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Request"</strong>. An admin will review and approve or reject it.</div></div>
+
+          <p class="fw-semibold mt-3 mb-1">Borrow Status Flow</p>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-success">Approved</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-secondary">Returned</span>
+          </div>
+          <div class="status-flow">
+            <span class="badge bg-warning text-dark">Pending</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-danger">Rejected</span>
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Damage Report -->
+        <section id="damage-report" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i> File a Damage Report
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">If a borrowed item was damaged during use, report it immediately.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Assets"</strong> → <strong>"My Requests"</strong> to view your borrow history.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Find the approved borrow request for the damaged item and click <strong>"Report Damage"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Enter a <strong>Description</strong> of the damage.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Optionally upload a <strong>Photo</strong> of the damage (JPG or PNG, max 5 MB).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Report"</strong>.</div></div>
+
+          <div class="warn-box mt-2">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+            <strong>Note:</strong> You can only file one damage report per borrow request. Damage reports can only be filed on approved (active) borrows.
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         GROUP 5 — COMMUNITY
+    ============================================================ -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-secondary text-white fw-bold py-2">
+        <i class="bi bi-people me-1"></i> Community
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Announcements -->
+        <section id="announcements" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-megaphone text-secondary me-1"></i> View Announcements
+            <span class="role-badge-member ms-2">ALL USERS</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Stay informed about HOA news, notices, and events.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Announcements"</strong> in the navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Browse the list of published announcements (most recent first).</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click on any announcement title to read its full content.</div></div>
+
+          <div class="tip-box mt-3">
+            <i class="bi bi-lightbulb text-primary me-1"></i>
+            <strong>Tip:</strong> Announcements in <em>Draft</em> status are only visible to admins.
+          </div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Complaints -->
+        <section id="complaints" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-chat-left-text text-secondary me-1"></i> Submit a Complaint or Service Request
+            <span class="role-badge-member ms-2">MEMBER</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Report issues or request services from the HOA (maintenance, noise, security, etc.).</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Announcements"</strong> → navigate to <strong>Complaints</strong>, or find the link in your dashboard.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Submit a Complaint"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select a <strong>Category</strong>: Maintenance/Repair, Noise Complaint, Security Concern, Cleanliness, Billing Concern, or Other.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Enter a <strong>Subject</strong> line (brief summary).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Write a detailed <strong>Description</strong> of the issue.</div></div>
+          <div class="step-row"><span class="step-badge">6</span><div class="step-text">Click <strong>"Submit"</strong>.</div></div>
+
+          <p class="fw-semibold mt-3 mb-1">Complaint Status Flow</p>
+          <div class="status-flow">
+            <span class="badge bg-secondary">Received</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-warning text-dark">In Progress</span>
+            <span class="arrow">→</span>
+            <span class="badge bg-success">Resolved</span>
+          </div>
+
+          <div class="step-row mt-2"><span class="step-badge">7</span><div class="step-text">Track the status of your complaints anytime under <strong>"My Complaints"</strong>. Admin notes will appear when the HOA responds.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Donations -->
+        <section id="donations" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-heart text-secondary me-1"></i> Donation Log
+            <span class="role-badge-member ms-2">ALL USERS</span>
+          </h4>
+
+          <p class="text-muted small mb-3">The HOA maintains a transparent public record of all donations received.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Navigate to <strong>Admin → Donations</strong> (or from the Community menu).</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">View all logged donations — both monetary and physical goods — with the donor name, amount/item, and how the donation was allocated.</div></div>
+        </section>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================================
+         GROUP 6 — ADMIN GUIDE (conditional)
+    ============================================================ -->
+    {% if user.role == 'ADMIN' %}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-danger text-white fw-bold py-2">
+        <i class="bi bi-shield-lock me-1"></i> Admin Guide
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Approve Members -->
+        <section id="admin-approvals" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-person-check text-danger me-1"></i> Approve or Reject Members
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Review new member registrations and grant or deny access.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>Admin → User Approvals</strong> in the navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review each pending registration — name, role, address, contact, and uploaded document.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Approve"</strong> to activate the account (user can now log in).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to delete the registration entirely.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Dues -->
+        <section id="admin-dues" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-cash-stack text-danger me-1"></i> Manage Dues
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Create billing records for members.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Dues Management</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Create Due"</strong>. Select the <strong>Member</strong>, choose a <strong>Due Type</strong> (Monthly, Amenity, Parking, Special, Other), set the <strong>Amount</strong>, <strong>Due Date</strong>, and optional <strong>Description</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Save"</strong>. The due will appear on the member's Payments page.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">To remove a due, click <strong>"Delete"</strong> from the dues list.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Payments -->
+        <section id="admin-payments" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-check-circle text-danger me-1"></i> Verify Payment Submissions
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Review payment proof images submitted by members and mark dues as paid.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Payment Submissions</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Filter by status (Pending / Verified / Rejected) if needed.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Verify"</strong> to confirm the payment — the due will be marked as Paid and the member's record updated.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to ask the member to resubmit. Add a remark explaining why.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Bookings -->
+        <section id="admin-bookings" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-calendar-check text-danger me-1"></i> Manage Booking Requests
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Booking Requests</strong> (from the Bookings section).</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review each pending request — amenity, date, time slot, guests, and purpose.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Approve"</strong> to confirm the reservation. Optionally add remarks.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to decline. Add a reason in the remarks field.</div></div>
+
+          <p class="fw-semibold mt-3 mb-1">Managing Amenities</p>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Go to <strong>Admin Amenities</strong> to add, edit, or deactivate facilities. Inactive amenities will not appear in the booking list for members.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Assets -->
+        <section id="admin-assets" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-box-seam text-danger me-1"></i> Manage Assets &amp; Borrow Requests
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="fw-semibold mb-2">Asset Inventory</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Asset Inventory</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Add Asset"</strong> to enter a new item. Fill in name, category, quantity, condition, and photo.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Use <strong>"Edit"</strong> or <strong>"Delete"</strong> to manage existing assets.</div></div>
+
+          <p class="fw-semibold mb-2 mt-3">Borrow Requests</p>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Go to <strong>Admin → Borrow Requests</strong>. Filter by status (Pending / Approved / Returned).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Approve"</strong> — the available quantity decreases automatically.</div></div>
+          <div class="step-row"><span class="step-badge">6</span><div class="step-text">When the member returns the item, click <strong>"Mark Returned"</strong> — the available quantity is restored.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Complaints -->
+        <section id="admin-complaints" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-chat-left-text text-danger me-1"></i> Handle Complaints
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Complaints</strong>. Filter by status if needed.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Update"</strong> on any complaint.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Change the <strong>Status</strong> to <em>In Progress</em> (when working on it) or <em>Resolved</em> (when done).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Add <strong>Admin Notes</strong> to communicate your response to the member.</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Save"</strong>. The member will see the updated status on their My Complaints page.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Announcements -->
+        <section id="admin-announcements" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-megaphone text-danger me-1"></i> Post Announcements
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Announcements"</strong> in the navigation, then click <strong>"New Announcement"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter a <strong>Title</strong> and the full <strong>Content</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Set the <strong>Status</strong>:
+            <ul class="mb-0 mt-1">
+              <li><strong>Draft</strong> — only visible to admins (use this to prepare before publishing)</li>
+              <li><strong>Published</strong> — visible to all members immediately</li>
+            </ul>
+          </div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Save"</strong>. You can edit or delete announcements at any time.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Donations -->
+        <section id="admin-donations" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-heart text-danger me-1"></i> Log Donations
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Record monetary or physical donations received by the HOA for transparency.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Donations</strong>, then click <strong>"Log Donation"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter the <strong>Donor Name</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select <strong>Donation Type</strong>:
+            <ul class="mb-0 mt-1">
+              <li><strong>Monetary</strong> — enter the amount in PHP</li>
+              <li><strong>Physical / Goods</strong> — describe the item donated</li>
+            </ul>
+          </div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Enter the <strong>Fund Allocation</strong> (how the donation will be used).</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Set the <strong>Date Received</strong> and click <strong>"Save"</strong>.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Reports -->
+        <section id="admin-reports" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-bar-chart text-danger me-1"></i> Reports &amp; CSV Export
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Generate summaries and download data exports for record-keeping.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Reports</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Use the <strong>Month</strong> and <strong>Year</strong> filters to scope the report period.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">View summary cards for:
+            <ul class="mb-0 mt-1">
+              <li><strong>Payments</strong> — total collected, number of payments, overdue count</li>
+              <li><strong>Assets</strong> — total items, currently borrowed, damage reports</li>
+              <li><strong>Bookings</strong> — approved and total booking counts</li>
+            </ul>
+          </div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Export CSV"</strong> next to any section to download a spreadsheet of the data.</div></div>
+        </section>
+
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Back to top -->
+    <div class="text-center mt-2 mb-4">
+      <a href="#" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-up me-1"></i> Back to Top
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Highlight active sidebar link based on scroll position
+  (function () {
+    var sections = document.querySelectorAll('section[id]');
+    var navLinks = document.querySelectorAll('#tutorialNav .nav-link');
+
+    function onScroll() {
+      var scrollY = window.scrollY + 100;
+      var active = null;
+      sections.forEach(function (sec) {
+        if (sec.offsetTop <= scrollY) active = sec.id;
+      });
+      navLinks.forEach(function (link) {
+        var href = link.getAttribute('href').replace('#', '');
+        link.classList.toggle('active', href === active);
+      });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  })();
+</script>
+{% endblock %}
