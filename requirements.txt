@@ -14,3 +14,6 @@ python-decouple       # Reads SECRET_KEY and DB credentials from the .env file
 
 # --- Image/File Handling ---
 Pillow                # Required for Django's ImageField — handles payment proof uploads
+
+# --- Production Server ---
+gunicorn              # WSGI server for running Django in production
