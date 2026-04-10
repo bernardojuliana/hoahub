@@ -13,7 +13,7 @@
 
     <!-- Previous button -->
     <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
-      <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+      <a class="page-link" href="{% if page_obj.has_previous %}?page={{ page_obj.previous_page_number }}{% else %}#{% endif %}" aria-label="Previous">
         <i class="bi bi-chevron-left"></i>
       </a>
     </li>
@@ -33,7 +33,7 @@
 
     <!-- Next button -->
     <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
-      <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+      <a class="page-link" href="{% if page_obj.has_next %}?page={{ page_obj.next_page_number }}{% else %}#{% endif %}" aria-label="Next">
         <i class="bi bi-chevron-right"></i>
       </a>
     </li>
