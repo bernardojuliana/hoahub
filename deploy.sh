@@ -5,7 +5,7 @@
 
 set -e
 
-APP_DIR="/root/hoahub"
+APP_DIR="/root/Web-based-HOA-Management-System"
 IMAGE_NAME="hoahub"
 CONTAINER_NAME="hoahub_app"
 LOG_FILE="/var/log/hoahub-deploy.log"

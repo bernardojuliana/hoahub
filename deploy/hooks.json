@@ -1,8 +1,8 @@
 [
   {
     "id": "deploy",
-    "execute-command": "/root/hoahub/deploy.sh",
-    "command-working-directory": "/root/hoahub",
+    "execute-command": "/root/Web-based-HOA-Management-System/deploy.sh",
+    "command-working-directory": "/root/Web-based-HOA-Management-System",
     "response-message": "Deploy triggered.",
     "trigger-rule": {
       "and": [
