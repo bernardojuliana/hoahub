@@ -64,6 +64,15 @@ class CustomUser(AbstractUser):
         help_text="Admin must approve this account before the user can log in"
     )
 
+    # Profile picture — displayed in the navbar and profile page
+    # IMPORTANT: Only jpg, png allowed — validated in forms.py
+    profile_picture = models.ImageField(
+        upload_to='profile_pictures/',  # Saved inside media/profile_pictures/
+        blank=True,
+        null=True,
+        help_text="Upload a profile picture (JPG, PNG — max 2MB)"
+    )
+
     # Document upload — for rental agreements, valid IDs, proof of residency
     # IMPORTANT: Only jpg, png, pdf allowed — validated in forms.py
     document = models.FileField(

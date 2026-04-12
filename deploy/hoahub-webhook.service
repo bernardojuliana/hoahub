@@ -1,0 +1,17 @@
+[Unit]
+Description=HOA Hub GitHub Webhook Listener
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/webhook \
+    -hooks /root/hoahub/deploy/hooks.json \
+    -port 9000 \
+    -verbose
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
