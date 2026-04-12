@@ -23,6 +23,9 @@ import os
 ALLOWED_DOCUMENT_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf']
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB limit
 
+ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png']
+MAX_PROFILE_PICTURE_SIZE_BYTES = 2 * 1024 * 1024  # 2 MB limit
+
 
 # --- SECTION: Registration Form ---
 # Purpose: The sign-up form for new HOA members.
@@ -204,6 +207,12 @@ class ProfileEditForm(forms.ModelForm):
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
 
+    profile_picture = forms.ImageField(
+        required=False,
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        help_text="Upload a profile picture (JPG, PNG — max 2MB)"
+    )
+
     document = forms.FileField(
         required=False,
         widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
@@ -212,7 +221,24 @@ class ProfileEditForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['first_name', 'last_name', 'email', 'address', 'contact_number', 'document']
+        fields = ['first_name', 'last_name', 'email', 'address', 'contact_number', 'profile_picture', 'document']
+
+    def clean_profile_picture(self):
+        """Validate profile picture: JPG/PNG only, max 2MB."""
+        picture = self.cleaned_data.get('profile_picture')
+
+        if picture and picture is not False:
+            file_extension = os.path.splitext(picture.name)[1].lower()
+            if file_extension not in ALLOWED_IMAGE_EXTENSIONS:
+                raise forms.ValidationError(
+                    "Invalid file type. Only JPG and PNG images are allowed."
+                )
+            if picture.size > MAX_PROFILE_PICTURE_SIZE_BYTES:
+                raise forms.ValidationError(
+                    "Image is too large. Maximum allowed size is 2MB."
+                )
+
+        return picture
 
     def clean_document(self):
         """Same file validation as the registration form."""
