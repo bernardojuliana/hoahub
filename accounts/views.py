@@ -221,23 +221,46 @@ def profile_view(request):
 @admin_required
 def pending_approvals_view(request):
     """
-    Admin-only view showing all users with is_approved=False.
-    Admins can approve or reject each pending account from this page.
+    Admin-only view showing pending approvals and all approved users as tabs.
     """
 
-    # Get all users who are waiting for approval
-    # is_active=False means they registered but haven't been approved yet
+    active_tab = request.GET.get('tab', 'pending')
+
+    page_number = request.GET.get('page')
+    role_filter = request.GET.get('role', '')
+
+    # Pending tab dataset
     pending_users_qs = CustomUser.objects.filter(
         is_approved=False,
         is_active=False
     ).order_by('date_joined')
 
-    paginator = Paginator(pending_users_qs, 10)
-    page_obj  = paginator.get_page(request.GET.get('page'))
+    # All users tab dataset
+    all_users_qs = CustomUser.objects.filter(
+        is_approved=True
+    ).exclude(role=UserRole.ADMIN).order_by('last_name', 'first_name')
+
+    if role_filter:
+        all_users_qs = all_users_qs.filter(role=role_filter)
+
+    if active_tab == 'all':
+        all_paginator = Paginator(all_users_qs, 10)
+        all_page_obj  = all_paginator.get_page(page_number)
+        pending_page_obj = None
+    else:
+        pending_paginator = Paginator(pending_users_qs, 10)
+        pending_page_obj  = pending_paginator.get_page(page_number)
+        all_page_obj = None
 
     return render(request, 'accounts/pending_approvals.html', {
-        'pending_users': page_obj,
-        'page_obj':      page_obj,
+        'pending_users':    pending_page_obj,
+        'page_obj':         pending_page_obj,
+        'all_users':        all_page_obj,
+        'all_page_obj':     all_page_obj,
+        'active_tab':       active_tab,
+        'role_filter':      role_filter,
+        'pending_count':    pending_users_qs.count(),
+        'role_choices':     [('HOMEOWNER', 'Homeowner'), ('TENANT', 'Tenant')],
     })
 
 
