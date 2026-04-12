@@ -9,7 +9,7 @@ How URLs work in Django:
   2. Django checks this file first
   3. It finds a match and forwards to the correct app's urls.py
   4. That app's urls.py then maps it to the right view function
-  testing
+  testingtest
 """
 
 from django.contrib import admin
