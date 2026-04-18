@@ -76,6 +76,10 @@
             </button>
           </form>
         {% endif %}
+
+        <a href="{% url 'accounts:admin_reset_password' target_user.id %}" class="btn btn-outline-secondary w-100">
+          <i class="bi bi-key me-1"></i>Reset Password
+        </a>
       </div>
     </div>
   </div>

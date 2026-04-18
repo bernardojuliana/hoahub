@@ -26,7 +26,8 @@ urlpatterns = [
     path('register/', views.register_view, name='register'),
 
     # --- Profile ---
-    path('profile/', views.profile_view, name='profile'),
+    path('profile/',                  views.profile_view,        name='profile'),
+    path('profile/change-password/',  views.change_password_view, name='change_password'),
 
     # --- Admin: User Approvals ---
     path('approvals/',                          views.pending_approvals_view, name='pending_approvals'),
@@ -34,5 +35,6 @@ urlpatterns = [
     path('approvals/reject/<int:user_id>/',     views.reject_user_view,       name='reject_user'),
     path('approvals/suspend/<int:user_id>/',    views.suspend_user_view,      name='suspend_user'),
     path('approvals/unsuspend/<int:user_id>/',  views.unsuspend_user_view,    name='unsuspend_user'),
-    path('approvals/detail/<int:user_id>/',     views.user_detail_view,       name='user_detail'),
+    path('approvals/detail/<int:user_id>/',              views.user_detail_view,          name='user_detail'),
+    path('approvals/reset-password/<int:user_id>/',      views.admin_reset_password_view, name='admin_reset_password'),
 ]

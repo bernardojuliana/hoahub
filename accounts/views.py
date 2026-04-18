@@ -19,8 +19,9 @@ Views defined here:
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib import messages
 from django.core.paginator import Paginator
 
@@ -215,6 +216,52 @@ def profile_view(request):
     return render(request, 'accounts/profile.html', {
         'form': form,
         'user_profile': user,
+    })
+
+
+# --- SECTION: Change Password (self-service) ---
+# Purpose: Let the logged-in user change their own password.
+
+@login_required
+def change_password_view(request):
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            # Keep the user logged in after password change
+            update_session_auth_hash(request, user)
+            messages.success(request, "Your password has been changed successfully.")
+            return redirect('accounts:profile')
+        else:
+            messages.error(request, "Please correct the errors below.")
+    else:
+        form = PasswordChangeForm(request.user)
+
+    return render(request, 'accounts/change_password.html', {'form': form})
+
+
+# --- SECTION: Admin — Reset User Password ---
+# Purpose: Admin sets a new password for any user without needing the old one.
+
+@admin_required
+def admin_reset_password_view(request, user_id):
+    target_user = get_object_or_404(CustomUser, id=user_id, is_approved=True)
+
+    if request.method == 'POST':
+        form = SetPasswordForm(target_user, request.POST)
+        if form.is_valid():
+            form.save()
+            name = target_user.get_full_name() or target_user.username
+            messages.success(request, f"Password for {name} has been reset successfully.")
+            return redirect('accounts:user_detail', user_id=user_id)
+        else:
+            messages.error(request, "Please correct the errors below.")
+    else:
+        form = SetPasswordForm(target_user)
+
+    return render(request, 'accounts/admin_reset_password.html', {
+        'form': form,
+        'target_user': target_user,
     })
 
 
