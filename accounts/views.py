@@ -13,6 +13,9 @@ Views defined here:
   - pending_approvals_view → admin only: list of users waiting for approval
   - approve_user_view      → admin only: approve a pending user
   - reject_user_view       → admin only: reject/delete a pending user
+  - suspend_user_view      → admin only: suspend an active approved user
+  - unsuspend_user_view    → admin only: reactivate a suspended user
+  - user_detail_view       → admin only: view full profile of any user
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -290,6 +293,47 @@ def approve_user_view(request, user_id):
         )
 
     return redirect('accounts:pending_approvals')
+
+
+# --- SECTION: Admin — Suspend User ---
+# Purpose: Admin suspends an approved user, preventing login without deleting their account.
+
+@admin_required
+def suspend_user_view(request, user_id):
+    if request.method == 'POST':
+        user_to_suspend = get_object_or_404(CustomUser, id=user_id, is_approved=True)
+        name = user_to_suspend.get_full_name() or user_to_suspend.username
+        user_to_suspend.is_active = False
+        user_to_suspend.save()
+        messages.warning(request, f"{name}'s account has been suspended.")
+    return redirect('accounts:pending_approvals')
+
+
+# --- SECTION: Admin — Unsuspend User ---
+# Purpose: Admin reactivates a previously suspended account.
+
+@admin_required
+def unsuspend_user_view(request, user_id):
+    if request.method == 'POST':
+        user_to_unsuspend = get_object_or_404(CustomUser, id=user_id, is_approved=True)
+        name = user_to_unsuspend.get_full_name() or user_to_unsuspend.username
+        user_to_unsuspend.is_active = True
+        user_to_unsuspend.save()
+        messages.success(request, f"{name}'s account has been reactivated.")
+    return redirect('accounts:pending_approvals')
+
+
+# --- SECTION: Admin — User Detail ---
+# Purpose: Show admin a read-only profile page for any approved user.
+
+@admin_required
+def user_detail_view(request, user_id):
+    target_user = get_object_or_404(
+        CustomUser,
+        id=user_id,
+        is_approved=True,
+    )
+    return render(request, 'accounts/user_detail.html', {'target_user': target_user})
 
 
 # --- SECTION: Admin — Reject User ---

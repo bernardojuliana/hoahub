@@ -29,7 +29,10 @@ urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
 
     # --- Admin: User Approvals ---
-    path('approvals/',                        views.pending_approvals_view, name='pending_approvals'),
-    path('approvals/approve/<int:user_id>/',  views.approve_user_view,      name='approve_user'),
-    path('approvals/reject/<int:user_id>/',   views.reject_user_view,       name='reject_user'),
+    path('approvals/',                          views.pending_approvals_view, name='pending_approvals'),
+    path('approvals/approve/<int:user_id>/',    views.approve_user_view,      name='approve_user'),
+    path('approvals/reject/<int:user_id>/',     views.reject_user_view,       name='reject_user'),
+    path('approvals/suspend/<int:user_id>/',    views.suspend_user_view,      name='suspend_user'),
+    path('approvals/unsuspend/<int:user_id>/',  views.unsuspend_user_view,    name='unsuspend_user'),
+    path('approvals/detail/<int:user_id>/',     views.user_detail_view,       name='user_detail'),
 ]

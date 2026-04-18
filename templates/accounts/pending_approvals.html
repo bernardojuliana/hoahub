@@ -170,9 +170,11 @@
               <th>Username</th>
               <th>Email</th>
               <th>Role</th>
+              <th>Status</th>
               <th>Address</th>
               <th>Contact</th>
               <th>Joined</th>
+              <th class="text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -190,9 +192,59 @@
                   <span class="badge bg-secondary">{{ member.role }}</span>
                 {% endif %}
               </td>
+              <td>
+                {% if member.is_active %}
+                  <span class="badge bg-success">Active</span>
+                {% else %}
+                  <span class="badge bg-danger">Suspended</span>
+                {% endif %}
+              </td>
               <td>{{ member.address|default:"—" }}</td>
               <td>{{ member.contact_number|default:"—" }}</td>
               <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
+              <td class="text-center">
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                          data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-three-dots-vertical"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+
+                    <!-- View Details -->
+                    <li>
+                      <a class="dropdown-item" href="{% url 'accounts:user_detail' member.id %}">
+                        <i class="bi bi-person-lines-fill me-2 text-primary"></i>View Details
+                      </a>
+                    </li>
+
+                    <li><hr class="dropdown-divider"></li>
+
+                    <!-- Suspend / Activate -->
+                    {% if member.is_active %}
+                    <li>
+                      <form method="post" action="{% url 'accounts:suspend_user' member.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item text-warning"
+                                onclick="return confirm('Suspend {{ member.get_full_name|default:member.username }}\'s account? They will no longer be able to log in.')">
+                          <i class="bi bi-slash-circle me-2"></i>Suspend Account
+                        </button>
+                      </form>
+                    </li>
+                    {% else %}
+                    <li>
+                      <form method="post" action="{% url 'accounts:unsuspend_user' member.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="dropdown-item text-success"
+                                onclick="return confirm('Reactivate {{ member.get_full_name|default:member.username }}\'s account?')">
+                          <i class="bi bi-check-circle me-2"></i>Activate Account
+                        </button>
+                      </form>
+                    </li>
+                    {% endif %}
+
+                  </ul>
+                </div>
+              </td>
             </tr>
             {% endfor %}
           </tbody>
