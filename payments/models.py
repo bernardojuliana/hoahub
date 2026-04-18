@@ -170,3 +170,34 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"{self.member.username} — PHP {self.amount_paid} — {self.status}"
+
+
+# --- SECTION: Payment Settings (Singleton) ---
+# Purpose: Stores HOA payment channel info (GCash/bank) displayed to members on the payment page.
+# Only one record exists; the admin updates it via the admin payment settings page.
+
+class PaymentSettings(models.Model):
+    gcash_name          = models.CharField(max_length=100, blank=True, help_text="GCash account name")
+    gcash_number        = models.CharField(max_length=20,  blank=True, help_text="GCash mobile number")
+    bank_name           = models.CharField(max_length=100, blank=True, help_text="Bank name (e.g. BDO, BPI)")
+    bank_account_name   = models.CharField(max_length=100, blank=True, help_text="Bank account holder name")
+    bank_account_number = models.CharField(max_length=50,  blank=True, help_text="Bank account number")
+    additional_instructions = models.TextField(blank=True, help_text="Extra payment instructions for members")
+    updated_at          = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name        = "Payment Settings"
+        verbose_name_plural = "Payment Settings"
+
+    def __str__(self):
+        return "Payment Settings"
+
+    def save(self, *args, **kwargs):
+        # Enforce singleton: always use pk=1
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

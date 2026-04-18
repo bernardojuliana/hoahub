@@ -24,8 +24,8 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 
-from .models import Due, Payment, PaymentStatus
-from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm
+from .models import Due, Payment, PaymentStatus, PaymentSettings
+from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentSettingsForm
 from accounts.models import UserRole, CustomUser
 
 
@@ -134,8 +134,9 @@ def payment_submit(request, due_id):
         form = PaymentSubmitForm(initial={'amount_paid': due.amount})
 
     return render(request, 'payments/payment_submit.html', {
-        'form': form,
-        'due':  due,
+        'form':             form,
+        'due':              due,
+        'payment_settings': PaymentSettings.get(),
     })
 
 
@@ -268,6 +269,25 @@ def admin_verify_payment(request, payment_id):
             )
 
     return redirect('payments:admin_payments_list')
+
+
+# --- SECTION: Admin — Payment Settings ---
+# Purpose: Admin configures the GCash/bank account info shown to members when they pay.
+
+@admin_required
+def admin_payment_settings(request):
+    settings_obj = PaymentSettings.get()
+
+    if request.method == 'POST':
+        form = PaymentSettingsForm(request.POST, instance=settings_obj)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Payment settings updated successfully.")
+            return redirect('payments:admin_payment_settings')
+    else:
+        form = PaymentSettingsForm(instance=settings_obj)
+
+    return render(request, 'payments/admin_payment_settings.html', {'form': form})
 
 
 # --- SECTION: Admin — Reject Payment ---

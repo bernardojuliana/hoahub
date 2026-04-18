@@ -6,7 +6,7 @@ WHY IT EXISTS: Forms validate and sanitize all user input before saving to the d
 """
 
 from django import forms
-from .models import Due, Payment
+from .models import Due, Payment, PaymentSettings
 import os
 
 # IMPORTANT: Only allow image files for payment proof uploads
@@ -91,4 +91,25 @@ class PaymentReviewForm(forms.ModelForm):
                 'rows': 3,
                 'placeholder': 'Optional note to the member about this payment'
             })
+        }
+
+
+# --- SECTION: Payment Settings Form (Admin) ---
+# Purpose: Admin configures the GCash/bank account details shown to members.
+
+class PaymentSettingsForm(forms.ModelForm):
+    class Meta:
+        model = PaymentSettings
+        fields = [
+            'gcash_name', 'gcash_number',
+            'bank_name', 'bank_account_name', 'bank_account_number',
+            'additional_instructions',
+        ]
+        widgets = {
+            'gcash_name':               forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Collections'}),
+            'gcash_number':             forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 09171234567'}),
+            'bank_name':                forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BDO, BPI, Metrobank'}),
+            'bank_account_name':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Inc.'}),
+            'bank_account_number':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1234-5678-9012'}),
+            'additional_instructions':  forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Any additional payment instructions for members...'}),
         }

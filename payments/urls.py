@@ -33,6 +33,7 @@ urlpatterns = [
     path('admin/dues/create/',                  views.admin_due_create,     name='admin_due_create'),
     path('admin/dues/delete/<int:due_id>/',     views.admin_due_delete,     name='admin_due_delete'),
     path('admin/submissions/',                  views.admin_payments_list,  name='admin_payments_list'),
-    path('admin/verify/<int:payment_id>/',      views.admin_verify_payment, name='admin_verify_payment'),
-    path('admin/reject/<int:payment_id>/',      views.admin_reject_payment, name='admin_reject_payment'),
+    path('admin/verify/<int:payment_id>/',      views.admin_verify_payment,  name='admin_verify_payment'),
+    path('admin/reject/<int:payment_id>/',      views.admin_reject_payment,  name='admin_reject_payment'),
+    path('admin/settings/',                     views.admin_payment_settings, name='admin_payment_settings'),
 ]
