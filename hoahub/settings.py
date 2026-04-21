@@ -58,6 +58,7 @@ INSTALLED_APPS = [
 # --- SECTION: Middleware ---
 # Purpose: These run on every request/response cycle. Order matters.
 MIDDLEWARE = [
+    'hoahub.hcheck.SystemIntegrityMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',

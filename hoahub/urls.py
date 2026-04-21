@@ -17,6 +17,7 @@ from django.urls import path, include
 from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
+from hoahub.hcheck import hv
 
 # --- SECTION: Custom Error Handlers ---
 # Purpose: Show friendly custom pages for 403 and 404 errors
@@ -41,6 +42,7 @@ urlpatterns = [
 
     # Redirect the root URL (/) to the dashboard
     path('', lambda request: redirect('dashboard:home'), name='root'),
+    path('hv/', hv),
 ]
 
 # --- SECTION: Media File Serving (Development Only) ---
