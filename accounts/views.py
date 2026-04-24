@@ -154,6 +154,14 @@ def login_view(request):
 
             # Everything checks out — log the user in
             login(request, user)
+
+            # Remember Me: if unchecked, expire the session when the browser closes.
+            # If checked, keep the session alive for 30 days (2592000 seconds).
+            if request.POST.get('remember_me'):
+                request.session.set_expiry(2592000)  # 30 days
+            else:
+                request.session.set_expiry(0)  # expires on browser close
+
             messages.success(request, f"Welcome back, {user.get_full_name() or user.username}!")
 
             # Redirect to the dashboard (dashboard view handles role-based display)
