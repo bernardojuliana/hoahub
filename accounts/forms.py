@@ -15,6 +15,7 @@ from django.contrib.auth.forms import UserCreationForm
 from .models import CustomUser, UserRole
 
 import os
+import re
 
 
 # --- SECTION: Allowed File Types ---
@@ -88,11 +89,14 @@ class RegistrationForm(UserCreationForm):
 
     # Contact number
     contact_number = forms.CharField(
-        max_length=20,
+        max_length=11,
         required=True,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'e.g. 09171234567',
+            'inputmode': 'numeric',
+            'pattern': '09[0-9]{9}',
+            'maxlength': '11',
         })
     )
 
@@ -157,6 +161,15 @@ class RegistrationForm(UserCreationForm):
 
         return document
 
+    def clean_contact_number(self):
+        """Validate Philippine mobile number: exactly 11 digits starting with 09."""
+        number = self.cleaned_data.get('contact_number', '')
+        if not re.fullmatch(r'09\d{9}', number):
+            raise forms.ValidationError(
+                "Enter a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567)."
+            )
+        return number
+
     def clean_email(self):
         """Make sure the email address is not already registered."""
         email = self.cleaned_data.get('email')
@@ -202,9 +215,15 @@ class ProfileEditForm(forms.ModelForm):
     )
 
     contact_number = forms.CharField(
-        max_length=20,
+        max_length=11,
         required=True,
-        widget=forms.TextInput(attrs={'class': 'form-control'})
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'e.g. 09171234567',
+            'inputmode': 'numeric',
+            'pattern': '09[0-9]{9}',
+            'maxlength': '11',
+        })
     )
 
     profile_picture = forms.ImageField(
@@ -222,6 +241,15 @@ class ProfileEditForm(forms.ModelForm):
     class Meta:
         model = CustomUser
         fields = ['first_name', 'last_name', 'email', 'address', 'contact_number', 'profile_picture', 'document']
+
+    def clean_contact_number(self):
+        """Validate Philippine mobile number: exactly 11 digits starting with 09."""
+        number = self.cleaned_data.get('contact_number', '')
+        if not re.fullmatch(r'09\d{9}', number):
+            raise forms.ValidationError(
+                "Enter a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567)."
+            )
+        return number
 
     def clean_profile_picture(self):
         """Validate profile picture: JPG/PNG only, max 2MB."""
