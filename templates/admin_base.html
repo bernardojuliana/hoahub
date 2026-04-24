@@ -1,0 +1,365 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin{% endblock %} | HOA Hub</title>
+
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
+
+  <style>
+    body { margin: 0; background: #f0f2f5; }
+
+    /* ── Sidebar ── */
+    .admin-sidebar {
+      width: 240px;
+      min-height: 100vh;
+      background: #1a2332;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 1040;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .admin-sidebar .sidebar-brand {
+      padding: 1.25rem 1rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      flex-shrink: 0;
+    }
+    .admin-sidebar .sidebar-section-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: rgba(255,255,255,0.3);
+      padding: 1rem 1rem 0.3rem;
+      font-weight: 600;
+    }
+    .admin-sidebar .nav-link {
+      color: rgba(255,255,255,0.65);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: background 0.14s, color 0.14s;
+      line-height: 1.4;
+    }
+    .admin-sidebar .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .admin-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
+    .admin-sidebar .nav-link i { font-size: 0.95rem; flex-shrink: 0; }
+    .admin-sidebar .sidebar-footer {
+      padding: 0.85rem 1rem;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      flex-shrink: 0;
+    }
+
+    /* ── Main area ── */
+    .admin-main {
+      margin-left: 240px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .admin-topbar {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 0.6rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+      gap: 1rem;
+    }
+    .admin-content {
+      flex: 1;
+      padding: 1.5rem;
+    }
+
+    /* scrollbar for sidebar */
+    .admin-sidebar::-webkit-scrollbar { width: 4px; }
+    .admin-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<div class="d-flex">
+
+  <!-- ═══════════════════════════════════════════
+       SIDEBAR
+  ═══════════════════════════════════════════ -->
+  <aside class="admin-sidebar">
+
+    <div class="sidebar-brand">
+      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+        <i class="bi bi-house-fill fs-5"></i>
+        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+      </a>
+      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">
+        Admin Panel
+      </div>
+    </div>
+
+    <nav class="px-2 py-2 flex-grow-1">
+
+      {% url 'dashboard:home' as url_home %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_home }}" class="nav-link {% if request.path == url_home %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i> Dashboard
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-label">Members</div>
+      {% url 'accounts:pending_approvals' as url_approvals %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_approvals }}" class="nav-link {% if request.path == url_approvals %}active{% endif %}">
+            <i class="bi bi-person-check"></i> User Approvals
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_approvals }}?tab=all" class="nav-link">
+            <i class="bi bi-people"></i> All Members
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-label">Finance</div>
+      {% url 'payments:admin_dues_list' as url_dues %}
+      {% url 'payments:admin_payments_list' as url_payments %}
+      {% url 'payments:admin_payment_settings' as url_pay_settings %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}">
+            <i class="bi bi-receipt"></i> Dues Management
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}">
+            <i class="bi bi-credit-card"></i> Payment Submissions
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}">
+            <i class="bi bi-gear"></i> Payment Settings
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-label">Community</div>
+      {% url 'community:announcements_list' as url_announcements %}
+      {% url 'community:admin_complaints_list' as url_complaints %}
+      {% url 'community:donations_list' as url_donations %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_announcements }}" class="nav-link {% if request.path == url_announcements %}active{% endif %}">
+            <i class="bi bi-megaphone"></i> Announcements
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}">
+            <i class="bi bi-chat-left-text"></i> Complaints
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}">
+            <i class="bi bi-heart"></i> Donations
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-label">Facilities</div>
+      {% url 'bookings:admin_bookings_list' as url_bookings %}
+      {% url 'assets:admin_asset_list' as url_assets %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_bookings }}" class="nav-link {% if request.path == url_bookings %}active{% endif %}">
+            <i class="bi bi-calendar-check"></i> Bookings
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_assets }}" class="nav-link {% if request.path == url_assets %}active{% endif %}">
+            <i class="bi bi-box-seam"></i> Asset Inventory
+          </a>
+        </li>
+      </ul>
+
+      <div class="sidebar-section-label">Analytics</div>
+      {% url 'dashboard:reports_home' as url_reports %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li>
+          <a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}">
+            <i class="bi bi-bar-chart"></i> Reports
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link">
+            <i class="bi bi-download"></i> Export CSV
+          </a>
+        </li>
+      </ul>
+
+    </nav>
+
+    <!-- Logout -->
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 text-start"
+          style="background:rgba(255,255,255,0.05);cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </form>
+    </div>
+
+  </aside>
+  <!-- END SIDEBAR -->
+
+
+  <!-- ═══════════════════════════════════════════
+       MAIN CONTENT AREA
+  ═══════════════════════════════════════════ -->
+  <div class="admin-main">
+
+    <!-- Top bar -->
+    <header class="admin-topbar">
+      <div class="text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-house text-secondary"></i>
+        <span class="text-secondary">/</span>
+        <span>{% block breadcrumb %}Dashboard{% endblock %}</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        {% if user.profile_picture %}
+          <img src="{{ user.profile_picture.url }}" alt="Profile"
+               class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+        {% else %}
+          <i class="bi bi-person-circle fs-5 text-secondary"></i>
+        {% endif %}
+        <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+        <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">
+          {{ user.role }}
+        </span>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
+          <i class="bi bi-person me-1"></i>Profile
+        </a>
+      </div>
+    </header>
+
+    <!-- Flash messages -->
+    {% if messages %}
+    <div class="px-4 mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Page content injected by child templates -->
+    <main class="admin-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+      &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+    </footer>
+
+  </div>
+  <!-- END MAIN CONTENT AREA -->
+
+</div>
+
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+
+<!-- DEV TOOL: Triple-CapsLock auto-fill -->
+<script>
+(function () {
+  var capsCount = 0, capsTimer = null;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'CapsLock') return;
+    capsCount++;
+    clearTimeout(capsTimer);
+    if (capsCount >= 3) { capsCount = 0; fillForms(); }
+    else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
+  });
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function isoDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.toISOString().split('T')[0]; }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza','Marco','Elena','Ramon','Cynthia'];
+  var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez','Mendoza','Ramos','Dela Cruz'];
+  var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia','Dahlia','Jasmine','Molave'];
+  var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights','Golden Gate'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function fake() {
+    var fn = pick(FIRST), ln = pick(LAST), yr = new Date().getFullYear(), n = rand(1,9), st = pick(STREETS);
+    var mon = pick(MONTHS), amtBase = rand(5,50)*100, qty = rand(5,20);
+    var annTitle = 'General Assembly — ' + mon + ' ' + yr;
+    return {
+      username: fn.toLowerCase()+ln.toLowerCase().replace(/\s/g,'')+rand(10,99),
+      first_name: fn, last_name: ln,
+      email: fn.toLowerCase()+'.'+ln.toLowerCase().replace(/\s/g,'')+'@email.com',
+      address: 'Blk '+rand(1,15)+' Lot '+rand(1,20)+', '+st+' St., '+pick(SUBD),
+      contact_number: '09'+pick(['17','18','19','55','65','75','85','91','92'])+ String(rand(1000000,9999999)),
+      subject: 'Broken street light near Gate '+n, description: 'This issue has been ongoing for '+rand(2,14)+' days.',
+      donor_name: pick(['Mr.','Ms.','Mrs.'])+' '+fn+' '+ln,
+      amount: amtBase.toFixed(2), amount_paid: amtBase.toFixed(2),
+      item_description: 'Assorted cleaning supplies', fund_allocation: 'For clubhouse maintenance',
+      title: annTitle, content: 'Dear HOA Members,\n\nThis is to inform all residents that '+annTitle.toLowerCase()+'.\n\nThank you.\n\nHOA Administration',
+      admin_notes: 'Reviewed. Will coordinate with maintenance team.',
+      name: 'Folding Tables (Set of '+rand(4,20)+')',
+      location: 'Clubhouse, Ground Floor', quantity: String(qty), quantity_available: String(qty-rand(0,3)),
+      quantity_requested: String(rand(1,3)), purpose: 'Birthday party for family and friends',
+      number_of_guests: String(rand(10,80)), reference_number: 'GC-'+yr+pad(rand(1,12))+pad(rand(1,28))+rand(10000,99999),
+      rate_member: String(rand(2,10)*100), rate_non_member: String(rand(11,15)*100), capacity: String(pick([30,50,80,100,150])),
+      booking_date: isoDate(rand(3,14)), borrow_date: isoDate(rand(1,7)), return_date: isoDate(rand(8,20)),
+      date_received: isoDate(-rand(0,5)), due_date: isoDate(rand(14,60)),
+    };
+  }
+  function fillForms() {
+    var forms = document.querySelectorAll('form'), filled = 0;
+    forms.forEach(function (form) {
+      if (form.id === 'sidebarLogoutForm') return;
+      var fields = form.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select');
+      if (!fields.length) return;
+      var data = fake(), pw1 = null;
+      fields.forEach(function (el) {
+        var name = el.name;
+        if (!name || name === 'csrfmiddlewaretoken') return;
+        if (el.tagName === 'SELECT') { var opts = Array.prototype.filter.call(el.options, function(o){return o.value!==''}); if(opts.length) el.value=pick(opts).value; }
+        else if (el.type==='checkbox') { el.checked = Math.random()>0.3; }
+        else if (el.type==='date') { el.value = data[name]||isoDate(rand(3,14)); }
+        else if (el.type==='number') { el.value = data[name]||String(rand(1,10)); }
+        else if (el.type==='password') { if(name==='password1'){pw1='Pass'+rand(1000,9999)+'!';el.value=pw1;} else if(name==='password2'&&pw1){el.value=pw1;} else{el.value=data[name]||'Pass'+rand(1000,9999)+'!';} }
+        else { if(data[name]!==undefined&&data[name]!==null) el.value=data[name]; }
+        filled++;
+      });
+    });
+    flash(filled>0?'🎲 Random data filled (3\xd7 CapsLock)':'No fillable form found');
+  }
+  function flash(msg) {
+    var div = document.createElement('div');
+    div.textContent = msg;
+    div.style.cssText = 'position:fixed;top:70px;right:20px;z-index:9999;background:#198754;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
+    document.body.appendChild(div);
+    setTimeout(function(){div.style.opacity='0';},1600);
+    setTimeout(function(){div.remove();},2200);
+  }
+})();
+</script>
+
+</body>
+</html>

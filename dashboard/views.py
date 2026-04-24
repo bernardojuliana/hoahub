@@ -1,4 +1,4 @@
-"""
+﻿"""
 FILE: dashboard/views.py
 WHAT IT IS: View functions for the dashboard and reports
 WHAT IT DOES: Handles role-based dashboards and admin CSV report exports
@@ -6,15 +6,17 @@ WHY IT EXISTS: After login, users are routed to their dashboard.
                Admins also get access to system-wide reports.
 
 Views defined here:
-  index_redirect         → redirects / to /dashboard/home/
-  dashboard_home         → shows admin or member dashboard based on role
-  reports_home           → admin: reports overview page with filters
-  export_payments_csv    → admin: downloads payment summary as CSV
-  export_assets_csv      → admin: downloads asset usage as CSV
-  export_bookings_csv    → admin: downloads booking history as CSV
+  index_redirect         â†’ redirects / to /dashboard/home/
+  dashboard_home         â†’ shows admin or member dashboard based on role
+  reports_home           â†’ admin: reports overview page with filters
+  export_payments_csv    â†’ admin: downloads payment summary as CSV
+  export_assets_csv      â†’ admin: downloads asset usage as CSV
+  export_bookings_csv    â†’ admin: downloads booking history as CSV
 """
 
 import csv
+import json
+from datetime import date
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
@@ -26,7 +28,7 @@ from assets.models import Asset, BorrowRequest, BorrowStatus
 from bookings.models import Booking, BookingStatus
 
 
-# --- SECTION: Helper — Admin Access Check ---
+# --- SECTION: Helper â€” Admin Access Check ---
 
 def admin_required(view_func):
     """Decorator to restrict a view to ADMIN role users only."""
@@ -62,23 +64,49 @@ def dashboard_home(request):
     user = request.user
 
     if user.role == UserRole.ADMIN:
-        from community.models import Complaint, ComplaintStatus
+        from community.models import Complaint, ComplaintStatus, Announcement
+        from django.db.models import Sum
 
-        # Gather summary counts for the admin dashboard cards
-        pending_approvals  = CustomUser.objects.filter(is_approved=False, is_active=False).count()
-        pending_payments   = Payment.objects.filter(status=PaymentStatus.PENDING).count()
-        pending_bookings   = Booking.objects.filter(status=BookingStatus.PENDING).count()
-        open_complaints    = Complaint.objects.exclude(status=ComplaintStatus.RESOLVED).count()
+        # Stat cards
+        pending_approvals = CustomUser.objects.filter(is_approved=False, is_active=False).count()
+        pending_payments  = Payment.objects.filter(status=PaymentStatus.PENDING).count()
+        pending_bookings  = Booking.objects.filter(status=BookingStatus.PENDING).count()
+        open_complaints   = Complaint.objects.exclude(status=ComplaintStatus.RESOLVED).count()
+
+        # Monthly payment chart — last 6 months of verified payments
+        MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+        today = date.today()
+        chart_labels = []
+        chart_data = []
+        for i in range(5, -1, -1):
+            m = today.month - i
+            y = today.year
+            while m <= 0:
+                m += 12
+                y -= 1
+            total = Payment.objects.filter(
+                status=PaymentStatus.VERIFIED,
+                date_submitted__year=y,
+                date_submitted__month=m,
+            ).aggregate(t=Sum('amount_paid'))['t'] or 0
+            chart_labels.append(f"{MONTH_ABBR[m - 1]} {y}")
+            chart_data.append(float(total))
+
+        # Recent announcements (last 5)
+        recent_announcements = Announcement.objects.order_by('-date_created')[:5]
 
         return render(request, 'dashboard/admin_dashboard.html', {
-            'pending_count':    pending_approvals,
-            'pending_payments': pending_payments,
-            'pending_bookings': pending_bookings,
-            'open_complaints':  open_complaints,
+            'pending_count':        pending_approvals,
+            'pending_payments':     pending_payments,
+            'pending_bookings':     pending_bookings,
+            'open_complaints':      open_complaints,
+            'chart_labels':         json.dumps(chart_labels),
+            'chart_data':           json.dumps(chart_data),
+            'recent_announcements': recent_announcements,
         })
 
     else:
-        # Member dashboard — show their own unpaid dues and active bookings
+        # Member dashboard â€” show their own unpaid dues and active bookings
         from payments.models import Due
 
         unpaid_dues_count = Due.objects.filter(member=user, is_paid=False).count()
@@ -97,7 +125,7 @@ def dashboard_home(request):
 
 
 # ============================================================
-# PHASE 9 — REPORTS (Admin only)
+# PHASE 9 â€” REPORTS (Admin only)
 # ============================================================
 
 # --- SECTION: Reports Home ---
@@ -172,7 +200,7 @@ def export_payments_csv(request):
     """
     Exports payment data as a CSV file.
     Admin can filter by month and year via query string.
-    Uses Python's built-in csv module — no extra packages needed.
+    Uses Python's built-in csv module â€” no extra packages needed.
     """
     month = request.GET.get('month', '')
     year  = request.GET.get('year', '')
