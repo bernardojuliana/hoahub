@@ -176,6 +176,23 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
+# --- SECTION: Email Settings ---
+# Purpose: Configure Django to send emails via Gmail SMTP for forgot-password resets.
+# IMPORTANT: Fill in EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in your .env file.
+#            Use a Gmail App Password — NOT your regular Gmail password.
+EMAIL_BACKEND   = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST      = 'smtp.gmail.com'
+EMAIL_PORT      = 587
+EMAIL_USE_TLS   = True   # TLS encrypts the connection to Gmail's SMTP server
+EMAIL_HOST_USER     = config('EMAIL_HOST_USER',     default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL  = config('DEFAULT_FROM_EMAIL',  default='HOA Hub <noreply@hoahub.com>')
+
+# NOTE: In development you can swap the backend above to this line to print
+#       emails to the terminal console instead of actually sending them:
+#       EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+
 # --- SECTION: Django Messages Framework ---
 # Purpose: Flash messages shown to users after actions (success, error, warning).
 from django.contrib.messages import constants as messages

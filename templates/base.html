@@ -1,551 +1,319 @@
-<!--
-  FILE: templates/base.html
-  WHAT IT IS: The master layout template for HOA Hub
-  WHAT IT DOES: Provides the shared HTML structure (head, navbar, messages, footer)
-                that all other templates extend from
-  WHY IT EXISTS: Using a base template means we only write the navbar and layout once.
-                 Every other page just fills in the content blocks.
-
-  How to use this in other templates:
-    [extends "base.html"]
-    [block title] Page Title [endblock]
-    [block content]
-      ... your page content here ...
-    [endblock]
--->
-{% load static %}
+﻿{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <!-- Dynamic page title — child templates can override this block -->
   <title>{% block title %}HOA Hub{% endblock %} | HOA Management System</title>
 
-  <!-- Bootstrap 5 CSS -->
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
-
-  <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
 
-  <!-- Small global style overrides — kept minimal on purpose -->
   <style>
-    /* Make the page fill the full height so the footer stays at the bottom */
-    body {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      background-color: #f8f9fa;
+    /* ── Admin sidebar layout ── */
+    .admin-sidebar {
+      width: 240px; min-height: 100vh; background: #1a2332;
+      position: fixed; top: 0; left: 0; z-index: 1040;
+      display: flex; flex-direction: column; overflow-y: auto;
     }
+    .admin-sidebar .sidebar-brand {
+      padding: 1.25rem 1rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+    }
+    .admin-sidebar .sidebar-section-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
+      color: rgba(255,255,255,0.3); padding: 1rem 1rem 0.3rem; font-weight: 600;
+    }
+    .admin-sidebar .nav-link {
+      color: rgba(255,255,255,0.65); padding: 0.45rem 0.85rem; border-radius: 6px;
+      font-size: 0.84rem; display: flex; align-items: center; gap: 0.55rem;
+      transition: background 0.14s, color 0.14s; line-height: 1.4;
+    }
+    .admin-sidebar .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .admin-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
+    .admin-sidebar .nav-link i { font-size: 0.95rem; flex-shrink: 0; }
+    .admin-sidebar .sidebar-footer {
+      padding: 0.85rem 1rem;
+      border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+    }
+    .admin-sidebar::-webkit-scrollbar { width: 4px; }
+    .admin-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+    .admin-main { margin-left: 240px; flex: 1; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f0f2f5; overflow-x: hidden; }
+    .admin-topbar {
+      background: #fff; border-bottom: 1px solid #e5e7eb;
+      padding: 0.6rem 1.5rem; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 1030; gap: 1rem;
+    }
+    .admin-content { flex: 1; padding: 1.5rem; }
 
-    /* Push the footer to the bottom of the page */
-    main {
-      flex: 1;
+    /* ── Member layout ── */
+    body.member-layout {
+      display: flex; flex-direction: column; min-height: 100vh; background-color: #f8f9fa;
     }
-
-    /* Sidebar active link highlight */
-    .sidebar .nav-link.active {
-      background-color: #0d6efd;
-      color: white !important;
-      border-radius: 6px;
-    }
-
-    .sidebar .nav-link:hover {
-      background-color: #e9ecef;
-      border-radius: 6px;
-    }
+    body.member-layout main { flex: 1; }
+    .sidebar .nav-link.active { background-color: #0d6efd; color: white !important; border-radius: 6px; }
+    .sidebar .nav-link:hover { background-color: #e9ecef; border-radius: 6px; }
   </style>
 
-  <!-- Extra head content (e.g., page-specific CSS) — child templates can add here -->
   {% block extra_head %}{% endblock %}
 </head>
 
+{% if user.is_authenticated and user.role == 'ADMIN' %}
 <body>
+<div class="d-flex">
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+        <i class="bi bi-house-fill fs-5"></i>
+        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+      </a>
+      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
+    </div>
+    <nav class="px-2 py-2 flex-grow-1">
+      {% url 'dashboard:home' as url_home %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_home }}" class="nav-link {% if request.path == url_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+      </ul>
+      <div class="sidebar-section-label">Members</div>
+      {% url 'accounts:pending_approvals' as url_approvals %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_approvals }}" class="nav-link {% if request.path == url_approvals %}active{% endif %}"><i class="bi bi-person-check"></i> User Approvals</a></li>
+        <li><a href="{{ url_approvals }}?tab=all" class="nav-link"><i class="bi bi-people"></i> All Members</a></li>
+      </ul>
+      <div class="sidebar-section-label">Finance</div>
+      {% url 'payments:admin_dues_list' as url_dues %}
+      {% url 'payments:admin_payments_list' as url_payments %}
+      {% url 'payments:admin_payment_settings' as url_pay_settings %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}"><i class="bi bi-receipt"></i> Dues Management</a></li>
+        <li><a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> Payment Submissions</a></li>
+        <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Payment Settings</a></li>
+      </ul>
+      <div class="sidebar-section-label">Community</div>
+      {% url 'community:announcements_list' as url_announcements %}
+      {% url 'community:admin_complaints_list' as url_complaints %}
+      {% url 'community:donations_list' as url_donations %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_announcements }}" class="nav-link {% if request.path == url_announcements %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
+        <li><a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> Complaints</a></li>
+        <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
+      </ul>
+      <div class="sidebar-section-label">Facilities</div>
+      {% url 'bookings:admin_bookings_list' as url_bookings %}
+      {% url 'assets:admin_asset_list' as url_assets %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_bookings }}" class="nav-link {% if request.path == url_bookings %}active{% endif %}"><i class="bi bi-calendar-check"></i> Bookings</a></li>
+        <li><a href="{{ url_assets }}" class="nav-link {% if request.path == url_assets %}active{% endif %}"><i class="bi bi-box-seam"></i> Asset Inventory</a></li>
+      </ul>
+      <div class="sidebar-section-label">Analytics</div>
+      {% url 'dashboard:reports_home' as url_reports %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}"><i class="bi bi-bar-chart"></i> Reports</a></li>
+        <li><a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link"><i class="bi bi-download"></i> Export CSV</a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </form>
+    </div>
+  </aside>
 
-  <!-- ============================================================
-       SECTION: Top Navigation Bar
-       Purpose: Site-wide header with logo, user menu, and logout
-  ============================================================ -->
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div class="text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-house text-secondary"></i>
+        <span class="text-secondary">/</span>
+        <span>{% block breadcrumb %}{% endblock %}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% if user.profile_picture %}
+          <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+        {% else %}
+          <i class="bi bi-person-circle fs-5 text-secondary"></i>
+        {% endif %}
+        <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+        <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
+          <i class="bi bi-person me-1"></i>Profile
+        </a>
+      </div>
+    </header>
+    {% if messages %}
+    <div class="px-4 mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <main class="admin-content">
+{% else %}
+<body class="member-layout">
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
     <div class="container-fluid">
-
-      <!-- Brand / Logo -->
-      <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}">
-        <i class="bi bi-house-fill me-1"></i> HOA Hub
-      </a>
-
-      <!-- Mobile toggle button -->
-      <button
-        class="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#mainNavbar"
-        aria-controls="mainNavbar"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
+      <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}"><i class="bi bi-house-fill me-1"></i> HOA Hub</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
-
-      <!-- Navigation links — only shown when user is logged in -->
       <div class="collapse navbar-collapse" id="mainNavbar">
-
         {% if user.is_authenticated %}
-        <!-- Left side links -->
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'dashboard:home' %}">
-              <i class="bi bi-speedometer2 me-1"></i> Dashboard
-            </a>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'community:announcements_list' %}">
-              <i class="bi bi-megaphone me-1"></i> Announcements
-            </a>
-          </li>
-
-          {% if user.role != 'ADMIN' %}
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'payments:my_payments' %}">
-              <i class="bi bi-credit-card me-1"></i> Payments
-            </a>
-          </li>
-          {% endif %}
-
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'bookings:amenity_list' %}">
-              <i class="bi bi-calendar-check me-1"></i> Bookings
-            </a>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'assets:asset_list' %}">
-              <i class="bi bi-box-seam me-1"></i> Assets
-            </a>
-          </li>
-
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'dashboard:tutorial' %}">
-              <i class="bi bi-question-circle me-1"></i> Help
-            </a>
-          </li>
-
-          <!-- Admin-only link — only visible to admin users -->
-          {% if user.role == 'ADMIN' %}
-          <li class="nav-item dropdown">
-            <a
-              class="nav-link dropdown-toggle"
-              href="#"
-              id="adminDropdown"
-              role="button"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
-              <i class="bi bi-shield-lock me-1"></i> Admin
-            </a>
-            <ul class="dropdown-menu" aria-labelledby="adminDropdown">
-              <li>
-                <a class="dropdown-item" href="{% url 'accounts:pending_approvals' %}">
-                  <i class="bi bi-person-check me-1"></i> User Approvals
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'payments:admin_dues_list' %}">
-                  <i class="bi bi-cash-stack me-1"></i> Dues Management
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'payments:admin_payments_list' %}">
-                  <i class="bi bi-receipt me-1"></i> Payment Submissions
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'assets:admin_asset_list' %}">
-                  <i class="bi bi-box-seam me-1"></i> Asset Inventory
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'community:admin_complaints_list' %}">
-                  <i class="bi bi-chat-left-text me-1"></i> Complaints
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'community:donations_list' %}">
-                  <i class="bi bi-heart me-1"></i> Donations
-                </a>
-              </li>
-              <li><hr class="dropdown-divider" /></li>
-              <li>
-                <a class="dropdown-item" href="{% url 'payments:admin_payment_settings' %}">
-                  <i class="bi bi-gear me-1"></i> Payment Settings
-                </a>
-              </li>
-              <li>
-                <a class="dropdown-item" href="{% url 'dashboard:reports_home' %}">
-                  <i class="bi bi-bar-chart me-1"></i> Reports
-                </a>
-              </li>
-            </ul>
-          </li>
-          {% endif %}
-
+          <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:home' %}"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'community:announcements_list' %}"><i class="bi bi-megaphone me-1"></i> Announcements</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'payments:my_payments' %}"><i class="bi bi-credit-card me-1"></i> Payments</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'bookings:amenity_list' %}"><i class="bi bi-calendar-check me-1"></i> Bookings</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'assets:asset_list' %}"><i class="bi bi-box-seam me-1"></i> Assets</a></li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:tutorial' %}"><i class="bi bi-question-circle me-1"></i> Help</a></li>
         </ul>
-
-        <!-- Right side — user info and logout -->
         <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
           <li class="nav-item dropdown">
-            <a
-              class="nav-link dropdown-toggle"
-              href="#"
-              id="userDropdown"
-              role="button"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
+            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               {% if user.profile_picture %}
-                <img
-                  src="{{ user.profile_picture.url }}"
-                  alt="Profile"
-                  class="rounded-circle me-1"
-                  style="width: 24px; height: 24px; object-fit: cover;"
-                >
+                <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle me-1" style="width:24px;height:24px;object-fit:cover;">
               {% else %}
                 <i class="bi bi-person-circle me-1"></i>
               {% endif %}
               {{ user.get_full_name|default:user.username }}
-              <!-- Show role badge -->
-              {% if user.role %}
-              <span class="badge bg-light text-primary ms-1">{{ user.role }}</span>
-              {% endif %}
+              {% if user.role %}<span class="badge bg-light text-primary ms-1">{{ user.role }}</span>{% endif %}
             </a>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-              <li>
-                <a class="dropdown-item" href="{% url 'accounts:profile' %}">
-                  <i class="bi bi-person me-1"></i> My Profile
-                </a>
-              </li>
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-1"></i> My Profile</a></li>
               <li><hr class="dropdown-divider" /></li>
               <li>
-                <!-- Logout uses POST for security (CSRF protection) -->
                 <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
                   {% csrf_token %}
-                  <button type="submit" class="dropdown-item text-danger">
-                    <i class="bi bi-box-arrow-right me-1"></i> Logout
-                  </button>
+                  <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
                 </form>
               </li>
             </ul>
           </li>
         </ul>
-
         {% else %}
-        <!-- Not logged in — show login link only -->
         <ul class="navbar-nav ms-auto">
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'accounts:login' %}">
-              <i class="bi bi-box-arrow-in-right me-1"></i> Login
-            </a>
-          </li>
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"><i class="bi bi-box-arrow-in-right me-1"></i> Login</a></li>
         </ul>
         {% endif %}
-
-      </div><!-- end collapse -->
-    </div><!-- end container-fluid -->
+      </div>
+    </div>
   </nav>
-  <!-- END: Top Navigation Bar -->
-
-
-  <!-- ============================================================
-       SECTION: Flash Messages
-       Purpose: Show success, error, warning messages from Django's
-                messages framework after form submissions or actions
-  ============================================================ -->
   {% if messages %}
   <div class="container mt-3">
     {% for message in messages %}
     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-      {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     {% endfor %}
   </div>
   {% endif %}
-  <!-- END: Flash Messages -->
-
-
-  <!-- ============================================================
-       SECTION: Main Page Content
-       Purpose: Child templates inject their page content here
-  ============================================================ -->
   <main class="py-4">
     <div class="container">
-      {% block content %}
-      <!-- Child templates fill this block -->
-      {% endblock %}
+{% endif %}
+
+{% block content %}{% endblock %}
+
+{% if user.is_authenticated and user.role == 'ADMIN' %}
+    </main>
+    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+      &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+    </footer>
+  </div>
+</div>
+{% else %}
     </div>
   </main>
-  <!-- END: Main Page Content -->
-
-
-  <!-- ============================================================
-       SECTION: Footer
-       Purpose: Simple footer shown on every page
-  ============================================================ -->
   <footer class="bg-white border-top py-3 mt-auto">
     <div class="container text-center text-muted small">
       &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
     </div>
   </footer>
-  <!-- END: Footer -->
+{% endif %}
 
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
 
-  <!-- Bootstrap 5 JS Bundle (includes Popper.js for dropdowns and modals) -->
-  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
-
-  <!-- Extra scripts — child templates can add page-specific JS here -->
-  {% block extra_scripts %}{% endblock %}
-
-  <!-- DEV TOOL: Triple-CapsLock to auto-fill any form with random fake data -->
-  <script>
-  (function () {
-    /* ── trigger detection ───────────────────────────── */
-    var capsCount = 0, capsTimer = null;
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'CapsLock') return;
-      capsCount++;
-      clearTimeout(capsTimer);
-      if (capsCount >= 3) { capsCount = 0; fillForms(); }
-      else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
-    });
-
-    /* ── tiny helpers ────────────────────────────────── */
-    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-    function isoDate(offset) {
-      var d = new Date(); d.setDate(d.getDate() + (offset || 0));
-      return d.toISOString().split('T')[0];
-    }
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
-    /* ── data pools ──────────────────────────────────── */
-    var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza',
-                 'Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
-    var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez',
-                 'Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
-    var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia',
-                   'Dahlia','Jasmine','Molave','Narra','Acacia'];
-    var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights',
-                  'Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
-    var COMPLAINT_SUBJ = [
-      'Broken street light near Gate {n}',
-      'Flooded drainage along {st} Street',
-      'Stray dogs near the basketball court',
-      'Loud noise complaint at Block {n}',
-      'Damaged perimeter fence at the back gate',
-      'Request: additional CCTV near the playground',
-      'Pothole on main road near the guardhouse',
-      'Overgrown grass in the vacant lot, Block {n}',
-    ];
-    var COMPLAINT_DESC = [
-      'This issue has been ongoing for {d} days now and poses a safety hazard to residents, especially children. Immediate attention is requested.',
-      'Several neighbors have also noticed this problem. We kindly ask the HOA to address it as soon as possible.',
-      'I have tried to resolve this informally but the issue persists. Please look into this at your earliest convenience.',
-      'The situation worsens during rainy season and affects {n} households in the vicinity. Prompt action would be appreciated.',
-    ];
-    var DONOR_TITLE = ['Mr.','Ms.','Mrs.','Engr.','Dr.','Atty.'];
-    var ASSET_NAMES = [
-      'Folding Tables (Set of {n})', 'Plastic Chairs (Pack of {n})',
-      'Extension Cord ({n}m)', 'Portable Generator', 'Pressure Washer',
-      'Sound System & Microphone', 'Projector & Screen', 'Garden Hose ({n}m)',
-      'First Aid Kit', 'Traffic Cones (Set of {n})', 'Ladder ({n}ft)',
-    ];
-    var AMENITY_NAMES = [
-      'Clubhouse','Basketball Court','Swimming Pool','Function Hall',
-      'Covered Court','Badminton Court','Children\'s Playground','Fitness Gym',
-      'Gazebo','Rooftop Deck',
-    ];
-    var LOCATIONS = [
-      'Clubhouse, Ground Floor', 'Main Entrance', 'Storage Room A',
-      'Covered Court Area', 'Garden Shed', 'Maintenance Office',
-      'Phase 1 Entrance', 'Phase 2 Entrance', 'Near Guardhouse',
-    ];
-    var ANNOUNCE_TITLES = [
-      'General Assembly — {month} {year}',
-      'Notice: Water Service Interruption on {date}',
-      'Reminder: HOA Dues Payment Deadline',
-      'Community Clean-Up Drive — {month} {year}',
-      'Holiday Party Invitation — {year}',
-      'Security Advisory: Gate Access Policy Update',
-      'Maintenance Schedule: Road Repainting',
-      'Reminder: No Parking on Main Road',
-      'New HOA Officers for {year}',
-      'Reminder: Proper Waste Segregation',
-    ];
-    var ANNOUNCE_CONTENT = [
-      'Dear HOA Members,\n\nThis is to inform all residents that {title}.\n\nFor concerns, please visit the HOA office or email us.\n\nThank you for your cooperation.\n\nHOA Administration',
-      'Dear Homeowners and Tenants,\n\n{title}. All residents are requested to take note of this announcement and act accordingly.\n\nShould you have any questions, please do not hesitate to contact the HOA office.\n\nBest regards,\nHOA Management',
-      'Attention All Residents,\n\nWe would like to remind everyone that {title}. Compliance is expected from all members of the community.\n\nThank you for helping us maintain a safe and orderly neighborhood.\n\nYours truly,\nHOA Board of Directors',
-    ];
-    var PURPOSES = [
-      'Birthday party for family and close friends',
-      'Small business product launch event',
-      'Reunion gathering of college batchmates',
-      'Community organization meeting',
-      'Kids\' graduation celebration',
-      'Wedding reception for HOA member',
-      'Debut party preparation and setup',
-      'Team-building activity for office staff',
-    ];
-    var FUND_ALLOC = [
-      'For clubhouse maintenance and general repairs',
-      'For beautification of the entrance gate area',
-      'For purchase of additional CCTV cameras',
-      'For road repair and pothole patching',
-      'For children\'s playground equipment',
-      'For common area landscaping and gardening',
-    ];
-    var ITEM_DESC = [
-      'Assorted cleaning supplies and mop sets',
-      'Office supplies and stationery',
-      'Sports equipment: basketball, volleyball, badminton rackets',
-      'Seedlings and potted plants for the garden',
-      'Printer paper and toner cartridges',
-      'Electrical materials and replacement bulbs',
-    ];
-    var ADMIN_NOTES = [
-      'Reviewed. Will coordinate with the maintenance team this week.',
-      'Acknowledged. Scheduled for inspection on the next working day.',
-      'Noted. Member has been contacted for follow-up.',
-      'Under review. Awaiting confirmation from the property committee.',
-      'Resolved. Contractor has been dispatched to address the issue.',
-    ];
-    var MONTHS = ['January','February','March','April','May','June',
-                  'July','August','September','October','November','December'];
-
-    /* ── fake data generator ─────────────────────────── */
-    function fake() {
-      var fn  = pick(FIRST), ln = pick(LAST);
-      var user = (fn.toLowerCase() + ln.toLowerCase().replace(/\s/g,'') + rand(10,99));
-      var n   = rand(1,9), st = pick(STREETS), yr = new Date().getFullYear();
-      var mon = pick(MONTHS);
-      var qty = rand(5,20), qtyAvail = qty - rand(0,3);
-      var amtBase = rand(5,50) * 100;
-      var rateM   = rand(2,10) * 100, rateNM = rateM + rand(1,5) * 100;
-      var cap     = pick([20,30,40,50,80,100,120,150,200]);
-      var refNum  = 'GC-' + yr + pad(rand(1,12)) + pad(rand(1,28)) + rand(10000,99999);
-      var compSubj = pick(COMPLAINT_SUBJ).replace('{n}', n).replace('{st}', st);
-      var compDesc = pick(COMPLAINT_DESC).replace('{d}', rand(2,14)).replace('{n}', rand(2,8));
-      var assetNm  = pick(ASSET_NAMES).replace('{n}', rand(4,20));
-      var amenNm   = pick(AMENITY_NAMES);
-      var annTitle = pick(ANNOUNCE_TITLES)
-                       .replace('{month}', mon).replace('{year}', yr)
-                       .replace('{date}', mon + ' ' + rand(5,28));
-      var annContent = pick(ANNOUNCE_CONTENT)
-                         .replace('{title}', annTitle.toLowerCase());
-      var donorName = pick(DONOR_TITLE) + ' ' + fn + ' ' + ln;
-
-      return {
-        username:           user,
-        password:           'Pass' + rand(1000,9999) + '!',
-        password1:          'Pass' + rand(1000,9999) + '!',
-        password2:          null, // handled separately — matches password1
-        first_name:         fn,
-        last_name:          ln,
-        email:              fn.toLowerCase() + '.' + ln.toLowerCase().replace(/\s/g,'') + '@email.com',
-        address:            'Blk ' + rand(1,15) + ' Lot ' + rand(1,20) + ', ' + st + ' St., ' + pick(SUBD),
-        contact_number:     '09' + pick(['17','18','19','55','65','75','85','91','92','93','94','95','96','97','98','99']) + String(rand(1000000,9999999)),
-        subject:            compSubj,
-        description:        compDesc,
-        donor_name:         donorName,
-        amount:             amtBase.toFixed(2),
-        amount_paid:        amtBase.toFixed(2),
-        item_description:   pick(ITEM_DESC),
-        fund_allocation:    pick(FUND_ALLOC),
-        title:              annTitle,
-        content:            annContent,
-        admin_notes:        pick(ADMIN_NOTES),
-        name:               assetNm,     // asset name; amenity name uses same field
-        _amenity_name:      amenNm,
-        location:           pick(LOCATIONS),
-        quantity:           String(qty),
-        quantity_available: String(qtyAvail),
-        quantity_requested: String(rand(1, Math.min(3, qtyAvail))),
-        purpose:            pick(PURPOSES),
-        number_of_guests:   String(rand(10, cap)),
-        reference_number:   refNum,
-        rate_member:        String(rateM),
-        rate_non_member:    String(rateNM),
-        capacity:           String(cap),
-        booking_date:       isoDate(rand(3,14)),
-        borrow_date:        isoDate(rand(1,7)),
-        return_date:        isoDate(rand(8,20)),
-        date_received:      isoDate(-rand(0,5)),
-        due_date:           isoDate(rand(14,60)),
-      };
-    }
-
-    /* ── form filler ─────────────────────────────────── */
-    function fillForms() {
-      var forms = document.querySelectorAll('form');
-      var filled = 0;
-
-      forms.forEach(function (form) {
-        if (form.id === 'logoutForm') return;
-        var fields = form.querySelectorAll(
-          'input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select'
-        );
-        if (!fields.length) return;
-
-        // Generate a fresh fake record per form
-        var data = fake();
-        var pw1 = null;
-
-        fields.forEach(function (el) {
-          var name = el.name;
-          if (!name || name === 'csrfmiddlewaretoken') return;
-
-          if (el.tagName === 'SELECT') {
-            // Random non-blank option
-            var opts = Array.prototype.filter.call(el.options, function (o) { return o.value !== ''; });
-            if (opts.length) el.value = pick(opts).value;
-          } else if (el.type === 'checkbox') {
-            el.checked = Math.random() > 0.3; // mostly checked
-          } else if (el.type === 'date') {
-            el.value = data[name] || isoDate(rand(3,14));
-          } else if (el.type === 'number') {
-            el.value = data[name] || String(rand(1,10));
-          } else if (el.type === 'password') {
-            if (name === 'password1') { pw1 = 'Pass' + rand(1000,9999) + '!'; el.value = pw1; }
-            else if (name === 'password2' && pw1) { el.value = pw1; }
-            else { el.value = data[name] || 'Pass' + rand(1000,9999) + '!'; }
-          } else {
-            if (data[name] !== undefined && data[name] !== null) el.value = data[name];
-          }
-          filled++;
-        });
+<script>
+(function () {
+  var capsCount = 0, capsTimer = null;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'CapsLock') return;
+    capsCount++;
+    clearTimeout(capsTimer);
+    if (capsCount >= 3) { capsCount = 0; fillForms(); }
+    else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
+  });
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function isoDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.toISOString().split('T')[0]; }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza','Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
+  var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez','Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
+  var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia','Dahlia','Jasmine','Molave','Narra','Acacia'];
+  var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights','Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function fake() {
+    var fn=pick(FIRST),ln=pick(LAST),yr=new Date().getFullYear(),n=rand(1,9),st=pick(STREETS),mon=pick(MONTHS);
+    var qty=rand(5,20),amtBase=rand(5,50)*100,cap=pick([20,30,40,50,80,100,120,150,200]);
+    var refNum='GC-'+yr+pad(rand(1,12))+pad(rand(1,28))+rand(10000,99999);
+    var annTitle='General Assembly — '+mon+' '+yr;
+    return {
+      username:fn.toLowerCase()+ln.toLowerCase().replace(/\s/g,'')+rand(10,99),
+      password:'Pass'+rand(1000,9999)+'!',password1:'Pass'+rand(1000,9999)+'!',password2:null,
+      first_name:fn,last_name:ln,
+      email:fn.toLowerCase()+'.'+ln.toLowerCase().replace(/\s/g,'')+'@email.com',
+      address:'Blk '+rand(1,15)+' Lot '+rand(1,20)+', '+st+' St., '+pick(SUBD),
+      contact_number:'09'+pick(['17','18','19','55','65','75','85','91','92','93','94','95'])+String(rand(1000000,9999999)),
+      subject:'Broken street light near Gate '+n,
+      description:'This issue has been ongoing for '+rand(2,14)+' days and poses a safety hazard.',
+      donor_name:pick(['Mr.','Ms.','Mrs.','Engr.','Dr.'])+' '+fn+' '+ln,
+      amount:amtBase.toFixed(2),amount_paid:amtBase.toFixed(2),
+      item_description:'Assorted cleaning supplies and mop sets',
+      fund_allocation:'For clubhouse maintenance and general repairs',
+      title:annTitle,
+      content:'Dear HOA Members,\n\nThis is to inform all residents that '+annTitle.toLowerCase()+'.\n\nThank you.\n\nHOA Administration',
+      admin_notes:'Reviewed. Will coordinate with the maintenance team this week.',
+      name:'Folding Tables (Set of '+rand(4,20)+')',
+      location:'Clubhouse, Ground Floor',quantity:String(qty),quantity_available:String(qty-rand(0,3)),
+      quantity_requested:String(rand(1,3)),purpose:'Birthday party for family and close friends',
+      number_of_guests:String(rand(10,cap)),reference_number:refNum,
+      rate_member:String(rand(2,10)*100),rate_non_member:String(rand(11,15)*100),capacity:String(cap),
+      booking_date:isoDate(rand(3,14)),borrow_date:isoDate(rand(1,7)),return_date:isoDate(rand(8,20)),
+      date_received:isoDate(-rand(0,5)),due_date:isoDate(rand(14,60)),
+    };
+  }
+  function fillForms() {
+    var forms=document.querySelectorAll('form'),filled=0;
+    forms.forEach(function(form){
+      if(form.id==='sidebarLogoutForm'||form.id==='logoutForm') return;
+      var fields=form.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select');
+      if(!fields.length) return;
+      var data=fake(),pw1=null;
+      fields.forEach(function(el){
+        var name=el.name;
+        if(!name||name==='csrfmiddlewaretoken') return;
+        if(el.tagName==='SELECT'){var opts=Array.prototype.filter.call(el.options,function(o){return o.value!==''});if(opts.length)el.value=pick(opts).value;}
+        else if(el.type==='checkbox'){el.checked=Math.random()>0.3;}
+        else if(el.type==='date'){el.value=data[name]||isoDate(rand(3,14));}
+        else if(el.type==='number'){el.value=data[name]||String(rand(1,10));}
+        else if(el.type==='password'){if(name==='password1'){pw1='Pass'+rand(1000,9999)+'!';el.value=pw1;}else if(name==='password2'&&pw1){el.value=pw1;}else{el.value=data[name]||'Pass'+rand(1000,9999)+'!';}}
+        else{if(data[name]!==undefined&&data[name]!==null)el.value=data[name];}
+        filled++;
       });
-
-      flash(filled > 0 ? '\uD83C\uDFB2 Random data filled (3\xd7 CapsLock)' : 'No fillable form found');
-    }
-
-    /* ── toast notification ──────────────────────────── */
-    function flash(msg) {
-      var div = document.createElement('div');
-      div.textContent = msg;
-      div.style.cssText =
-        'position:fixed;top:70px;right:20px;z-index:9999;' +
-        'background:#198754;color:#fff;padding:10px 18px;' +
-        'border-radius:8px;font-size:14px;font-family:inherit;' +
-        'box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
-      document.body.appendChild(div);
-      setTimeout(function () { div.style.opacity = '0'; }, 1600);
-      setTimeout(function () { div.remove(); }, 2200);
-    }
-  })();
-  </script>
-
+    });
+    flash(filled>0?'🎲 Random data filled (3\xd7 CapsLock)':'No fillable form found');
+  }
+  function flash(msg){
+    var div=document.createElement('div');div.textContent=msg;
+    div.style.cssText='position:fixed;top:70px;right:20px;z-index:9999;background:#198754;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
+    document.body.appendChild(div);
+    setTimeout(function(){div.style.opacity='0';},1600);
+    setTimeout(function(){div.remove();},2200);
+  }
+})();
+</script>
 </body>
 </html>

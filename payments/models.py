@@ -136,11 +136,9 @@ class Payment(models.Model):
         help_text="Upload a screenshot or photo of your payment receipt"
     )
 
-    # Optional reference number from GCash or bank
     reference_number = models.CharField(
         max_length=100,
-        blank=True,
-        help_text="GCash reference number or bank transaction ID (optional)"
+        help_text="GCash reference number or bank transaction ID"
     )
 
     # Current verification status

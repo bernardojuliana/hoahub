@@ -53,7 +53,7 @@ class PaymentSubmitForm(forms.ModelForm):
         widgets = {
             'amount_paid':      forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0.01', 'step': '0.01'}),
             'proof_image':      forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'reference_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. GCash ref# 12345678 (optional)'}),
+            'reference_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. GCash ref# 12345678'}),
         }
 
     def clean_proof_image(self):
