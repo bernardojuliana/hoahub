@@ -1,9 +1,3 @@
-<!--
-  FILE: templates/assets/borrow_request_form.html
-  WHAT IT IS: Borrow request form page
-  WHAT IT DOES: Lets a member fill in details to request borrowing an asset
-  WHY IT EXISTS: Members need to provide purpose and dates before an admin approves
--->
 {% extends "base.html" %}
 
 {% block title %}Borrow Request — {{ asset.name }}{% endblock %}
@@ -19,7 +13,23 @@
         </h5>
         <p class="text-muted small mb-4">Asset: <strong>{{ asset.name }}</strong> &mdash; {{ asset.quantity_available }} unit(s) available</p>
 
-        <!-- IMPORTANT: {% csrf_token %} protects this form -->
+        {% if fee_per_unit > 0 %}
+        <div class="alert {% if user_is_homeowner %}alert-info{% else %}alert-warning{% endif %} d-flex align-items-start gap-2 mb-4">
+          <i class="bi {% if user_is_homeowner %}bi-shield-check{% else %}bi-cash-coin{% endif %} mt-1 flex-shrink-0"></i>
+          <div>
+            <strong>{{ fee_label }}: ₱{{ fee_per_unit }} per unit</strong><br>
+            <span class="small">
+              {% if user_is_homeowner %}
+                A refundable security deposit will be collected before you receive the asset.
+                It will be returned once the asset is brought back in good condition.
+              {% else %}
+                A rental fee applies. Total amount is based on the number of units requested.
+              {% endif %}
+            </span>
+          </div>
+        </div>
+        {% endif %}
+
         <form method="post">
           {% csrf_token %}
 
@@ -27,6 +37,9 @@
             <label class="form-label fw-semibold">Number of Units <span class="text-danger">*</span></label>
             {{ form.quantity_requested }}
             <div class="form-text">Max available: {{ asset.quantity_available }}</div>
+            {% if fee_per_unit > 0 %}
+            <div class="form-text text-primary" id="fee-preview"></div>
+            {% endif %}
             {% if form.quantity_requested.errors %}
               <div class="text-danger small mt-1">{{ form.quantity_requested.errors.0 }}</div>
             {% endif %}
@@ -73,4 +86,24 @@
     </div>
   </div>
 </div>
+
+{% if fee_per_unit > 0 %}
+<script>
+  const feePerUnit  = {{ fee_per_unit }};
+  const feeLabel    = "{{ fee_label }}";
+  const qtyInput    = document.querySelector('[name="quantity_requested"]');
+  const feePreview  = document.getElementById('fee-preview');
+
+  function updateFeePreview() {
+    const qty   = parseInt(qtyInput.value) || 0;
+    const total = (feePerUnit * qty).toFixed(2);
+    feePreview.textContent = qty > 0
+      ? `Estimated ${feeLabel}: ₱${total}`
+      : '';
+  }
+
+  qtyInput.addEventListener('input', updateFeePreview);
+  updateFeePreview();
+</script>
+{% endif %}
 {% endblock %}

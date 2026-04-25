@@ -25,7 +25,8 @@ class AssetForm(forms.ModelForm):
         model = Asset
         fields = [
             'name', 'category', 'quantity', 'quantity_available',
-            'condition', 'status', 'description', 'photo'
+            'condition', 'status', 'description', 'photo',
+            'rental_fee', 'security_deposit',
         ]
         widgets = {
             'name':               forms.TextInput(attrs={'class': 'form-control'}),
@@ -36,6 +37,8 @@ class AssetForm(forms.ModelForm):
             'status':             forms.Select(attrs={'class': 'form-select'}),
             'description':        forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'photo':              forms.ClearableFileInput(attrs={'class': 'form-control'}),
+            'rental_fee':         forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': '0.00'}),
+            'security_deposit':   forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': '0.00'}),
         }
 
     def clean_photo(self):
