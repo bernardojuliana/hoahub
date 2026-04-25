@@ -25,6 +25,7 @@ urlpatterns = [
     path('login/',    views.login_view,  name='login'),
     path('logout/',   views.logout_view, name='logout'),
     path('register/', views.register_view, name='register'),
+    path('verify-email/<str:token>/', views.verify_email_view, name='verify_email'),
 
     # --- Forgot Password (4-step flow) ---
     # Step 1: User enters their email address

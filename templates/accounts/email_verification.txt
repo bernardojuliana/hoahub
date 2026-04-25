@@ -1,0 +1,15 @@
+Hello {{ user.get_full_name|default:user.username }},
+
+Thank you for registering with HOA Hub.
+
+Please verify your email address by clicking the link below:
+
+{{ verification_url }}
+
+This link will expire in 24 hours.
+
+Once verified, your account will be reviewed by the HOA admin before you can log in.
+
+If you did not register for HOA Hub, you can safely ignore this email.
+
+— The HOA Hub Team

@@ -57,6 +57,12 @@ class CustomUser(AbstractUser):
         help_text="Phone number for HOA contact"
     )
 
+    # Must verify email before account is visible to admin for approval
+    email_verified = models.BooleanField(
+        default=False,
+        help_text="User has verified their email address"
+    )
+
     # IMPORTANT: New accounts must be approved by admin before logging in
     # This prevents unauthorized people from accessing the HOA system
     is_approved = models.BooleanField(

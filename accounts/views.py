@@ -24,6 +24,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.core import signing
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.urls import reverse
 
 from .models import CustomUser, UserRole
 from .forms import RegistrationForm, ProfileEditForm
@@ -78,37 +82,69 @@ def register_view(request):
         return redirect('dashboard:home')
 
     if request.method == 'POST':
-        # Bind the submitted form data (and any uploaded files) to the form
         form = RegistrationForm(request.POST, request.FILES)
 
         if form.is_valid():
-            # Save the new user but don't commit to the database yet
-            # We need to set extra fields first
             new_user = form.save(commit=False)
-
-            # IMPORTANT: Set the account as inactive until admin approves it
-            # is_active=False means the user cannot log in at all
             new_user.is_active = False
             new_user.is_approved = False
-
-            # Now save to the database
+            new_user.email_verified = False
             new_user.save()
 
-            # Show a success message and redirect to login
-            messages.success(
-                request,
-                "Your account has been submitted for approval. "
-                "You will be able to log in once an admin approves your account."
+            # Generate a signed token containing the user's PK (expires in 24 h)
+            token = signing.dumps(new_user.pk, salt='email-verification')
+            verification_url = request.build_absolute_uri(
+                reverse('accounts:verify_email', kwargs={'token': token})
             )
-            return redirect('accounts:login')
 
-        # If the form has errors, fall through to re-render the form with error messages
+            send_mail(
+                subject='HOA Hub — Verify your email address',
+                message=render_to_string('accounts/email_verification.txt', {
+                    'user': new_user,
+                    'verification_url': verification_url,
+                }),
+                from_email=None,
+                recipient_list=[new_user.email],
+            )
+
+            return render(request, 'accounts/email_verification_sent.html', {
+                'email': new_user.email,
+            })
 
     else:
-        # GET request — show a fresh empty form
         form = RegistrationForm()
 
     return render(request, 'accounts/register.html', {'form': form})
+
+
+# --- SECTION: Email Verification View ---
+# Purpose: Confirm the user's email address via a signed token sent to their inbox.
+
+def verify_email_view(request, token):
+    try:
+        user_pk = signing.loads(token, salt='email-verification', max_age=86400)
+    except signing.SignatureExpired:
+        messages.error(request, "That verification link has expired. Please register again.")
+        return redirect('accounts:register')
+    except signing.BadSignature:
+        messages.error(request, "Invalid verification link.")
+        return redirect('accounts:register')
+
+    user = get_object_or_404(CustomUser, pk=user_pk)
+
+    if user.email_verified:
+        messages.info(request, "Your email is already verified. Please wait for admin approval.")
+        return redirect('accounts:login')
+
+    user.email_verified = True
+    user.save()
+
+    messages.success(
+        request,
+        "Email verified! Your account is now pending admin approval. "
+        "You will be notified once it is activated."
+    )
+    return redirect('accounts:login')
 
 
 # --- SECTION: Login View ---
@@ -142,8 +178,16 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
+            # Block login if email hasn't been verified yet
+            if not user.email_verified:
+                messages.warning(
+                    request,
+                    "Please verify your email address before logging in. "
+                    "Check your inbox for the verification link."
+                )
+                return redirect('accounts:login')
+
             # Check if the admin has approved this account
-            # IMPORTANT: Even if the password is correct, unapproved users cannot log in
             if not user.is_approved:
                 messages.warning(
                     request,
@@ -287,10 +331,11 @@ def pending_approvals_view(request):
     page_number = request.GET.get('page')
     role_filter = request.GET.get('role', '')
 
-    # Pending tab dataset
+    # Pending tab dataset — only show users who have verified their email
     pending_users_qs = CustomUser.objects.filter(
         is_approved=False,
-        is_active=False
+        is_active=False,
+        email_verified=True,
     ).order_by('date_joined')
 
     # All users tab dataset

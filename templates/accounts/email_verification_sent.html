@@ -1,0 +1,46 @@
+<!--
+  FILE: templates/accounts/email_verification_sent.html
+  WHAT IT IS: Post-registration confirmation page
+  WHAT IT DOES: Tells the user to check their inbox to verify their email
+-->
+{% extends "base.html" %}
+
+{% block title %}Verify Your Email{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+
+    <div class="card shadow-sm border-0 mt-4">
+      <div class="card-body p-4 text-center">
+
+        <i class="bi bi-envelope-check text-primary" style="font-size: 3rem;"></i>
+        <h4 class="fw-bold mt-3">Check Your Inbox</h4>
+
+        <p class="text-muted mt-2">
+          We sent a verification link to <strong>{{ email }}</strong>.
+          Click the link in that email to confirm your address.
+        </p>
+
+        <p class="text-muted small">
+          The link expires in <strong>24 hours</strong>.
+          Didn't receive it? Check your spam folder.
+        </p>
+
+        <div class="alert alert-info small text-start mt-3">
+          <i class="bi bi-info-circle me-1"></i>
+          After verifying your email, your account will still need
+          <strong>admin approval</strong> before you can log in.
+        </div>
+
+        <hr />
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary">
+          <i class="bi bi-arrow-left me-1"></i> Back to Login
+        </a>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
