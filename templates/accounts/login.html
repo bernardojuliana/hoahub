@@ -106,9 +106,65 @@
           <a href="{% url 'accounts:register' %}">Register here</a>
         </div>
 
+        <!-- Footer -->
+        <div class="text-center mt-3 small text-muted">
+          &copy; HOA Hub 2026 &nbsp;&middot;&nbsp;
+          <a href="#" class="text-muted" data-bs-toggle="modal" data-bs-target="#termsModal">
+            Terms &amp; Conditions
+          </a>
+        </div>
+
       </div>
     </div>
     <!-- End Login Card -->
+
+    <!-- Terms & Conditions Modal -->
+    <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="termsModalLabel">
+              <i class="bi bi-file-text me-2 text-primary"></i>Terms &amp; Conditions
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body px-4">
+            <p class="text-muted small mb-3">Effective: January 1, 2026 &nbsp;&middot;&nbsp; HOA Hub</p>
+
+            <h6 class="fw-semibold">1. Acceptance of Terms</h6>
+            <p class="small">By accessing or using HOA Hub, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use this system.</p>
+
+            <h6 class="fw-semibold">2. Use of the Platform</h6>
+            <p class="small">HOA Hub is intended solely for registered homeowners and authorized personnel of the Homeowners Association. Unauthorized access or misuse of the system is strictly prohibited.</p>
+
+            <h6 class="fw-semibold">3. Account Responsibilities</h6>
+            <p class="small">You are responsible for maintaining the confidentiality of your login credentials. Any activity that occurs under your account is your sole responsibility. Report any suspected unauthorized access immediately to the association administrator.</p>
+
+            <h6 class="fw-semibold">4. Payment Submissions</h6>
+            <p class="small">Payment records submitted through HOA Hub must be accurate and truthful. Submitting falsified payment information or reference numbers is a violation of these terms and may result in account suspension.</p>
+
+            <h6 class="fw-semibold">5. Privacy</h6>
+            <p class="small">Personal information collected by HOA Hub is used solely for the management and administration of the Homeowners Association. Your data will not be shared with third parties without your consent, except as required by law.</p>
+
+            <h6 class="fw-semibold">6. Announcements &amp; Communications</h6>
+            <p class="small">The association may use HOA Hub to send official announcements, dues notices, and other communications. It is your responsibility to regularly check the platform for updates.</p>
+
+            <h6 class="fw-semibold">7. Modification of Terms</h6>
+            <p class="small">The Homeowners Association reserves the right to update these Terms and Conditions at any time. Continued use of HOA Hub after changes are posted constitutes acceptance of the revised terms.</p>
+
+            <h6 class="fw-semibold">8. Termination</h6>
+            <p class="small">The association reserves the right to suspend or terminate access to HOA Hub for any user found to be in violation of these terms.</p>
+
+            <h6 class="fw-semibold">9. Contact</h6>
+            <p class="small mb-0">For questions regarding these Terms and Conditions, please contact your HOA administrator.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">I Understand</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- End Terms Modal -->
 
   </div>
 </div>
