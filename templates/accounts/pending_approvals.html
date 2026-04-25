@@ -170,10 +170,10 @@
               <th>Username</th>
               <th>Email</th>
               <th>Role</th>
-              <th>Status</th>
               <th>Address</th>
               <th>Contact</th>
               <th>Joined</th>
+              <th>Status</th>
               <th class="text-center">Actions</th>
             </tr>
           </thead>
@@ -192,6 +192,9 @@
                   <span class="badge bg-secondary">{{ member.role }}</span>
                 {% endif %}
               </td>
+              <td>{ { member.address|default:"—" }}</td>
+              <td>{{ member.contact_number|default:"—" }}</td>
+              <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
               <td>
                 {% if member.is_active %}
                   <span class="badge bg-success">Active</span>
@@ -199,9 +202,6 @@
                   <span class="badge bg-danger">Suspended</span>
                 {% endif %}
               </td>
-              <td>{{ member.address|default:"—" }}</td>
-              <td>{{ member.contact_number|default:"—" }}</td>
-              <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
               <td class="text-center">
                 <div class="dropdown">
                   <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
