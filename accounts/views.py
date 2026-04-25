@@ -173,8 +173,9 @@ def login_view(request):
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
 
-        # Authenticate checks username + password against the database
-        # NOTE: Django uses hashed passwords — we never compare plain text
+        # Authenticate checks username + password against the database.
+        # NOTE: Django's default backend skips inactive (is_active=False) users,
+        # so suspended accounts return None here — we handle that case below.
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
@@ -212,7 +213,21 @@ def login_view(request):
             return redirect('dashboard:home')
 
         else:
-            # Wrong username or password
+            # authenticate() returned None — wrong credentials OR inactive account.
+            # Check for suspended state first to show a specific message.
+            try:
+                matched = CustomUser.objects.get(username=username)
+                if matched.is_approved and not matched.is_active:
+                    messages.error(
+                        request,
+                        "Your account has been suspended. "
+                        "Please contact the HOA administrator for assistance."
+                    )
+                    return redirect('accounts:login')
+            except CustomUser.DoesNotExist:
+                pass
+
+            # Generic fallback for wrong username or password
             messages.error(request, "Invalid username or password. Please try again.")
 
     return render(request, 'accounts/login.html')

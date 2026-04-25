@@ -192,7 +192,7 @@
                   <span class="badge bg-secondary">{{ member.role }}</span>
                 {% endif %}
               </td>
-              <td>{ { member.address|default:"—" }}</td>
+              <td>{{ member.address|default:"—" }}</td>
               <td>{{ member.contact_number|default:"—" }}</td>
               <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
               <td>
@@ -214,6 +214,13 @@
                     <li>
                       <a class="dropdown-item" href="{% url 'accounts:user_detail' member.id %}">
                         <i class="bi bi-person-lines-fill me-2 text-primary"></i>View Details
+                      </a>
+                    </li>
+
+                    <!-- Reset Password -->
+                    <li>
+                      <a class="dropdown-item" href="{% url 'accounts:admin_reset_password' member.id %}">
+                        <i class="bi bi-key me-2 text-secondary"></i>Reset Password
                       </a>
                     </li>
 
