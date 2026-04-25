@@ -18,11 +18,15 @@ Views defined here:
   - user_detail_view       → admin only: view full profile of any user
 """
 
+import math
+import time
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib import messages
+from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.core import signing
 from django.core.mail import send_mail
@@ -169,9 +173,31 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard:home')
 
+    _MAX_ATTEMPTS   = 3
+    _LOCKOUT_SECS   = 15 * 60  # 900 seconds = 15 minutes
+
     if request.method == 'POST':
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
+
+        _attempts_key = f'login_attempts_{username.lower()}'
+        _locked_key   = f'login_locked_{username.lower()}'
+
+        # --- Lockout check ---
+        locked_until = cache.get(_locked_key)
+        if locked_until:
+            remaining = int(locked_until - time.time())
+            if remaining > 0:
+                mins = math.ceil(remaining / 60)
+                messages.error(
+                    request,
+                    f"Too many failed login attempts. "
+                    f"Please try again in {mins} minute(s)."
+                )
+                return redirect('accounts:login')
+            else:
+                cache.delete(_locked_key)
+                cache.delete(_attempts_key)
 
         # Authenticate checks username + password against the database.
         # NOTE: Django's default backend skips inactive (is_active=False) users,
@@ -179,6 +205,10 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
+            # Successful auth — clear any previous failed-attempt counters
+            cache.delete(_locked_key)
+            cache.delete(_attempts_key)
+
             # Block login if email hasn't been verified yet
             if not user.email_verified:
                 messages.warning(
@@ -214,7 +244,7 @@ def login_view(request):
 
         else:
             # authenticate() returned None — wrong credentials OR inactive account.
-            # Check for suspended state first to show a specific message.
+            # Check for suspended state first (don't count as a failed attempt).
             try:
                 matched = CustomUser.objects.get(username=username)
                 if matched.is_approved and not matched.is_active:
@@ -227,8 +257,24 @@ def login_view(request):
             except CustomUser.DoesNotExist:
                 pass
 
-            # Generic fallback for wrong username or password
-            messages.error(request, "Invalid username or password. Please try again.")
+            # Wrong credentials — increment failed attempt counter
+            attempts = (cache.get(_attempts_key) or 0) + 1
+            cache.set(_attempts_key, attempts, _LOCKOUT_SECS)
+
+            if attempts >= _MAX_ATTEMPTS:
+                cache.set(_locked_key, time.time() + _LOCKOUT_SECS, _LOCKOUT_SECS)
+                messages.error(
+                    request,
+                    "Too many failed login attempts. "
+                    "Your account has been locked for 15 minutes."
+                )
+            else:
+                remaining_attempts = _MAX_ATTEMPTS - attempts
+                messages.error(
+                    request,
+                    f"Invalid username or password. "
+                    f"You have {remaining_attempts} attempt(s) remaining before a 15-minute lockout."
+                )
 
     return render(request, 'accounts/login.html')
 
