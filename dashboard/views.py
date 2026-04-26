@@ -95,6 +95,38 @@ def dashboard_home(request):
         # Recent announcements (last 5)
         recent_announcements = Announcement.objects.order_by('-date_created')[:5]
 
+        # Calendar events: approved (blue) + pending (orange) bookings
+        _SLOT_TIMES = {
+            'MORNING':   ('06:00:00', '12:00:00'),
+            'AFTERNOON': ('12:00:00', '18:00:00'),
+            'EVENING':   ('18:00:00', '22:00:00'),
+            'FULL_DAY':  ('06:00:00', '22:00:00'),
+        }
+        calendar_events = []
+        all_bookings = Booking.objects.filter(
+            status__in=[BookingStatus.APPROVED, BookingStatus.PENDING]
+        ).select_related('member', 'amenity')
+        for b in all_bookings:
+            start_t, end_t = _SLOT_TIMES.get(b.time_slot, ('06:00:00', '22:00:00'))
+            name = b.member.get_full_name() or b.member.username
+            calendar_events.append({
+                'title': f"{b.amenity.name} – {name}",
+                'start': f"{b.booking_date}T{start_t}",
+                'end':   f"{b.booking_date}T{end_t}",
+                'color': '#0d6efd' if b.status == BookingStatus.APPROVED else '#fd7e14',
+                'extendedProps': {
+                    'status':    b.status,
+                    'type':      'booking',
+                    'amenity':   b.amenity.name,
+                    'member':    name,
+                    'date':      b.booking_date.strftime('%B %d, %Y'),
+                    'slot':      b.get_time_slot_display(),
+                    'purpose':   b.purpose,
+                    'guests':    b.number_of_guests,
+                    'remarks':   b.admin_remarks or '',
+                },
+            })
+
         return render(request, 'dashboard/admin_dashboard.html', {
             'pending_count':        pending_approvals,
             'pending_payments':     pending_payments,
@@ -103,6 +135,7 @@ def dashboard_home(request):
             'chart_labels':         json.dumps(chart_labels),
             'chart_data':           json.dumps(chart_data),
             'recent_announcements': recent_announcements,
+            'calendar_events':      json.dumps(calendar_events),
         })
 
     else:
@@ -117,10 +150,59 @@ def dashboard_home(request):
         is_delinquent     = Due.objects.filter(member=user, is_paid=False).exists() and \
                             any(d.is_overdue() for d in Due.objects.filter(member=user, is_paid=False))
 
+        # Calendar events: member's bookings (green) + due dates (red/yellow)
+        _SLOT_TIMES = {
+            'MORNING':   ('06:00:00', '12:00:00'),
+            'AFTERNOON': ('12:00:00', '18:00:00'),
+            'EVENING':   ('18:00:00', '22:00:00'),
+            'FULL_DAY':  ('06:00:00', '22:00:00'),
+        }
+        calendar_events = []
+        member_bookings = Booking.objects.filter(
+            member=user,
+            status=BookingStatus.APPROVED
+        ).select_related('amenity')
+        for b in member_bookings:
+            start_t, end_t = _SLOT_TIMES.get(b.time_slot, ('06:00:00', '22:00:00'))
+            calendar_events.append({
+                'title': b.amenity.name,
+                'start': f"{b.booking_date}T{start_t}",
+                'end':   f"{b.booking_date}T{end_t}",
+                'color': '#198754',
+                'extendedProps': {
+                    'type':    'booking',
+                    'amenity': b.amenity.name,
+                    'date':    b.booking_date.strftime('%B %d, %Y'),
+                    'slot':    b.get_time_slot_display(),
+                    'purpose': b.purpose,
+                    'guests':  b.number_of_guests,
+                    'status':  b.status,
+                    'url':     '',
+                },
+            })
+        for d in Due.objects.filter(member=user, is_paid=False):
+            overdue = d.is_overdue()
+            calendar_events.append({
+                'title':     f"Due: {d.get_due_type_display()}",
+                'start':     str(d.due_date),
+                'allDay':    True,
+                'color':     '#dc3545' if overdue else '#ffc107',
+                'textColor': '#ffffff' if overdue else '#212529',
+                'extendedProps': {
+                    'type':        'due',
+                    'due_type':    d.get_due_type_display(),
+                    'amount':      str(d.amount),
+                    'due_date':    d.due_date.strftime('%B %d, %Y'),
+                    'description': d.description or '',
+                    'overdue':     overdue,
+                },
+            })
+
         return render(request, 'dashboard/member_dashboard.html', {
-            'unpaid_dues_count': unpaid_dues_count,
-            'active_bookings':   active_bookings,
-            'is_delinquent':     is_delinquent,
+            'unpaid_dues_count':  unpaid_dues_count,
+            'active_bookings':    active_bookings,
+            'is_delinquent':      is_delinquent,
+            'calendar_events':    json.dumps(calendar_events),
         })
 
 
