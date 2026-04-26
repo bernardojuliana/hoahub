@@ -22,6 +22,19 @@
         <!-- Amenity Info Summary -->
         <div class="alert alert-light border mb-4">
           <div class="row text-center">
+            {% if user.role == 'HOMEOWNER' %}
+            <div class="col-6">
+              <div class="text-muted small">Capacity</div>
+              <div class="fw-semibold">{{ amenity.capacity }} pax</div>
+            </div>
+            <div class="col-6">
+              <div class="text-muted small">Security Deposit</div>
+              <div class="fw-semibold text-success">
+                {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
+                <span class="text-muted fw-normal small d-block">(Refundable)</span>
+              </div>
+            </div>
+            {% else %}
             <div class="col-4">
               <div class="text-muted small">Capacity</div>
               <div class="fw-semibold">{{ amenity.capacity }} pax</div>
@@ -38,6 +51,7 @@
                 {% if amenity.rate_non_member == 0 %}Free{% else %}PHP {{ amenity.rate_non_member }}{% endif %}
               </div>
             </div>
+            {% endif %}
           </div>
         </div>
 

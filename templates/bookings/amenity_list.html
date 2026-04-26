@@ -52,6 +52,15 @@
         </p>
 
         <div class="row mt-2">
+          {% if user.role == 'HOMEOWNER' %}
+          <div class="col-12">
+            <div class="text-muted small">Security Deposit</div>
+            <div class="fw-semibold text-success">
+              {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
+              <span class="text-muted fw-normal small">(Refundable)</span>
+            </div>
+          </div>
+          {% else %}
           <div class="col-6">
             <div class="text-muted small">Member Rate</div>
             <div class="fw-semibold text-success">
@@ -64,6 +73,7 @@
               {% if amenity.rate_non_member == 0 %}Free{% else %}PHP {{ amenity.rate_non_member }}{% endif %}
             </div>
           </div>
+          {% endif %}
         </div>
 
         {% if amenity.description %}
