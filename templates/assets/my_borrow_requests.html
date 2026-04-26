@@ -1,9 +1,3 @@
-<!--
-  FILE: templates/assets/my_borrow_requests.html
-  WHAT IT IS: Member's borrow request history page
-  WHAT IT DOES: Shows the member all their submitted borrow requests and statuses
-  WHY IT EXISTS: Members need to track the status of their requests
--->
 {% extends "base.html" %}
 
 {% block title %}My Borrow Requests{% endblock %}
@@ -32,6 +26,7 @@
             <th>Return Date</th>
             <th>Purpose</th>
             <th>Status</th>
+            <th>Fee / Deposit</th>
             <th>Remarks</th>
             <th>Actions</th>
           </tr>
@@ -55,9 +50,31 @@
                 <span class="badge bg-secondary">Returned</span>
               {% endif %}
             </td>
+            <td>
+              {% if req.fee_status == 'NOT_APPLICABLE' or not req.fee_type %}
+                <span class="text-muted small">—</span>
+              {% else %}
+                <div class="small fw-semibold">
+                  {% if req.fee_type == 'SECURITY_DEPOSIT' %}
+                    <i class="bi bi-shield-check text-info me-1"></i>Deposit
+                  {% else %}
+                    <i class="bi bi-cash-coin text-warning me-1"></i>Rental Fee
+                  {% endif %}
+                  ₱{{ req.fee_amount }}
+                </div>
+                <div class="mt-1">
+                  {% if req.fee_status == 'PENDING' %}
+                    <span class="badge bg-warning text-dark">Payment Pending</span>
+                  {% elif req.fee_status == 'PAID' %}
+                    <span class="badge bg-success">Paid</span>
+                  {% elif req.fee_status == 'REFUNDED' %}
+                    <span class="badge bg-info text-dark">Deposit Refunded</span>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </td>
             <td class="text-muted small">{{ req.admin_remarks|default:"—" }}</td>
             <td>
-              <!-- Only show damage report button for approved requests without an existing report -->
               {% if req.status == 'APPROVED' %}
                 {% if not req.damage_report %}
                 <a href="{% url 'assets:damage_report_submit' req.id %}" class="btn btn-warning btn-sm">
@@ -88,7 +105,6 @@
   </div>
 </div>
 {% endif %}
-
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
