@@ -46,13 +46,41 @@
     }
     .admin-content { flex: 1; padding: 1.5rem; }
 
-    /* ── Member layout ── */
-    body.member-layout {
-      display: flex; flex-direction: column; min-height: 100vh; background-color: #f8f9fa;
+    /* ── Member sidebar layout ── */
+    .member-sidebar {
+      width: 240px; min-height: 100vh; background: #1a2332;
+      position: fixed; top: 0; left: 0; z-index: 1040;
+      display: flex; flex-direction: column; overflow-y: auto;
     }
-    body.member-layout main { flex: 1; }
-    .sidebar .nav-link.active { background-color: #0d6efd; color: white !important; border-radius: 6px; }
-    .sidebar .nav-link:hover { background-color: #e9ecef; border-radius: 6px; }
+    .member-sidebar .sidebar-brand {
+      padding: 1.25rem 1rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+    }
+    .member-sidebar .sidebar-section-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
+      color: rgba(255,255,255,0.3); padding: 1rem 1rem 0.3rem; font-weight: 600;
+    }
+    .member-sidebar .nav-link {
+      color: rgba(255,255,255,0.65); padding: 0.45rem 0.85rem; border-radius: 6px;
+      font-size: 0.84rem; display: flex; align-items: center; gap: 0.55rem;
+      transition: background 0.14s, color 0.14s; line-height: 1.4;
+    }
+    .member-sidebar .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .member-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
+    .member-sidebar .nav-link i { font-size: 0.95rem; flex-shrink: 0; }
+    .member-sidebar .sidebar-footer {
+      padding: 0.85rem 1rem;
+      border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+    }
+    .member-sidebar::-webkit-scrollbar { width: 4px; }
+    .member-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+    .member-main { margin-left: 240px; flex: 1; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f0f2f5; overflow-x: hidden; }
+    .member-topbar {
+      background: #fff; border-bottom: 1px solid #e5e7eb;
+      padding: 0.6rem 1.5rem; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 1030; gap: 1rem;
+    }
+    .member-content { flex: 1; padding: 1.5rem; }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -153,65 +181,88 @@
     {% endif %}
     <main class="admin-content">
 {% else %}
-<body class="member-layout">
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-    <div class="container-fluid">
-      <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}"><i class="bi bi-house-fill me-1"></i> HOA Hub</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="mainNavbar">
+<body>
+<div class="d-flex">
+  <aside class="member-sidebar">
+    <div class="sidebar-brand">
+      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+        <i class="bi bi-house-fill fs-5"></i>
+        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+      </a>
+      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
+    </div>
+    <nav class="px-2 py-2 flex-grow-1">
+      {% url 'dashboard:home' as url_member_home %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_home }}" class="nav-link {% if request.path == url_member_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+      </ul>
+      <div class="sidebar-section-label">Community</div>
+      {% url 'community:announcements_list' as url_member_ann %}
+      {% url 'community:my_complaints' as url_member_complaints %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_ann }}" class="nav-link {% if request.path == url_member_ann %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
+        <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
+      </ul>
+      <div class="sidebar-section-label">Finance</div>
+      {% url 'payments:my_payments' as url_member_payments %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_payments }}" class="nav-link {% if request.path == url_member_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> My Payments</a></li>
+      </ul>
+      <div class="sidebar-section-label">Facilities</div>
+      {% url 'bookings:amenity_list' as url_member_bookings %}
+      {% url 'assets:asset_list' as url_member_assets %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_bookings }}" class="nav-link {% if request.path == url_member_bookings %}active{% endif %}"><i class="bi bi-calendar-check"></i> Bookings</a></li>
+        <li><a href="{{ url_member_assets }}" class="nav-link {% if request.path == url_member_assets %}active{% endif %}"><i class="bi bi-box-seam"></i> Assets</a></li>
+      </ul>
+      <div class="sidebar-section-label">Account</div>
+      {% url 'accounts:profile' as url_member_profile %}
+      {% url 'dashboard:tutorial' as url_member_help %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_profile }}" class="nav-link {% if request.path == url_member_profile %}active{% endif %}"><i class="bi bi-person"></i> My Profile</a></li>
+        <li><a href="{{ url_member_help }}" class="nav-link {% if request.path == url_member_help %}active{% endif %}"><i class="bi bi-question-circle"></i> Help</a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="member-main">
+    <header class="member-topbar">
+      <div class="text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-house text-secondary"></i>
+        <span class="text-secondary ms-1">HOA Hub</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
         {% if user.is_authenticated %}
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:home' %}"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'community:announcements_list' %}"><i class="bi bi-megaphone me-1"></i> Announcements</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'payments:my_payments' %}"><i class="bi bi-credit-card me-1"></i> Payments</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'bookings:amenity_list' %}"><i class="bi bi-calendar-check me-1"></i> Bookings</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'assets:asset_list' %}"><i class="bi bi-box-seam me-1"></i> Assets</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:tutorial' %}"><i class="bi bi-question-circle me-1"></i> Help</a></li>
-        </ul>
-        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              {% if user.profile_picture %}
-                <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle me-1" style="width:24px;height:24px;object-fit:cover;">
-              {% else %}
-                <i class="bi bi-person-circle me-1"></i>
-              {% endif %}
-              {{ user.get_full_name|default:user.username }}
-              {% if user.role %}<span class="badge bg-light text-primary ms-1">{{ user.role }}</span>{% endif %}
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-1"></i> My Profile</a></li>
-              <li><hr class="dropdown-divider" /></li>
-              <li>
-                <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
-                  {% csrf_token %}
-                  <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
-                </form>
-              </li>
-            </ul>
-          </li>
-        </ul>
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+          {% else %}
+            <i class="bi bi-person-circle fs-5 text-secondary"></i>
+          {% endif %}
+          <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+          {% if user.role %}<span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>{% endif %}
         {% else %}
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"><i class="bi bi-box-arrow-in-right me-1"></i> Login</a></li>
-        </ul>
+          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
         {% endif %}
       </div>
+    </header>
+    {% if messages %}
+    <div class="px-4 mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
     </div>
-  </nav>
-  {% if messages %}
-  <div class="container mt-3">
-    {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-      {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-  <main class="py-4">
-    <div class="container">
+    {% endif %}
+    <main class="member-content">
 {% endif %}
 
 {% block content %}{% endblock %}
@@ -224,13 +275,12 @@
   </div>
 </div>
 {% else %}
-    </div>
-  </main>
-  <footer class="bg-white border-top py-3 mt-auto">
-    <div class="container text-center text-muted small">
+    </main>
+    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
       &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
-    </div>
-  </footer>
+    </footer>
+  </div>
+</div>
 {% endif %}
 
 <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
