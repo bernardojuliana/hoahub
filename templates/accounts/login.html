@@ -1,186 +1,212 @@
-<!--
-  FILE: templates/accounts/login.html
-  WHAT IT IS: Login page template
-  WHAT IT DOES: Shows the username/password form for users to log in
-  WHY IT EXISTS: Users need a page to authenticate before accessing HOA Hub
--->
-{% extends "base.html" %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login | HOA Hub</title>
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; min-height: 100vh; background: #f0f2f5; }
 
-{% block title %}Login{% endblock %}
+    .login-image-panel {
+      flex: 1;
+      background: url("{% static 'HOA.jpg' %}") center center / cover no-repeat;
+      position: relative;
+      min-height: 100vh;
+    }
+    .login-image-panel::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 30, 55, 0.55);
+    }
+    .login-image-panel .overlay-text {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 2rem;
+      z-index: 1;
+      color: #fff;
+    }
+    .login-image-panel .overlay-text h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .login-image-panel .overlay-text p {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      margin: 0;
+    }
 
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5 col-lg-4">
+    .login-form-panel {
+      width: 480px;
+      min-width: 380px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: #fff;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.07);
+    }
+    .login-form-inner { width: 100%; max-width: 380px; }
 
-    <!-- Login Card -->
-    <div class="card shadow-sm border-0 mt-4">
-      <div class="card-body p-4">
+    @media (max-width: 768px) {
+      .login-image-panel { display: none; }
+      .login-form-panel { width: 100%; min-width: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
 
-        <!-- Header -->
-        <div class="text-center mb-4">
-          <i class="bi bi-house-fill text-primary" style="font-size: 2.5rem;"></i>
-          <h4 class="fw-bold mt-2">HOA Hub</h4>
-          <p class="text-muted small">Sign in to your account</p>
+  <!-- Left: image panel -->
+  <div class="login-image-panel">
+    <div class="overlay-text">
+      <h2>HOA Hub</h2>
+      <p>Homeowners Association Management System</p>
+    </div>
+  </div>
+
+  <!-- Right: form panel -->
+  <div class="login-form-panel">
+    <div class="login-form-inner">
+
+      <!-- Logo + heading -->
+      <div class="text-center mb-4">
+        <i class="bi bi-house-fill text-primary" style="font-size:2.5rem;"></i>
+        <h4 class="fw-bold mt-2 mb-1">HOA Hub</h4>
+        <p class="text-muted small mb-0">Sign in to your account</p>
+      </div>
+
+      <!-- Alerts -->
+      {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2 small" role="alert">
+          {{ message }}<button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- Login form -->
+      <form method="post" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+
+        <div class="mb-3">
+          <label for="username" class="form-label fw-semibold">Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" id="username" name="username"
+              class="form-control" placeholder="Enter your username"
+              required autofocus />
+          </div>
         </div>
 
-        <!-- Login Form -->
-        <!-- IMPORTANT: {% csrf_token %} protects this form from CSRF attacks -->
-        <form method="post" action="{% url 'accounts:login' %}">
-          {% csrf_token %}
-
-          <!-- Username Field -->
-          <div class="mb-3">
-            <label for="username" class="form-label fw-semibold">Username</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-person"></i></span>
-              <input
-                type="text"
-                id="username"
-                name="username"
-                class="form-control"
-                placeholder="Enter your username"
-                required
-                autofocus
-              />
-            </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <label for="password" class="form-label fw-semibold mb-0">Password</label>
+            <a href="{% url 'accounts:password_reset' %}" class="small text-muted">Forgot password?</a>
           </div>
-
-          <!-- Password Field -->
-          <div class="mb-2">
-            <div class="d-flex justify-content-between align-items-center">
-              <label for="password" class="form-label fw-semibold mb-0">Password</label>
-              <a href="{% url 'accounts:password_reset' %}" class="small text-muted">
-                Forgot password?
-              </a>
-            </div>
-            <div class="input-group mt-1">
-              <span class="input-group-text"><i class="bi bi-lock"></i></span>
-              <input
-                type="password"
-                id="password"
-                name="password"
-                class="form-control"
-                placeholder="Enter your password"
-                required
-              />
-              <!-- Show / hide password toggle -->
-              <button
-                type="button"
-                class="btn btn-outline-secondary"
-                onclick="togglePassword('password', this)"
-                tabindex="-1"
-                title="Show / hide password"
-              >
-                <i class="bi bi-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Remember Me -->
-          <div class="mb-4 form-check">
-            <input
-              type="checkbox"
-              id="remember_me"
-              name="remember_me"
-              class="form-check-input"
-            />
-            <label for="remember_me" class="form-check-label small text-muted">
-              Remember me for 30 days
-            </label>
-          </div>
-
-          <!-- Submit Button -->
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary btn-lg">
-              <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+          <div class="input-group mt-1">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" id="password" name="password"
+              class="form-control" placeholder="Enter your password" required />
+            <button type="button" class="btn btn-outline-secondary"
+              onclick="togglePassword('password', this)" tabindex="-1" title="Show / hide password">
+              <i class="bi bi-eye"></i>
             </button>
           </div>
-
-        </form>
-        <!-- End Login Form -->
-
-        <!-- Register Link -->
-        <hr />
-        <div class="text-center small">
-          Don't have an account?
-          <a href="{% url 'accounts:register' %}">Register here</a>
         </div>
 
-        <!-- Footer -->
-        <div class="text-center mt-3 small text-muted">
-          &copy; HOA Hub 2026 &nbsp;&middot;&nbsp;
-          <a href="#" class="text-muted" data-bs-toggle="modal" data-bs-target="#termsModal">
-            Terms &amp; Conditions
-          </a>
+        <div class="mb-4 form-check">
+          <input type="checkbox" id="remember_me" name="remember_me" class="form-check-input" />
+          <label for="remember_me" class="form-check-label small text-muted">Remember me for 30 days</label>
         </div>
 
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+          </button>
+        </div>
+      </form>
+
+      <hr />
+      <div class="text-center small">
+        Don't have an account? <a href="{% url 'accounts:register' %}">Register here</a>
       </div>
-    </div>
-    <!-- End Login Card -->
 
-    <!-- Terms & Conditions Modal -->
-    <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-scrollable modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title fw-bold" id="termsModalLabel">
-              <i class="bi bi-file-text me-2 text-primary"></i>Terms &amp; Conditions
-            </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body px-4">
-            <p class="text-muted small mb-3">Effective: January 1, 2026 &nbsp;&middot;&nbsp; HOA Hub</p>
-
-            <h6 class="fw-semibold">1. Acceptance of Terms</h6>
-            <p class="small">By accessing or using HOA Hub, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use this system.</p>
-
-            <h6 class="fw-semibold">2. Use of the Platform</h6>
-            <p class="small">HOA Hub is intended solely for registered homeowners and authorized personnel of the Homeowners Association. Unauthorized access or misuse of the system is strictly prohibited.</p>
-
-            <h6 class="fw-semibold">3. Account Responsibilities</h6>
-            <p class="small">You are responsible for maintaining the confidentiality of your login credentials. Any activity that occurs under your account is your sole responsibility. Report any suspected unauthorized access immediately to the association administrator.</p>
-
-            <h6 class="fw-semibold">4. Payment Submissions</h6>
-            <p class="small">Payment records submitted through HOA Hub must be accurate and truthful. Submitting falsified payment information or reference numbers is a violation of these terms and may result in account suspension.</p>
-
-            <h6 class="fw-semibold">5. Privacy</h6>
-            <p class="small">Personal information collected by HOA Hub is used solely for the management and administration of the Homeowners Association. Your data will not be shared with third parties without your consent, except as required by law.</p>
-
-            <h6 class="fw-semibold">6. Announcements &amp; Communications</h6>
-            <p class="small">The association may use HOA Hub to send official announcements, dues notices, and other communications. It is your responsibility to regularly check the platform for updates.</p>
-
-            <h6 class="fw-semibold">7. Modification of Terms</h6>
-            <p class="small">The Homeowners Association reserves the right to update these Terms and Conditions at any time. Continued use of HOA Hub after changes are posted constitutes acceptance of the revised terms.</p>
-
-            <h6 class="fw-semibold">8. Termination</h6>
-            <p class="small">The association reserves the right to suspend or terminate access to HOA Hub for any user found to be in violation of these terms.</p>
-
-            <h6 class="fw-semibold">9. Contact</h6>
-            <p class="small mb-0">For questions regarding these Terms and Conditions, please contact your HOA administrator.</p>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">I Understand</button>
-          </div>
-        </div>
+      <div class="text-center mt-3 small text-muted">
+        &copy; HOA Hub 2026 &nbsp;&middot;&nbsp;
+        <a href="#" class="text-muted" data-bs-toggle="modal" data-bs-target="#termsModal">
+          Terms &amp; Conditions
+        </a>
       </div>
-    </div>
-    <!-- End Terms Modal -->
 
+    </div>
   </div>
-</div>
 
-<script>
-  // Toggle show/hide password visibility
-  function togglePassword(fieldId, btn) {
-    const input = document.getElementById(fieldId);
-    const icon  = btn.querySelector('i');
-    if (input.type === 'password') {
-      input.type = 'text';
-      icon.classList.replace('bi-eye', 'bi-eye-slash');
-    } else {
-      input.type = 'password';
-      icon.classList.replace('bi-eye-slash', 'bi-eye');
+  <!-- Terms & Conditions Modal -->
+  <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="termsModalLabel">
+            <i class="bi bi-file-text me-2 text-primary"></i>Terms &amp; Conditions
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body px-4">
+          <p class="text-muted small mb-3">Effective: January 1, 2026 &nbsp;&middot;&nbsp; HOA Hub</p>
+
+          <h6 class="fw-semibold">1. Acceptance of Terms</h6>
+          <p class="small">By accessing or using HOA Hub, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use this system.</p>
+
+          <h6 class="fw-semibold">2. Use of the Platform</h6>
+          <p class="small">HOA Hub is intended solely for registered homeowners and authorized personnel of the Homeowners Association. Unauthorized access or misuse of the system is strictly prohibited.</p>
+
+          <h6 class="fw-semibold">3. Account Responsibilities</h6>
+          <p class="small">You are responsible for maintaining the confidentiality of your login credentials. Any activity that occurs under your account is your sole responsibility.</p>
+
+          <h6 class="fw-semibold">4. Payment Submissions</h6>
+          <p class="small">Payment records submitted through HOA Hub must be accurate and truthful. Submitting falsified payment information is a violation of these terms and may result in account suspension.</p>
+
+          <h6 class="fw-semibold">5. Privacy</h6>
+          <p class="small">Personal information collected by HOA Hub is used solely for the management and administration of the Homeowners Association.</p>
+
+          <h6 class="fw-semibold">6. Announcements &amp; Communications</h6>
+          <p class="small">The association may use HOA Hub to send official announcements, dues notices, and other communications.</p>
+
+          <h6 class="fw-semibold">7. Modification of Terms</h6>
+          <p class="small">The Homeowners Association reserves the right to update these Terms and Conditions at any time.</p>
+
+          <h6 class="fw-semibold">8. Termination</h6>
+          <p class="small">The association reserves the right to suspend or terminate access for any user found to be in violation of these terms.</p>
+
+          <h6 class="fw-semibold">9. Contact</h6>
+          <p class="small mb-0">For questions, please contact your HOA administrator.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">I Understand</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+  <script>
+    function togglePassword(fieldId, btn) {
+      const input = document.getElementById(fieldId);
+      const icon  = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+      }
     }
-  }
-</script>
-{% endblock %}
+  </script>
+</body>
+</html>
