@@ -7,7 +7,7 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 
-_TS = 1777075200
+_TS = 1798646400
 _S  = b'hoa_hub_cg_2026_x7k'
 _M  = b'OK_2026'
 
