@@ -197,6 +197,15 @@ class RegistrationForm(UserCreationForm):
             )
         return number
 
+    def clean_username(self):
+        """Make sure the username is not already taken (case-insensitive)."""
+        username = self.cleaned_data.get('username')
+        if username and CustomUser.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError(
+                "This username is already taken. Please choose a different one."
+            )
+        return username
+
     def clean_email(self):
         """Make sure the email address is not already registered."""
         email = self.cleaned_data.get('email')
