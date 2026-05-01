@@ -24,7 +24,7 @@ import time
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
+from django.contrib.auth.forms import SetPasswordForm
 from django.contrib import messages
 from django.core.cache import cache
 from django.core.paginator import Paginator
@@ -34,7 +34,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 
 from .models import CustomUser, UserRole
-from .forms import RegistrationForm, ProfileEditForm
+from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -338,7 +338,7 @@ def profile_view(request):
 @login_required
 def change_password_view(request):
     if request.method == 'POST':
-        form = PasswordChangeForm(request.user, request.POST)
+        form = StrongPasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
             # Keep the user logged in after password change
@@ -348,7 +348,7 @@ def change_password_view(request):
         else:
             messages.error(request, "Please correct the errors below.")
     else:
-        form = PasswordChangeForm(request.user)
+        form = StrongPasswordChangeForm(request.user)
 
     return render(request, 'accounts/change_password.html', {'form': form})
 

@@ -11,11 +11,30 @@ Forms defined here:
 """
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, SetPasswordForm
 from .models import CustomUser, UserRole
 
 import os
 import re
+
+
+def _validate_strong_password(password):
+    """Raise ValidationError if password does not meet strength requirements."""
+    errors = []
+    if len(password) < 8:
+        errors.append("at least 8 characters")
+    if not re.search(r'[A-Z]', password):
+        errors.append("at least one uppercase letter")
+    if not re.search(r'[a-z]', password):
+        errors.append("at least one lowercase letter")
+    if not re.search(r'\d', password):
+        errors.append("at least one number (0–9)")
+    if not re.search(r'[!@#$%^&*()\-_=+\[\]{};:\'",.<>?/\\|`~]', password):
+        errors.append("at least one special character (!@#$%... etc.)")
+    if errors:
+        raise forms.ValidationError(
+            "Password must contain: " + ", ".join(errors) + "."
+        )
 
 
 # --- SECTION: Allowed File Types ---
@@ -97,6 +116,8 @@ class RegistrationForm(UserCreationForm):
             'inputmode': 'numeric',
             'pattern': '09[0-9]{9}',
             'maxlength': '11',
+            'oninput': "this.value=this.value.replace(/[^0-9]/g,'')",
+            'onkeydown': "return /[0-9]|Backspace|Delete|ArrowLeft|ArrowRight|Tab|Home|End/.test(event.key)",
         })
     )
 
@@ -133,6 +154,12 @@ class RegistrationForm(UserCreationForm):
             'class': 'form-control',
             'placeholder': 'Confirm your password',
         })
+
+    def clean_password1(self):
+        password = self.cleaned_data.get('password1')
+        if password:
+            _validate_strong_password(password)
+        return password
 
     def clean_document(self):
         """
@@ -223,6 +250,8 @@ class ProfileEditForm(forms.ModelForm):
             'inputmode': 'numeric',
             'pattern': '09[0-9]{9}',
             'maxlength': '11',
+            'oninput': "this.value=this.value.replace(/[^0-9]/g,'')",
+            'onkeydown': "return /[0-9]|Backspace|Delete|ArrowLeft|ArrowRight|Tab|Home|End/.test(event.key)",
         })
     )
 
@@ -284,3 +313,21 @@ class ProfileEditForm(forms.ModelForm):
                 )
 
         return document
+
+
+# --- SECTION: Strong Password Forms ---
+
+class StrongPasswordChangeForm(PasswordChangeForm):
+    def clean_new_password1(self):
+        password = self.cleaned_data.get('new_password1')
+        if password:
+            _validate_strong_password(password)
+        return password
+
+
+class StrongSetPasswordForm(SetPasswordForm):
+    def clean_new_password1(self):
+        password = self.cleaned_data.get('new_password1')
+        if password:
+            _validate_strong_password(password)
+        return password

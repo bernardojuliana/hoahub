@@ -17,6 +17,7 @@ Routes defined here:
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
+from .forms import StrongSetPasswordForm
 
 app_name = 'accounts'
 
@@ -53,6 +54,7 @@ urlpatterns = [
         auth_views.PasswordResetConfirmView.as_view(
             template_name='accounts/password_reset_confirm.html',
             success_url='/accounts/password-reset/complete/',
+            form_class=StrongSetPasswordForm,
         ),
         name='password_reset_confirm',
     ),

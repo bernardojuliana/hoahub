@@ -55,9 +55,9 @@ This creates all the required tables in your hoahub database automatically.
 
 ### 6. Create an admin account
 
-    python manage.py createsuperuser
+    python manage.py create_admin
 
-Follow the prompts to set a username, email, and password.
+Follow the prompts to set a username, email, and password. This command correctly sets the HOA Admin role — do **not** use `createsuperuser`, which leaves the role as Homeowner.
 
 ### 7. Start the development server
 

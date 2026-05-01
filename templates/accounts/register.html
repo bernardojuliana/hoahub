@@ -1,191 +1,334 @@
-<!--
-  FILE: templates/accounts/register.html
-  WHAT IT IS: Registration page template
-  WHAT IT DOES: Shows the sign-up form for new HOA members
-  WHY IT EXISTS: New homeowners and tenants need to create an account to access HOA Hub.
-                 After submitting, their account waits for admin approval.
--->
-{% extends "base.html" %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register | HOA Hub</title>
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; min-height: 100vh; background: #f0f2f5; }
 
-{% block title %}Register{% endblock %}
+    .auth-image-panel {
+      flex: 1;
+      background: url("{% static 'HOA.jpg' %}") center center / cover no-repeat;
+      position: relative;
+      min-height: 100vh;
+    }
+    .auth-image-panel::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 30, 55, 0.55);
+    }
+    .auth-image-panel .overlay-text {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 2rem;
+      z-index: 1;
+      color: #fff;
+    }
+    .auth-image-panel .overlay-text h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .auth-image-panel .overlay-text p {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      margin: 0;
+    }
 
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-8 col-lg-7">
+    .auth-form-panel {
+      width: 520px;
+      min-width: 380px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem;
+      background: #fff;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.07);
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    .auth-form-inner { width: 100%; max-width: 460px; padding: 1rem 0; }
 
-    <!-- Registration Card -->
-    <div class="card shadow-sm border-0 mt-4">
-      <div class="card-body p-4">
+    @media (max-width: 768px) {
+      .auth-image-panel { display: none; }
+      .auth-form-panel { width: 100%; min-width: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
 
-        <!-- Header -->
-        <div class="text-center mb-4">
-          <i class="bi bi-person-plus-fill text-primary" style="font-size: 2rem;"></i>
-          <h4 class="fw-bold mt-2">Create an Account</h4>
-          <p class="text-muted small">
-            Fill in the form below. Your account will be reviewed by the HOA admin before activation.
-          </p>
-        </div>
-
-        <!-- Registration Form -->
-        <!-- IMPORTANT: enctype="multipart/form-data" is required for file uploads -->
-        <!-- IMPORTANT: {% csrf_token %} protects this form from CSRF attacks -->
-        <form method="post" action="{% url 'accounts:register' %}" enctype="multipart/form-data">
-          {% csrf_token %}
-
-          <!-- Section: Personal Info -->
-          <h6 class="text-muted text-uppercase small fw-bold mb-3">
-            <i class="bi bi-person me-1"></i> Personal Information
-          </h6>
-
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="{{ form.first_name.id_for_label }}" class="form-label fw-semibold">
-                First Name <span class="text-danger">*</span>
-              </label>
-              {{ form.first_name }}
-              <!-- Show field-level validation error if any -->
-              {% if form.first_name.errors %}
-                <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="{{ form.last_name.id_for_label }}" class="form-label fw-semibold">
-                Last Name <span class="text-danger">*</span>
-              </label>
-              {{ form.last_name }}
-              {% if form.last_name.errors %}
-                <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
-              {% endif %}
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
-              Email Address <span class="text-danger">*</span>
-            </label>
-            {{ form.email }}
-            {% if form.email.errors %}
-              <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <!-- Section: HOA Info -->
-          <h6 class="text-muted text-uppercase small fw-bold mt-4 mb-3">
-            <i class="bi bi-house me-1"></i> HOA Information
-          </h6>
-
-          <div class="mb-3">
-            <label for="{{ form.role.id_for_label }}" class="form-label fw-semibold">
-              Member Type <span class="text-danger">*</span>
-            </label>
-            {{ form.role }}
-            {% if form.role.errors %}
-              <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <div class="mb-3">
-            <label for="{{ form.address.id_for_label }}" class="form-label fw-semibold">
-              Home Address <span class="text-danger">*</span>
-            </label>
-            {{ form.address }}
-            {% if form.address.errors %}
-              <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <div class="mb-3">
-            <label for="{{ form.contact_number.id_for_label }}" class="form-label fw-semibold">
-              Contact Number <span class="text-danger">*</span>
-            </label>
-            {{ form.contact_number }}
-            {% if form.contact_number.errors %}
-              <div class="text-danger small mt-1">{{ form.contact_number.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <!-- Section: Account Credentials -->
-          <h6 class="text-muted text-uppercase small fw-bold mt-4 mb-3">
-            <i class="bi bi-shield-lock me-1"></i> Account Credentials
-          </h6>
-
-          <div class="mb-3">
-            <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">
-              Username <span class="text-danger">*</span>
-            </label>
-            {{ form.username }}
-            {% if form.username.errors %}
-              <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="{{ form.password1.id_for_label }}" class="form-label fw-semibold">
-                Password <span class="text-danger">*</span>
-              </label>
-              {{ form.password1 }}
-              {% if form.password1.errors %}
-                <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label for="{{ form.password2.id_for_label }}" class="form-label fw-semibold">
-                Confirm Password <span class="text-danger">*</span>
-              </label>
-              {{ form.password2 }}
-              {% if form.password2.errors %}
-                <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
-              {% endif %}
-            </div>
-          </div>
-
-          <!-- Section: Document Upload -->
-          <h6 class="text-muted text-uppercase small fw-bold mt-4 mb-3">
-            <i class="bi bi-file-earmark-arrow-up me-1"></i> Supporting Document
-          </h6>
-
-          <div class="mb-4">
-            <label for="{{ form.document.id_for_label }}" class="form-label fw-semibold">
-              Upload Document <span class="text-muted">(Optional)</span>
-            </label>
-            {{ form.document }}
-            <div class="form-text">{{ form.document.help_text }}</div>
-            {% if form.document.errors %}
-              <div class="text-danger small mt-1">{{ form.document.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          <!-- Non-field errors (e.g., password mismatch) -->
-          {% if form.non_field_errors %}
-            <div class="alert alert-danger">
-              {% for error in form.non_field_errors %}
-                <div>{{ error }}</div>
-              {% endfor %}
-            </div>
-          {% endif %}
-
-          <!-- Submit Button -->
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary btn-lg">
-              <i class="bi bi-send me-1"></i> Submit Registration
-            </button>
-          </div>
-
-        </form>
-        <!-- End Registration Form -->
-
-        <!-- Login Link -->
-        <hr />
-        <div class="text-center small">
-          Already have an account?
-          <a href="{% url 'accounts:login' %}">Sign in here</a>
-        </div>
-
-      </div>
+  <!-- Left: image panel -->
+  <div class="auth-image-panel">
+    <div class="overlay-text">
+      <h2>HOA Hub</h2>
+      <p>Homeowners Association Management System</p>
     </div>
-    <!-- End Registration Card -->
-
   </div>
-</div>
-{% endblock %}
+
+  <!-- Right: form panel -->
+  <div class="auth-form-panel">
+    <div class="auth-form-inner">
+
+      <!-- Logo + heading -->
+      <div class="text-center mb-4">
+        <i class="bi bi-person-plus-fill text-primary" style="font-size:2.5rem;"></i>
+        <h4 class="fw-bold mt-2 mb-1">Create an Account</h4>
+        <p class="text-muted small mb-0">
+          Fill in the form below. Your account will be reviewed by the HOA admin before activation.
+        </p>
+      </div>
+
+      <!-- Messages -->
+      {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show py-2 small" role="alert">
+          {{ message }}<button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      <!-- Non-field errors -->
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:register' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- Personal Information -->
+        <p class="text-muted text-uppercase small fw-bold mb-2">
+          <i class="bi bi-person me-1"></i> Personal Information
+        </p>
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="{{ form.first_name.id_for_label }}" class="form-label fw-semibold">
+              First Name <span class="text-danger">*</span>
+            </label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+              <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.last_name.id_for_label }}" class="form-label fw-semibold">
+              Last Name <span class="text-danger">*</span>
+            </label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+              <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
+            Email Address <span class="text-danger">*</span>
+          </label>
+          {{ form.email }}
+          {% if form.email.errors %}
+            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- HOA Information -->
+        <p class="text-muted text-uppercase small fw-bold mt-4 mb-2">
+          <i class="bi bi-house me-1"></i> HOA Information
+        </p>
+
+        <div class="mb-3">
+          <label for="{{ form.role.id_for_label }}" class="form-label fw-semibold">
+            Member Type <span class="text-danger">*</span>
+          </label>
+          {{ form.role }}
+          {% if form.role.errors %}
+            <div class="text-danger small mt-1">{{ form.role.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.address.id_for_label }}" class="form-label fw-semibold">
+            Home Address <span class="text-danger">*</span>
+          </label>
+          {{ form.address }}
+          {% if form.address.errors %}
+            <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.contact_number.id_for_label }}" class="form-label fw-semibold">
+            Contact Number <span class="text-danger">*</span>
+          </label>
+          {{ form.contact_number }}
+          {% if form.contact_number.errors %}
+            <div class="text-danger small mt-1">{{ form.contact_number.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <!-- Account Credentials -->
+        <p class="text-muted text-uppercase small fw-bold mt-4 mb-2">
+          <i class="bi bi-shield-lock me-1"></i> Account Credentials
+        </p>
+
+        <div class="mb-3">
+          <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">
+            Username <span class="text-danger">*</span>
+          </label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="row mb-2">
+          <div class="col-md-6">
+            <label for="{{ form.password1.id_for_label }}" class="form-label fw-semibold">
+              Password <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              {{ form.password1 }}
+              <button type="button" class="btn btn-outline-secondary"
+                onclick="togglePassword('{{ form.password1.id_for_label }}', this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            {% if form.password1.errors %}
+              <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.password2.id_for_label }}" class="form-label fw-semibold">
+              Confirm Password <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              {{ form.password2 }}
+              <button type="button" class="btn btn-outline-secondary"
+                onclick="togglePassword('{{ form.password2.id_for_label }}', this)" tabindex="-1">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            {% if form.password2.errors %}
+              <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Password Strength Meter -->
+        <div id="pwd-strength-wrap" class="mb-3 p-3 bg-light rounded border" style="display:none;">
+          <div class="progress mb-2" style="height:6px; border-radius:3px;">
+            <div id="pwd-strength-bar" class="progress-bar" role="progressbar" style="width:0%; transition:width 0.3s;"></div>
+          </div>
+          <div class="row g-1 small">
+            <div class="col-sm-6"><span id="req-len"><i class="bi bi-x-circle-fill text-danger me-1"></i>8+ characters</span></div>
+            <div class="col-sm-6"><span id="req-upper"><i class="bi bi-x-circle-fill text-danger me-1"></i>Uppercase letter (A–Z)</span></div>
+            <div class="col-sm-6"><span id="req-lower"><i class="bi bi-x-circle-fill text-danger me-1"></i>Lowercase letter (a–z)</span></div>
+            <div class="col-sm-6"><span id="req-digit"><i class="bi bi-x-circle-fill text-danger me-1"></i>Number (0–9)</span></div>
+            <div class="col-12"><span id="req-special"><i class="bi bi-x-circle-fill text-danger me-1"></i>Special character (!@#$%... etc.)</span></div>
+          </div>
+        </div>
+
+        <!-- Supporting Document -->
+        <p class="text-muted text-uppercase small fw-bold mt-4 mb-2">
+          <i class="bi bi-file-earmark-arrow-up me-1"></i> Supporting Document
+        </p>
+
+        <div class="mb-4">
+          <label for="{{ form.document.id_for_label }}" class="form-label fw-semibold">
+            Upload Document <span class="text-muted">(Optional)</span>
+          </label>
+          {{ form.document }}
+          <div class="form-text">{{ form.document.help_text }}</div>
+          {% if form.document.errors %}
+            <div class="text-danger small mt-1">{{ form.document.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-send me-1"></i> Submit Registration
+          </button>
+        </div>
+
+      </form>
+
+      <hr />
+      <div class="text-center small">
+        Already have an account? <a href="{% url 'accounts:login' %}">Sign in here</a>
+      </div>
+
+      <div class="text-center mt-3 small text-muted">
+        &copy; HOA Hub 2026
+      </div>
+
+    </div>
+  </div>
+
+  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+  <script>
+    function togglePassword(fieldId, btn) {
+      const input = document.getElementById(fieldId);
+      const icon  = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+      }
+    }
+
+    (function () {
+      const input = document.getElementById('id_password1');
+      const wrap  = document.getElementById('pwd-strength-wrap');
+      const bar   = document.getElementById('pwd-strength-bar');
+      const form  = input ? input.closest('form') : null;
+      if (!input || !form) return;
+
+      const checks = [
+        ['req-len',     v => v.length >= 8],
+        ['req-upper',   v => /[A-Z]/.test(v)],
+        ['req-lower',   v => /[a-z]/.test(v)],
+        ['req-digit',   v => /\d/.test(v)],
+        ['req-special', v => /[!@#$%^&*()\-_=+\[\]{};:'",.<>?/\\|`~]/.test(v)],
+      ];
+      const barColors = ['bg-danger','bg-danger','bg-warning','bg-warning','bg-info','bg-success'];
+      let score = 0;
+
+      input.addEventListener('input', function () {
+        const val = this.value;
+        wrap.style.display = val ? '' : 'none';
+        score = 0;
+        checks.forEach(([id, fn]) => {
+          const el   = document.getElementById(id);
+          const icon = el.querySelector('i');
+          const pass = fn(val);
+          if (pass) score++;
+          icon.className = pass
+            ? 'bi bi-check-circle-fill text-success me-1'
+            : 'bi bi-x-circle-fill text-danger me-1';
+        });
+        bar.style.width     = (score / 5 * 100) + '%';
+        bar.className       = 'progress-bar ' + barColors[score];
+      });
+
+      form.addEventListener('submit', function (e) {
+        if (input.value && score < 5) {
+          e.preventDefault();
+          wrap.style.display = '';
+          wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
