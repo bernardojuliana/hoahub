@@ -181,5 +181,10 @@ class Booking(models.Model):
     class Meta:
         ordering = ['-booking_date', '-date_requested']
 
+    @property
+    def total_fee(self):
+        """Total amount the member needs to pay for this booking."""
+        return self.amenity.rate_member
+
     def __str__(self):
         return f"{self.member.username} — {self.amenity.name} on {self.booking_date} ({self.time_slot})"

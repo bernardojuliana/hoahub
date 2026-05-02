@@ -54,6 +54,13 @@ class Announcement(models.Model):
         default=AnnouncementStatus.DRAFT
     )
 
+    # Optional event date — set this for meetings, assemblies, or scheduled events
+    event_date = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Optional: date and time of the event (leave blank for general announcements)"
+    )
+
     # When this was first created
     date_created = models.DateTimeField(auto_now_add=True)
 

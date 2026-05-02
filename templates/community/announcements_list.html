@@ -44,6 +44,13 @@
                 &mdash; Posted by {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}
               {% endif %}
             </div>
+            {% if announcement.event_date %}
+            <div class="mb-2">
+              <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-semibold" style="font-size:0.8rem;">
+                <i class="bi bi-calendar-event me-1"></i>Event: {{ announcement.event_date|date:"F d, Y" }} at {{ announcement.event_date|time:"g:i A" }}
+              </span>
+            </div>
+            {% endif %}
             <p class="mb-0 text-muted">{{ announcement.content|truncatechars:180 }}</p>
           </div>
           <div class="ms-3 text-end flex-shrink-0">

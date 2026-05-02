@@ -16,11 +16,12 @@ class AnnouncementForm(forms.ModelForm):
 
     class Meta:
         model = Announcement
-        fields = ['title', 'content', 'status']
+        fields = ['title', 'content', 'event_date', 'status']
         widgets = {
-            'title':   forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Announcement title'}),
-            'content': forms.Textarea(attrs={'class': 'form-control', 'rows': 6}),
-            'status':  forms.Select(attrs={'class': 'form-select'}),
+            'title':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Announcement title'}),
+            'content':    forms.Textarea(attrs={'class': 'form-control', 'rows': 6}),
+            'event_date': forms.DateTimeInput(attrs={'class': 'form-control', 'type': 'datetime-local'}),
+            'status':     forms.Select(attrs={'class': 'form-select'}),
         }
 
 
