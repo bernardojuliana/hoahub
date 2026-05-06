@@ -12,6 +12,12 @@ import os
 # IMPORTANT: Only allow image files for payment proof uploads
 ALLOWED_PROOF_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf']
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5MB limit
+PROOF_SIGNATURES = {
+    '.jpg': (b'\xff\xd8\xff',),
+    '.jpeg': (b'\xff\xd8\xff',),
+    '.png': (b'\x89PNG\r\n\x1a\n',),
+    '.pdf': (b'%PDF-',),
+}
 
 
 # --- SECTION: Due Form (Admin) ---
@@ -47,12 +53,22 @@ class DueForm(forms.ModelForm):
 class PaymentSubmitForm(forms.ModelForm):
     """Form for members to submit payment proof for one of their dues."""
 
+    proof_image = forms.FileField(
+        required=True,
+        widget=forms.ClearableFileInput(attrs={
+            'class': 'form-control',
+            'required': 'required',
+        }),
+        error_messages={
+            'required': 'Proof of payment is required.',
+        },
+    )
+
     class Meta:
         model = Payment
         fields = ['amount_paid', 'proof_image', 'reference_number']
         widgets = {
             'amount_paid':      forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0.01', 'step': '0.01'}),
-            'proof_image':      forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'reference_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. GCash ref# 12345678'}),
         }
 
@@ -63,16 +79,30 @@ class PaymentSubmitForm(forms.ModelForm):
         """
         proof = self.cleaned_data.get('proof_image')
 
-        if proof:
-            ext = os.path.splitext(proof.name)[1].lower()
-            if ext not in ALLOWED_PROOF_EXTENSIONS:
+        if not proof:
+            raise forms.ValidationError("Proof of payment is required.")
+
+        ext = os.path.splitext(proof.name)[1].lower()
+        if ext not in ALLOWED_PROOF_EXTENSIONS:
+            raise forms.ValidationError(
+                "Invalid file type. Please upload a JPG, PNG, or PDF file."
+            )
+        if proof.size > MAX_UPLOAD_SIZE_BYTES:
+            raise forms.ValidationError(
+                "File is too large. Maximum allowed size is 5MB."
+            )
+
+        signatures = PROOF_SIGNATURES.get(ext)
+        if signatures:
+            position = proof.tell()
+            proof.seek(0)
+            header = proof.read(16)
+            proof.seek(position)
+            if not any(header.startswith(signature) for signature in signatures):
                 raise forms.ValidationError(
-                    "Invalid file type. Please upload a JPG, PNG, or PDF file."
+                    "The uploaded proof does not match its file type."
                 )
-            if proof.size > MAX_UPLOAD_SIZE_BYTES:
-                raise forms.ValidationError(
-                    "File is too large. Maximum allowed size is 5MB."
-                )
+
         return proof
 
 
