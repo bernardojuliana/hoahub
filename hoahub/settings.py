@@ -14,6 +14,26 @@ from decouple import config  # reads values from the .env file
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _cast_debug(value):
+    """Allow common deployment labels while still accepting normal booleans."""
+    normalized = str(value).strip().lower()
+    boolean_states = {
+        '1': True,
+        'yes': True,
+        'true': True,
+        'on': True,
+        '0': False,
+        'no': False,
+        'false': False,
+        'off': False,
+    }
+    if normalized in {'release', 'prod', 'production'}:
+        return False
+    if normalized in {'debug', 'dev', 'development'}:
+        return True
+    return boolean_states[normalized]
+
+
 # --- SECTION: Security Settings ---
 # Purpose: Core security configuration. SECRET_KEY must stay secret in production.
 
@@ -22,7 +42,7 @@ SECRET_KEY = config('SECRET_KEY')
 
 # NOTE: Set DEBUG = False before deploying to production!
 # When DEBUG is True, Django shows detailed error pages (useful for development only).
-DEBUG = config('DEBUG', default=True, cast=bool)
+DEBUG = config('DEBUG', default=True, cast=_cast_debug)
 
 # IMPORTANT: In production, list your domain here (e.g., ['yourdomain.com'])
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')

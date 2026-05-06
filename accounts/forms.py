@@ -18,6 +18,14 @@ import os
 import re
 
 
+DOCUMENT_SIGNATURES = {
+    '.jpg': (b'\xff\xd8\xff',),
+    '.jpeg': (b'\xff\xd8\xff',),
+    '.png': (b'\x89PNG\r\n\x1a\n',),
+    '.pdf': (b'%PDF-',),
+}
+
+
 def _validate_strong_password(password):
     """Raise ValidationError if password does not meet strength requirements."""
     errors = []
@@ -35,6 +43,36 @@ def _validate_strong_password(password):
         raise forms.ValidationError(
             "Password must contain: " + ", ".join(errors) + "."
         )
+
+
+def _get_file_extension(uploaded_file):
+    """Return a normalized file extension from an uploaded file name."""
+    return os.path.splitext(uploaded_file.name)[1].lower()
+
+
+def _validate_upload(uploaded_file, *, allowed_extensions, max_size, size_label, file_type_label):
+    """Validate an uploaded file by extension, size, and simple file signature."""
+    file_extension = _get_file_extension(uploaded_file)
+    if file_extension not in allowed_extensions:
+        raise forms.ValidationError(
+            f"Invalid file type. Only {file_type_label} files are allowed."
+        )
+
+    if uploaded_file.size > max_size:
+        raise forms.ValidationError(
+            f"File is too large. Maximum allowed size is {size_label}."
+        )
+
+    signatures = DOCUMENT_SIGNATURES.get(file_extension)
+    if signatures:
+        position = uploaded_file.tell()
+        uploaded_file.seek(0)
+        header = uploaded_file.read(16)
+        uploaded_file.seek(position)
+        if not any(header.startswith(signature) for signature in signatures):
+            raise forms.ValidationError(
+                "The uploaded file content does not match its file type."
+            )
 
 
 # --- SECTION: Allowed File Types ---
@@ -173,18 +211,13 @@ class RegistrationForm(UserCreationForm):
         document = self.cleaned_data.get('document')
 
         if document:
-            # Check file extension
-            file_extension = os.path.splitext(document.name)[1].lower()
-            if file_extension not in ALLOWED_DOCUMENT_EXTENSIONS:
-                raise forms.ValidationError(
-                    "Invalid file type. Only JPG, PNG, and PDF files are allowed."
-                )
-
-            # Check file size
-            if document.size > MAX_UPLOAD_SIZE_BYTES:
-                raise forms.ValidationError(
-                    "File is too large. Maximum allowed size is 5MB."
-                )
+            _validate_upload(
+                document,
+                allowed_extensions=ALLOWED_DOCUMENT_EXTENSIONS,
+                max_size=MAX_UPLOAD_SIZE_BYTES,
+                size_label="5MB",
+                file_type_label="JPG, PNG, and PDF",
+            )
 
         return document
 
@@ -208,8 +241,8 @@ class RegistrationForm(UserCreationForm):
 
     def clean_email(self):
         """Make sure the email address is not already registered."""
-        email = self.cleaned_data.get('email')
-        if CustomUser.objects.filter(email=email).exists():
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if email and CustomUser.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
                 "This email address is already registered. Please use a different one."
             )
@@ -289,20 +322,33 @@ class ProfileEditForm(forms.ModelForm):
             )
         return number
 
+    def clean_email(self):
+        """Make sure the email address belongs only to this profile."""
+        email = self.cleaned_data.get('email', '').strip().lower()
+        existing_users = CustomUser.objects.filter(email__iexact=email)
+
+        if self.instance and self.instance.pk:
+            existing_users = existing_users.exclude(pk=self.instance.pk)
+
+        if email and existing_users.exists():
+            raise forms.ValidationError(
+                "This email address is already registered. Please use a different one."
+            )
+
+        return email
+
     def clean_profile_picture(self):
         """Validate profile picture: JPG/PNG only, max 2MB."""
         picture = self.cleaned_data.get('profile_picture')
 
         if picture and picture is not False:
-            file_extension = os.path.splitext(picture.name)[1].lower()
-            if file_extension not in ALLOWED_IMAGE_EXTENSIONS:
-                raise forms.ValidationError(
-                    "Invalid file type. Only JPG and PNG images are allowed."
-                )
-            if picture.size > MAX_PROFILE_PICTURE_SIZE_BYTES:
-                raise forms.ValidationError(
-                    "Image is too large. Maximum allowed size is 2MB."
-                )
+            _validate_upload(
+                picture,
+                allowed_extensions=ALLOWED_IMAGE_EXTENSIONS,
+                max_size=MAX_PROFILE_PICTURE_SIZE_BYTES,
+                size_label="2MB",
+                file_type_label="JPG and PNG image",
+            )
 
         return picture
 
@@ -311,15 +357,13 @@ class ProfileEditForm(forms.ModelForm):
         document = self.cleaned_data.get('document')
 
         if document:
-            file_extension = os.path.splitext(document.name)[1].lower()
-            if file_extension not in ALLOWED_DOCUMENT_EXTENSIONS:
-                raise forms.ValidationError(
-                    "Invalid file type. Only JPG, PNG, and PDF files are allowed."
-                )
-            if document.size > MAX_UPLOAD_SIZE_BYTES:
-                raise forms.ValidationError(
-                    "File is too large. Maximum allowed size is 5MB."
-                )
+            _validate_upload(
+                document,
+                allowed_extensions=ALLOWED_DOCUMENT_EXTENSIONS,
+                max_size=MAX_UPLOAD_SIZE_BYTES,
+                size_label="5MB",
+                file_type_label="JPG, PNG, and PDF",
+            )
 
         return document
 

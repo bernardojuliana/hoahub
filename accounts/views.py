@@ -24,7 +24,6 @@ import time
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import SetPasswordForm
 from django.contrib import messages
 from django.core.cache import cache
 from django.core.paginator import Paginator
@@ -34,7 +33,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 
 from .models import CustomUser, UserRole
-from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm
+from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -361,7 +360,7 @@ def admin_reset_password_view(request, user_id):
     target_user = get_object_or_404(CustomUser, id=user_id, is_approved=True)
 
     if request.method == 'POST':
-        form = SetPasswordForm(target_user, request.POST)
+        form = StrongSetPasswordForm(target_user, request.POST)
         if form.is_valid():
             form.save()
             name = target_user.get_full_name() or target_user.username
@@ -370,7 +369,7 @@ def admin_reset_password_view(request, user_id):
         else:
             messages.error(request, "Please correct the errors below.")
     else:
-        form = SetPasswordForm(target_user)
+        form = StrongSetPasswordForm(target_user)
 
     return render(request, 'accounts/admin_reset_password.html', {
         'form': form,
