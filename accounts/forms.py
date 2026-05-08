@@ -137,10 +137,64 @@ class RegistrationForm(UserCreationForm):
     # Address — unit/house number in the subdivision
     address = forms.CharField(
         max_length=255,
-        required=True,
+        required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'e.g. Block 3, Lot 12, Phase 2',
+        })
+    )
+
+    block = forms.CharField(
+        max_length=50,
+        required=True,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Block'})
+    )
+
+    lot = forms.CharField(
+        max_length=50,
+        required=True,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Lot'})
+    )
+
+    street = forms.CharField(
+        max_length=100,
+        required=True,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Street'})
+    )
+
+    lot_size_sqm = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Lot size sqm',
+            'min': '0',
+            'step': '0.01',
+        })
+    )
+
+    linked_homeowner = forms.ModelChoiceField(
+        queryset=CustomUser.objects.none(),
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        help_text="For tenants: choose the homeowner account if it already exists."
+    )
+
+    landlord_name = forms.CharField(
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Landlord/Homeowner Name'})
+    )
+
+    landlord_contact_number = forms.CharField(
+        max_length=11,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'e.g. 09171234567',
+            'inputmode': 'numeric',
+            'maxlength': '11',
         })
     )
 
@@ -163,16 +217,23 @@ class RegistrationForm(UserCreationForm):
     document = forms.FileField(
         required=False,
         widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
-        help_text="Optional: Upload a valid ID or proof of residency (JPG, PNG, PDF — max 5MB)"
+        help_text="Optional: Upload any valid ID, proof of residency, lease contract, or authorization letter (JPG, PNG, PDF — max 5MB)"
+    )
+
+    terms_accepted = forms.BooleanField(
+        required=True,
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+        error_messages={'required': 'You must accept the terms and conditions to register.'}
     )
 
     class Meta:
         model = CustomUser
         fields = [
             'username', 'first_name', 'last_name', 'email',
-            'role', 'address', 'contact_number',
+            'role', 'block', 'lot', 'street', 'lot_size_sqm', 'address', 'contact_number',
+            'linked_homeowner', 'landlord_name', 'landlord_contact_number',
             'password1', 'password2',
-            'document',
+            'document', 'terms_accepted',
         ]
 
     def __init__(self, *args, **kwargs):
@@ -192,6 +253,38 @@ class RegistrationForm(UserCreationForm):
             'class': 'form-control',
             'placeholder': 'Confirm your password',
         })
+        self.fields['linked_homeowner'].queryset = CustomUser.objects.filter(
+            role=UserRole.HOMEOWNER,
+            is_approved=True,
+            is_active=True,
+        ).order_by('last_name', 'first_name', 'username')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        role = cleaned_data.get('role')
+        block = cleaned_data.get('block', '').strip()
+        lot = cleaned_data.get('lot', '').strip()
+        street = cleaned_data.get('street', '').strip()
+
+        if block and lot and street:
+            cleaned_data['address'] = f"Block {block}, Lot {lot}, {street}"
+
+        if role == UserRole.TENANT:
+            linked_homeowner = cleaned_data.get('linked_homeowner')
+            landlord_name = cleaned_data.get('landlord_name', '').strip()
+            if not linked_homeowner and not landlord_name:
+                raise forms.ValidationError(
+                    "Tenant registrations must choose an existing homeowner or enter landlord/homeowner details."
+                )
+
+        landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
+        if landlord_contact and not re.fullmatch(r'09\d{9}', landlord_contact):
+            self.add_error(
+                'landlord_contact_number',
+                "Enter a valid 11-digit Philippine mobile number starting with 09."
+            )
+
+        return cleaned_data
 
     def clean_password1(self):
         password = self.cleaned_data.get('password1')
@@ -279,8 +372,33 @@ class ProfileEditForm(forms.ModelForm):
 
     address = forms.CharField(
         max_length=255,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    block = forms.CharField(
+        max_length=50,
         required=True,
         widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    lot = forms.CharField(
+        max_length=50,
+        required=True,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    street = forms.CharField(
+        max_length=100,
+        required=True,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    lot_size_sqm = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'})
     )
 
     contact_number = forms.CharField(
@@ -311,7 +429,20 @@ class ProfileEditForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['first_name', 'last_name', 'email', 'address', 'contact_number', 'profile_picture', 'document']
+        fields = [
+            'first_name', 'last_name', 'email',
+            'block', 'lot', 'street', 'lot_size_sqm', 'address',
+            'contact_number', 'profile_picture', 'document'
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        block = cleaned_data.get('block', '').strip()
+        lot = cleaned_data.get('lot', '').strip()
+        street = cleaned_data.get('street', '').strip()
+        if block and lot and street:
+            cleaned_data['address'] = f"Block {block}, Lot {lot}, {street}"
+        return cleaned_data
 
     def clean_contact_number(self):
         """Validate Philippine mobile number: exactly 11 digits starting with 09."""

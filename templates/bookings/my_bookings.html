@@ -28,7 +28,7 @@
           <tr>
             <th>Amenity</th>
             <th>Date</th>
-            <th>Time Slot</th>
+            <th>Time</th>
             <th>Guests</th>
             <th>Purpose</th>
             <th>Total to Pay</th>
@@ -42,7 +42,7 @@
           <tr>
             <td class="fw-semibold">{{ booking.amenity.name }}</td>
             <td>{{ booking.booking_date|date:"M d, Y" }}</td>
-            <td>{{ booking.get_time_slot_display }}</td>
+            <td>{{ booking.time_range_display }}</td>
             <td>{{ booking.number_of_guests }}</td>
             <td class="text-muted small">{{ booking.purpose|truncatechars:40 }}</td>
             <td class="fw-semibold">

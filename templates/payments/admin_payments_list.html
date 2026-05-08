@@ -94,11 +94,11 @@
                   </button>
                 </form>
                 <!-- Reject -->
-                <form method="post" action="{% url 'payments:admin_reject_payment' payment.id %}">
+                <form method="post" action="{% url 'payments:admin_reject_payment' payment.id %}" onsubmit="return addRejectReason(this, 'payment')">
                   {% csrf_token %}
                   <input type="hidden" name="admin_remarks" value="">
                   <button type="submit" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Reject this payment submission?')">
+                    >
                     <i class="bi bi-x-lg me-1"></i>Reject
                   </button>
                 </form>
@@ -127,5 +127,14 @@
 
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+<script>
+  function addRejectReason(form, label) {
+    const reason = prompt(`Why reject this ${label}?`);
+    if (!reason || !reason.trim()) return false;
+    form.querySelector('[name="admin_remarks"]').value = reason.trim();
+    return confirm(`Reject this ${label} submission?`);
+  }
+</script>
 
 {% endblock %}

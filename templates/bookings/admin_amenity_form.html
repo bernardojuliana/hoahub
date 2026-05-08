@@ -56,6 +56,31 @@
             </div>
           </div>
 
+          <div class="row mb-3">
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Hourly Rate</label>
+              {{ form.hourly_rate }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Deposit</label>
+              {{ form.security_deposit }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Free From</label>
+              {{ form.free_start_time }}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Free Until</label>
+              {{ form.free_end_time }}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Facility Policies</label>
+            {{ form.policies }}
+            <div class="form-text">Shown to members before they submit a booking.</div>
+          </div>
+
           <div class="mb-3">
             <label class="form-label fw-semibold">Photo</label>
             {{ form.photo }}

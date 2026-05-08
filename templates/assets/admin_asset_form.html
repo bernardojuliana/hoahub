@@ -54,6 +54,27 @@
             {{ form.description }}
           </div>
 
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Purchase Date</label>
+              {{ form.purchase_date }}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Expected Lifespan</label>
+              {{ form.expected_lifespan_months }}
+              <div class="form-text">In months</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Disposal Status</label>
+              {{ form.disposal_status }}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Maintenance History</label>
+            {{ form.maintenance_history }}
+          </div>
+
           <div class="mb-4">
             <label class="form-label fw-semibold">Photo</label>
             {{ form.photo }}

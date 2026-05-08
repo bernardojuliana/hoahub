@@ -24,8 +24,8 @@ from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 
-from .models import Due, Payment, PaymentStatus, PaymentSettings
-from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentSettingsForm
+from .models import Due, DueType, Payment, PaymentStatus, PaymentSettings
+from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from accounts.models import UserRole, CustomUser
 
 
@@ -195,7 +195,7 @@ def admin_due_create(request):
 
     return render(request, 'payments/admin_due_form.html', {
         'form':       form,
-        'form_title': 'Create New Due',
+        'form_title': 'Create Monthly/Special Due',
     })
 
 
@@ -250,7 +250,7 @@ def admin_verify_payment(request, payment_id):
     payment = get_object_or_404(Payment, id=payment_id, status=PaymentStatus.PENDING)
 
     if request.method == 'POST':
-        form = PaymentReviewForm(request.POST, instance=payment)
+        form = PaymentRejectForm(request.POST, instance=payment)
         if form.is_valid():
             verified_payment = form.save(commit=False)
             verified_payment.status        = PaymentStatus.VERIFIED

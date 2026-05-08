@@ -12,6 +12,7 @@ Two models:
 
 from django.db import models
 from django.conf import settings
+from decimal import Decimal
 
 
 # --- SECTION: Booking Status Choices ---
@@ -61,6 +62,37 @@ class Amenity(models.Model):
         decimal_places=2,
         default=0.00,
         help_text="Booking fee for HOA members (PHP). Set to 0 if free."
+    )
+
+    hourly_rate = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        help_text="Optional per-hour booking fee. Set 0 if not charged hourly."
+    )
+
+    security_deposit = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        help_text="Refundable deposit required before use, if any."
+    )
+
+    free_start_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Optional start time for free-use hours"
+    )
+
+    free_end_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Optional end time for free-use hours"
+    )
+
+    policies = models.TextField(
+        blank=True,
+        help_text="Facility-specific guidelines shown before booking"
     )
 
     # Booking fee for non-members (guests)
@@ -142,7 +174,20 @@ class Booking(models.Model):
     time_slot = models.CharField(
         max_length=20,
         choices=TimeSlot.choices,
+        blank=True,
         help_text="Choose a time slot for your reservation"
+    )
+
+    start_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Reservation start time"
+    )
+
+    end_time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Reservation end time"
     )
 
     # Why they need it (required for admin to evaluate)
@@ -178,13 +223,37 @@ class Booking(models.Model):
     # When the booking was submitted
     date_requested = models.DateTimeField(auto_now_add=True)
 
+    deposit_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('NOT_REQUIRED', 'Not Required'),
+            ('PENDING', 'Pending'),
+            ('RETURNED', 'Returned'),
+            ('DEDUCTED', 'Deducted'),
+            ('FORFEITED', 'Forfeited'),
+        ],
+        default='NOT_REQUIRED',
+        help_text="Refund state for the booking deposit"
+    )
+
     class Meta:
         ordering = ['-booking_date', '-date_requested']
 
     @property
     def total_fee(self):
         """Total amount the member needs to pay for this booking."""
-        return self.amenity.rate_member
+        fee = self.amenity.rate_member or Decimal('0.00')
+        if self.start_time and self.end_time and self.amenity.hourly_rate:
+            start_minutes = self.start_time.hour * 60 + self.start_time.minute
+            end_minutes = self.end_time.hour * 60 + self.end_time.minute
+            hours = Decimal(max(end_minutes - start_minutes, 0)) / Decimal(60)
+            fee += self.amenity.hourly_rate * hours
+        return fee + (self.amenity.security_deposit or Decimal('0.00'))
+
+    def time_range_display(self):
+        if self.start_time and self.end_time:
+            return f"{self.start_time.strftime('%I:%M %p')} - {self.end_time.strftime('%I:%M %p')}"
+        return self.get_time_slot_display()
 
     def __str__(self):
         return f"{self.member.username} — {self.amenity.name} on {self.booking_date} ({self.time_slot})"

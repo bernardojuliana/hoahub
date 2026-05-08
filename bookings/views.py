@@ -25,10 +25,13 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.utils import timezone
+from datetime import timedelta
 
 from .models import Amenity, Booking, BookingStatus
-from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm
+from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm, BookingRejectForm
 from accounts.models import UserRole
+from payments.models import Due, DueType
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -85,6 +88,8 @@ def booking_submit(request, amenity_id):
             booking.member  = request.user
             booking.amenity = amenity
             booking.status  = BookingStatus.PENDING
+            if amenity.security_deposit > 0:
+                booking.deposit_status = 'PENDING'
             booking.save()
 
             messages.success(
@@ -272,8 +277,9 @@ def admin_approve_booking(request, booking_id):
             conflict = Booking.objects.filter(
                 amenity=booking.amenity,
                 booking_date=booking.booking_date,
-                time_slot=booking.time_slot,
-                status=BookingStatus.APPROVED
+                status=BookingStatus.APPROVED,
+                start_time__lt=booking.end_time,
+                end_time__gt=booking.start_time,
             ).exists()
 
             if conflict:
@@ -286,6 +292,17 @@ def admin_approve_booking(request, booking_id):
             approved = form.save(commit=False)
             approved.status = BookingStatus.APPROVED
             approved.save()
+
+            if approved.total_fee > 0:
+                Due.objects.get_or_create(
+                    member=approved.member,
+                    due_type=DueType.AMENITY,
+                    description=f"Amenity booking: {approved.amenity.name} on {approved.booking_date} ({approved.time_range_display()})",
+                    defaults={
+                        'amount': approved.total_fee,
+                        'due_date': timezone.now().date() + timedelta(days=7),
+                    }
+                )
 
             messages.success(
                 request,
@@ -304,7 +321,7 @@ def admin_reject_booking(request, booking_id):
     booking = get_object_or_404(Booking, id=booking_id, status=BookingStatus.PENDING)
 
     if request.method == 'POST':
-        form = BookingReviewForm(request.POST, instance=booking)
+        form = BookingRejectForm(request.POST, instance=booking)
         if form.is_valid():
             rejected = form.save(commit=False)
             rejected.status = BookingStatus.REJECTED

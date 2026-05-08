@@ -2,10 +2,13 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.utils import timezone
+from datetime import timedelta
 
 from .models import Asset, BorrowRequest, DamageReport, AssetStatus, BorrowStatus, FeeType, FeeStatus
-from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, DamageReportForm
+from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, AdminRejectRemarksForm, DamageReportForm
 from accounts.models import UserRole
+from payments.models import Due, DueType
 
 
 def admin_required(view_func):
@@ -157,6 +160,17 @@ def damage_report_submit(request, borrow_request_id):
             asset.status = AssetStatus.DAMAGED
             asset.save()
 
+            if updated.fee_amount > 0:
+                Due.objects.get_or_create(
+                    member=updated.member,
+                    due_type=DueType.OTHER,
+                    description=f"{updated.get_fee_type_display()} for borrowing {updated.asset.name} ({updated.quantity_requested} unit/s)",
+                    defaults={
+                        'amount': updated.fee_amount,
+                        'due_date': timezone.now().date() + timedelta(days=7),
+                    }
+                )
+
             messages.success(request, "Damage report submitted. The admin has been notified.")
             return redirect('assets:my_borrow_requests')
 
@@ -261,7 +275,7 @@ def admin_approve_request(request, request_id):
     borrow_request = get_object_or_404(BorrowRequest, id=request_id, status=BorrowStatus.PENDING)
 
     if request.method == 'POST':
-        form = AdminRemarksForm(request.POST, instance=borrow_request)
+        form = AdminRejectRemarksForm(request.POST, instance=borrow_request)
         if form.is_valid():
             asset = borrow_request.asset
             if borrow_request.quantity_requested > asset.quantity_available:
@@ -306,6 +320,12 @@ def admin_mark_returned(request, request_id):
 
     if request.method == 'POST':
         borrow_request.status = BorrowStatus.RETURNED
+        if (
+            borrow_request.fee_type == FeeType.SECURITY_DEPOSIT and
+            borrow_request.fee_status == FeeStatus.PAID and
+            not hasattr(borrow_request, 'damage_report')
+        ):
+            borrow_request.fee_status = FeeStatus.RETURNED
         borrow_request.save()
 
         asset = borrow_request.asset
@@ -348,8 +368,8 @@ def admin_refund_deposit(request, request_id):
     )
 
     if request.method == 'POST':
-        borrow_request.fee_status = FeeStatus.REFUNDED
+        borrow_request.fee_status = FeeStatus.RETURNED
         borrow_request.save()
-        messages.success(request, "Security deposit marked as refunded.")
+        messages.success(request, "Security deposit marked as returned.")
 
     return redirect('assets:admin_borrow_requests')

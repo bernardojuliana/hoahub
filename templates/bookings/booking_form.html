@@ -19,6 +19,13 @@
         </h5>
         <p class="text-muted small mb-4">Reserving: <strong>{{ amenity.name }}</strong></p>
 
+        {% if amenity.policies %}
+        <div class="alert alert-info border mb-4">
+          <div class="fw-semibold mb-1"><i class="bi bi-list-check me-1"></i>Facility Guidelines</div>
+          <div class="small" style="white-space: pre-line;">{{ amenity.policies }}</div>
+        </div>
+        {% endif %}
+
         <!-- Amenity Info Summary -->
         <div class="alert alert-light border mb-4">
           <div class="row text-center">
@@ -56,7 +63,7 @@
         </div>
 
         <!-- IMPORTANT: {% csrf_token %} protects this form -->
-        <form method="post">
+        <form method="post" onsubmit="return confirm('Submit this booking request?')">
           {% csrf_token %}
 
           <div class="row mb-3">
@@ -67,11 +74,18 @@
                 <div class="text-danger small mt-1">{{ form.booking_date.errors.0 }}</div>
               {% endif %}
             </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Time Slot <span class="text-danger">*</span></label>
-              {{ form.time_slot }}
-              {% if form.time_slot.errors %}
-                <div class="text-danger small mt-1">{{ form.time_slot.errors.0 }}</div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Start <span class="text-danger">*</span></label>
+              {{ form.start_time }}
+              {% if form.start_time.errors %}
+                <div class="text-danger small mt-1">{{ form.start_time.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">End <span class="text-danger">*</span></label>
+              {{ form.end_time }}
+              {% if form.end_time.errors %}
+                <div class="text-danger small mt-1">{{ form.end_time.errors.0 }}</div>
               {% endif %}
             </div>
           </div>
@@ -100,6 +114,11 @@
             {% endfor %}
           </div>
           {% endif %}
+
+          <div class="mb-3 form-check">
+            <input class="form-check-input" type="checkbox" id="policy_ack" required>
+            <label class="form-check-label" for="policy_ack">I have read the facility guidelines and agree to follow them.</label>
+          </div>
 
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary">

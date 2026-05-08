@@ -11,6 +11,7 @@ from django import forms
 from django.utils import timezone
 from .models import Amenity, Booking, BookingStatus
 import os
+from decimal import Decimal
 
 ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png']
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
@@ -26,7 +27,8 @@ class AmenityForm(forms.ModelForm):
         model = Amenity
         fields = [
             'name', 'location', 'description', 'capacity',
-            'rate_member', 'rate_non_member', 'is_active', 'photo'
+            'rate_member', 'rate_non_member', 'hourly_rate', 'security_deposit',
+            'free_start_time', 'free_end_time', 'policies', 'is_active', 'photo'
         ]
         widgets = {
             'name':            forms.TextInput(attrs={'class': 'form-control'}),
@@ -35,6 +37,11 @@ class AmenityForm(forms.ModelForm):
             'capacity':        forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
             'rate_member':     forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': '0.00'}),
             'rate_non_member': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': '0.00'}),
+            'hourly_rate':     forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': '0.00'}),
+            'security_deposit': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': '0.00'}),
+            'free_start_time': forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'free_end_time':   forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'policies':        forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'e.g. No shoes, no food near court, clean as you go.'}),
             'is_active':       forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'photo':           forms.ClearableFileInput(attrs={'class': 'form-control'}),
         }
@@ -61,10 +68,11 @@ class BookingForm(forms.ModelForm):
 
     class Meta:
         model = Booking
-        fields = ['booking_date', 'time_slot', 'purpose', 'number_of_guests']
+        fields = ['booking_date', 'start_time', 'end_time', 'purpose', 'number_of_guests']
         widgets = {
             'booking_date':     forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'time_slot':        forms.Select(attrs={'class': 'form-select'}),
+            'start_time':       forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
+            'end_time':         forms.TimeInput(attrs={'class': 'form-control', 'type': 'time'}),
             'purpose':          forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'e.g. Birthday party for 50 guests'}),
             'number_of_guests': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
         }
@@ -91,22 +99,27 @@ class BookingForm(forms.ModelForm):
         """
         cleaned_data  = super().clean()
         booking_date  = cleaned_data.get('booking_date')
-        time_slot     = cleaned_data.get('time_slot')
+        start_time    = cleaned_data.get('start_time')
+        end_time      = cleaned_data.get('end_time')
         num_guests    = cleaned_data.get('number_of_guests')
 
-        if booking_date and time_slot and self.amenity:
-            # Check for conflicting approved bookings
+        if start_time and end_time and end_time <= start_time:
+            raise forms.ValidationError("End time must be after start time.")
+
+        if booking_date and start_time and end_time and self.amenity:
+            # Check for overlapping approved bookings on the same facility/date.
             conflict = Booking.objects.filter(
                 amenity=self.amenity,
                 booking_date=booking_date,
-                time_slot=time_slot,
-                status=BookingStatus.APPROVED
+                status=BookingStatus.APPROVED,
+                start_time__lt=end_time,
+                end_time__gt=start_time,
             ).exists()
 
             if conflict:
                 raise forms.ValidationError(
-                    f"This amenity is already booked for {booking_date} during the "
-                    f"{time_slot.lower()} slot. Please choose a different date or time slot."
+                    "This amenity is already booked during that time range. "
+                    "Please choose a time after the existing booking ends."
                 )
 
             # Check guest count against capacity
@@ -153,6 +166,18 @@ class BookingReviewForm(forms.ModelForm):
             'admin_remarks': forms.Textarea(attrs={
                 'class': 'form-control',
                 'rows': 3,
-                'placeholder': 'Optional note to the member'
+                'placeholder': 'Add a note for the member'
             })
         }
+
+
+class BookingRejectForm(BookingReviewForm):
+    admin_remarks = forms.CharField(
+        required=True,
+        label="Reason for Rejection",
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 3,
+            'placeholder': 'Explain why this booking is rejected'
+        })
+    )

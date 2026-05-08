@@ -25,7 +25,9 @@ class AssetForm(forms.ModelForm):
         model = Asset
         fields = [
             'name', 'category', 'quantity', 'quantity_available',
-            'condition', 'status', 'description', 'photo',
+            'condition', 'status', 'description', 'purchase_date',
+            'expected_lifespan_months', 'maintenance_history',
+            'disposal_status', 'photo',
             'rental_fee', 'security_deposit',
         ]
         widgets = {
@@ -36,6 +38,10 @@ class AssetForm(forms.ModelForm):
             'condition':          forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Good, Fair, Needs repair'}),
             'status':             forms.Select(attrs={'class': 'form-select'}),
             'description':        forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'purchase_date':      forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'expected_lifespan_months': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
+            'maintenance_history': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'disposal_status':    forms.Select(attrs={'class': 'form-select'}),
             'photo':              forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'rental_fee':         forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': '0.00'}),
             'security_deposit':   forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': '0.00'}),
@@ -112,6 +118,18 @@ class AdminRemarksForm(forms.ModelForm):
                 'placeholder': 'Add a note for the member (optional)'
             })
         }
+
+
+class AdminRejectRemarksForm(AdminRemarksForm):
+    admin_remarks = forms.CharField(
+        required=True,
+        label="Reason for Rejection",
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 3,
+            'placeholder': 'Explain why this request is rejected'
+        })
+    )
 
 
 # --- SECTION: Damage Report Form (Member) ---

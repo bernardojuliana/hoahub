@@ -131,6 +131,13 @@
         </div>
 
         <div class="mb-3">
+          <label class="form-label fw-semibold">Lot Size <span class="text-muted">(sqm, if known)</span></label>
+          {{ form.lot_size_sqm }}
+          <div class="form-text">Used by admin when computing monthly dues by lot size.</div>
+          {% if form.lot_size_sqm.errors %}<div class="text-danger small mt-1">{{ form.lot_size_sqm.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
           <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
             Email Address <span class="text-danger">*</span>
           </label>
@@ -155,14 +162,44 @@
           {% endif %}
         </div>
 
-        <div class="mb-3">
-          <label for="{{ form.address.id_for_label }}" class="form-label fw-semibold">
-            Home Address <span class="text-danger">*</span>
-          </label>
-          {{ form.address }}
-          {% if form.address.errors %}
-            <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
-          {% endif %}
+        <div class="row mb-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
+            {{ form.block }}
+            {% if form.block.errors %}<div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+            {{ form.lot }}
+            {% if form.lot.errors %}<div class="text-danger small mt-1">{{ form.lot.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
+            {{ form.street }}
+            {% if form.street.errors %}<div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="tenant-details border rounded p-3 mb-3 bg-light">
+          <div class="small fw-bold text-muted text-uppercase mb-2">Tenant Landlord/Homeowner Details</div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Existing Homeowner Account</label>
+            {{ form.linked_homeowner }}
+            <div class="form-text">{{ form.linked_homeowner.help_text }}</div>
+            {% if form.linked_homeowner.errors %}<div class="text-danger small mt-1">{{ form.linked_homeowner.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label fw-semibold">Landlord/Homeowner Name</label>
+              {{ form.landlord_name }}
+              {% if form.landlord_name.errors %}<div class="text-danger small mt-1">{{ form.landlord_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label fw-semibold">Landlord Contact</label>
+              {{ form.landlord_contact_number }}
+              {% if form.landlord_contact_number.errors %}<div class="text-danger small mt-1">{{ form.landlord_contact_number.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
         </div>
 
         <div class="mb-3">
@@ -253,6 +290,16 @@
           {% endif %}
         </div>
 
+        <div class="mb-4 form-check">
+          {{ form.terms_accepted }}
+          <label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
+            I have read and agree to the HOA terms and conditions.
+          </label>
+          {% if form.terms_accepted.errors %}
+            <div class="text-danger small mt-1">{{ form.terms_accepted.errors.0 }}</div>
+          {% endif %}
+        </div>
+
         <div class="d-grid">
           <button type="submit" class="btn btn-primary btn-lg">
             <i class="bi bi-send me-1"></i> Submit Registration
@@ -328,6 +375,17 @@
           wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       });
+    })();
+
+    (function () {
+      const role = document.getElementById('id_role');
+      const details = document.querySelector('.tenant-details');
+      if (!role || !details) return;
+      function syncTenantFields() {
+        details.style.display = role.value === 'TENANT' ? '' : 'none';
+      }
+      role.addEventListener('change', syncTenantFields);
+      syncTenantFields();
     })();
   </script>
 </body>

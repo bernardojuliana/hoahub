@@ -13,10 +13,13 @@ class RegistrationFormTests(TestCase):
             'last_name': 'Member',
             'email': 'new@example.com',
             'role': UserRole.HOMEOWNER,
-            'address': 'Block 3, Lot 12',
+            'block': '3',
+            'lot': '12',
+            'street': 'Phase 2',
             'contact_number': '09171234567',
             'password1': 'StrongPass1!',
             'password2': 'StrongPass1!',
+            'terms_accepted': 'on',
         }
         data.update(overrides)
         return data
@@ -83,14 +86,18 @@ class ProfileEditFormTests(TestCase):
             'first_name': 'Member',
             'last_name': 'User',
             'email': 'MEMBER@example.com',
-            'address': 'Block 1',
+            'block': '1',
+            'lot': '2',
+            'street': 'Main Street',
             'contact_number': '09171234567',
         }, instance=user)
         duplicate_form = ProfileEditForm(data={
             'first_name': 'Member',
             'last_name': 'User',
             'email': 'other@example.com',
-            'address': 'Block 1',
+            'block': '1',
+            'lot': '2',
+            'street': 'Main Street',
             'contact_number': '09171234567',
         }, instance=user)
 

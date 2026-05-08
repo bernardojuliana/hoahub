@@ -30,7 +30,7 @@
         </div>
         {% endif %}
 
-        <form method="post">
+        <form method="post" onsubmit="return confirm('Submit this borrow request?')">
           {% csrf_token %}
 
           <div class="mb-3">

@@ -181,6 +181,12 @@ class PaymentSettings(models.Model):
     bank_account_name   = models.CharField(max_length=100, blank=True, help_text="Bank account holder name")
     bank_account_number = models.CharField(max_length=50,  blank=True, help_text="Bank account number")
     additional_instructions = models.TextField(blank=True, help_text="Extra payment instructions for members")
+    monthly_due_rate_per_sqm = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0.00,
+        help_text="Monthly dues rate per square meter of lot size"
+    )
     updated_at          = models.DateTimeField(auto_now=True)
 
     class Meta:

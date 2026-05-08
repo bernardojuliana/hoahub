@@ -50,6 +50,63 @@ class CustomUser(AbstractUser):
         help_text="House or unit address within the subdivision"
     )
 
+    block = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Subdivision block number/name"
+    )
+
+    lot = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="Subdivision lot number/name"
+    )
+
+    street = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Subdivision street name"
+    )
+
+    lot_size_sqm = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        help_text="Lot size in square meters, used for monthly dues"
+    )
+
+    linked_homeowner = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        limit_choices_to={'role': UserRole.HOMEOWNER},
+        related_name='tenant_accounts',
+        help_text="Existing homeowner account linked to this tenant"
+    )
+
+    landlord_name = models.CharField(
+        max_length=150,
+        blank=True,
+        help_text="Manual landlord/homeowner name for tenant records"
+    )
+
+    landlord_contact_number = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text="Manual landlord/homeowner contact number"
+    )
+
+    is_in_good_standing = models.BooleanField(
+        default=True,
+        help_text="Approved member with no unpaid dues, late payments, or active violations"
+    )
+
+    terms_accepted = models.BooleanField(
+        default=False,
+        help_text="User accepted the HOA terms and conditions during registration"
+    )
+
     # Contact number for HOA communications
     contact_number = models.CharField(
         max_length=20,

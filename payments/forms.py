@@ -6,7 +6,7 @@ WHY IT EXISTS: Forms validate and sanitize all user input before saving to the d
 """
 
 from django import forms
-from .models import Due, Payment, PaymentSettings
+from .models import Due, DueType, Payment, PaymentSettings
 import os
 
 # IMPORTANT: Only allow image files for payment proof uploads
@@ -26,25 +26,59 @@ PROOF_SIGNATURES = {
 class DueForm(forms.ModelForm):
     """Form for the admin to create a billing due for a member."""
 
+    amount = forms.DecimalField(
+        required=False,
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Leave blank to compute monthly dues by lot size',
+            'min': '0.01',
+            'step': '0.01',
+        })
+    )
+
     class Meta:
         model = Due
         fields = ['member', 'due_type', 'amount', 'due_date', 'description']
         widgets = {
             'member':      forms.Select(attrs={'class': 'form-select'}),
             'due_type':    forms.Select(attrs={'class': 'form-select'}),
-            'amount':      forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0.01', 'step': '0.01'}),
             'due_date':    forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'e.g. Monthly dues for April 2026'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['due_type'].choices = [
+            (DueType.MONTHLY, DueType.MONTHLY.label),
+            (DueType.SPECIAL, DueType.SPECIAL.label),
+        ]
         # Only show approved, active members in the dropdown
         from accounts.models import CustomUser
         self.fields['member'].queryset = CustomUser.objects.filter(
             is_approved=True,
             is_active=True
         ).order_by('last_name', 'first_name')
+
+    def clean(self):
+        cleaned_data = super().clean()
+        member = cleaned_data.get('member')
+        due_type = cleaned_data.get('due_type')
+        amount = cleaned_data.get('amount')
+
+        if not amount and due_type == DueType.MONTHLY and member:
+            settings = PaymentSettings.get()
+            if settings.monthly_due_rate_per_sqm and member.lot_size_sqm:
+                cleaned_data['amount'] = member.lot_size_sqm * settings.monthly_due_rate_per_sqm
+            else:
+                raise forms.ValidationError(
+                    "Enter an amount, or set the member lot size and monthly due rate per sqm first."
+                )
+        elif not amount:
+            self.add_error('amount', "Amount is required for this due type.")
+
+        return cleaned_data
 
 
 # --- SECTION: Payment Submission Form (Member) ---
@@ -124,6 +158,18 @@ class PaymentReviewForm(forms.ModelForm):
         }
 
 
+class PaymentRejectForm(PaymentReviewForm):
+    admin_remarks = forms.CharField(
+        required=True,
+        label="Reason for Rejection",
+        widget=forms.Textarea(attrs={
+            'class': 'form-control',
+            'rows': 3,
+            'placeholder': 'Explain why this payment is rejected'
+        })
+    )
+
+
 # --- SECTION: Payment Settings Form (Admin) ---
 # Purpose: Admin configures the GCash/bank account details shown to members.
 
@@ -133,6 +179,7 @@ class PaymentSettingsForm(forms.ModelForm):
         fields = [
             'gcash_name', 'gcash_number',
             'bank_name', 'bank_account_name', 'bank_account_number',
+            'monthly_due_rate_per_sqm',
             'additional_instructions',
         ]
         widgets = {
@@ -141,5 +188,6 @@ class PaymentSettingsForm(forms.ModelForm):
             'bank_name':                forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BDO, BPI, Metrobank'}),
             'bank_account_name':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Inc.'}),
             'bank_account_number':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1234-5678-9012'}),
+            'monthly_due_rate_per_sqm': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': 'e.g. 5.00'}),
             'additional_instructions':  forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Any additional payment instructions for members...'}),
         }

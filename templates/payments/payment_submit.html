@@ -69,6 +69,13 @@
                     <div class="fw-bold">{{ ps.gcash_number }}</div>
                   </div>
                 </div>
+                <img
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=GCash%20{{ ps.gcash_number|urlencode }}"
+                  alt="GCash QR code"
+                  class="img-fluid border rounded mt-3"
+                  width="140"
+                  height="140"
+                >
               </div>
               {% endif %}
 
@@ -107,7 +114,7 @@
 
         <!-- IMPORTANT: enctype="multipart/form-data" required for file upload -->
         <!-- IMPORTANT: {% csrf_token %} protects this form -->
-        <form method="post" enctype="multipart/form-data">
+        <form method="post" enctype="multipart/form-data" onsubmit="return confirm('Submit this payment proof for verification?')">
           {% csrf_token %}
 
           <div class="mb-3">

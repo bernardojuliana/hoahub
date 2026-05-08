@@ -92,6 +92,13 @@
           </div>
 
           <div class="mb-3">
+            <label class="form-label fw-semibold">Lot Size (sqm)</label>
+            {{ form.lot_size_sqm }}
+            <div class="form-text">Used by admin when computing monthly dues by lot size.</div>
+            {% if form.lot_size_sqm.errors %}<div class="text-danger small mt-1">{{ form.lot_size_sqm.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
             <label class="form-label fw-semibold">Email Address</label>
             {{ form.email }}
             {% if form.email.errors %}
@@ -99,12 +106,22 @@
             {% endif %}
           </div>
 
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Home Address</label>
-            {{ form.address }}
-            {% if form.address.errors %}
-              <div class="text-danger small mt-1">{{ form.address.errors.0 }}</div>
-            {% endif %}
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Block</label>
+              {{ form.block }}
+              {% if form.block.errors %}<div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Lot</label>
+              {{ form.lot }}
+              {% if form.lot.errors %}<div class="text-danger small mt-1">{{ form.lot.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Street</label>
+              {{ form.street }}
+              {% if form.street.errors %}<div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>{% endif %}
+            </div>
           </div>
 
           <div class="mb-3">

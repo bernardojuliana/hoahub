@@ -50,6 +50,30 @@ class Asset(models.Model):
         blank=True,
         help_text="Additional notes about this asset"
     )
+    purchase_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Date the asset was purchased"
+    )
+    expected_lifespan_months = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Expected useful lifespan in months"
+    )
+    maintenance_history = models.TextField(
+        blank=True,
+        help_text="Maintenance, repair, and inspection notes"
+    )
+    disposal_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('ACTIVE', 'Active'),
+            ('FOR_DISPOSAL', 'For Disposal'),
+            ('DISPOSED', 'Disposed'),
+        ],
+        default='ACTIVE',
+        help_text="Disposal lifecycle state"
+    )
     photo = models.ImageField(
         upload_to='assets/photos/',
         blank=True,
@@ -98,6 +122,9 @@ class FeeStatus(models.TextChoices):
     NOT_APPLICABLE = 'NOT_APPLICABLE', 'Not Applicable'
     PENDING        = 'PENDING',        'Pending Payment'
     PAID           = 'PAID',           'Paid'
+    RETURNED       = 'RETURNED',       'Deposit Returned'
+    DEDUCTED       = 'DEDUCTED',       'Deposit Deducted'
+    FORFEITED      = 'FORFEITED',      'Deposit Forfeited'
     REFUNDED       = 'REFUNDED',       'Deposit Refunded'
 
 

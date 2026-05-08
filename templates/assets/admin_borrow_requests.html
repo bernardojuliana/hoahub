@@ -99,11 +99,17 @@
                       <form method="post" action="{% url 'assets:admin_refund_deposit' req.id %}" class="d-inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-outline-info btn-sm py-0 px-1 ms-1"
-                          onclick="return confirm('Mark deposit as refunded?')" title="Refund Deposit">
+                          onclick="return confirm('Mark deposit as returned?')" title="Return Deposit">
                           <i class="bi bi-arrow-return-left"></i>
                         </button>
                       </form>
                     {% endif %}
+                  {% elif req.fee_status == 'RETURNED' %}
+                    <span class="badge bg-info text-dark">Returned</span>
+                  {% elif req.fee_status == 'DEDUCTED' %}
+                    <span class="badge bg-danger">Deducted</span>
+                  {% elif req.fee_status == 'FORFEITED' %}
+                    <span class="badge bg-dark">Forfeited</span>
                   {% elif req.fee_status == 'REFUNDED' %}
                     <span class="badge bg-info text-dark">Refunded</span>
                   {% endif %}
@@ -124,7 +130,7 @@
                   </button>
                 </form>
                 <!-- Reject -->
-                <form method="post" action="{% url 'assets:admin_reject_request' req.id %}">
+                <form method="post" action="{% url 'assets:admin_reject_request' req.id %}" onsubmit="return addRejectReason(this, 'borrow')">
                   {% csrf_token %}
                   <input type="hidden" name="admin_remarks" value="">
                   <button type="submit" class="btn btn-danger btn-sm"
@@ -167,5 +173,14 @@
 {% endif %}
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+<script>
+  function addRejectReason(form, label) {
+    const reason = prompt(`Why reject this ${label} request?`);
+    if (!reason || !reason.trim()) return false;
+    form.querySelector('[name="admin_remarks"]').value = reason.trim();
+    return confirm(`Reject this ${label} request?`);
+  }
+</script>
 
 {% endblock %}
