@@ -26,7 +26,9 @@ from django.core.paginator import Paginator
 
 from .models import Due, DueType, Payment, PaymentStatus, PaymentSettings
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
+from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
+from community.services import notify_admins, notify_user
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -74,6 +76,7 @@ def my_payments(request):
     # Check if member is delinquent (has overdue unpaid dues)
     # IMPORTANT: This flag is shown as a warning on their page
     is_delinquent = any(due.is_overdue() for due in unpaid_dues)
+    update_member_good_standing(user)
 
     return render(request, 'payments/my_payments.html', {
         'unpaid_dues':     unpaid_dues,
@@ -127,6 +130,11 @@ def payment_submit(request, due_id):
                 "Your payment has been submitted. "
                 "The admin will verify it shortly."
             )
+            notify_admins(
+                "Payment proof submitted",
+                f"{request.user.get_full_name() or request.user.username} submitted proof for {due.get_due_type_display()}.",
+                '/payments/admin/submissions/',
+            )
             return redirect('payments:my_payments')
 
     else:
@@ -155,6 +163,7 @@ def admin_dues_list(request):
     status_filter = request.GET.get('status', '')
 
     dues_qs = Due.objects.select_related('member').order_by('-date_created')
+    refresh_good_standing_for_all_members()
 
     if member_filter:
         dues_qs = dues_qs.filter(member__id=member_filter)
@@ -188,6 +197,13 @@ def admin_due_create(request):
         form = DueForm(request.POST)
         if form.is_valid():
             form.save()
+            update_member_good_standing(form.cleaned_data['member'])
+            notify_user(
+                form.cleaned_data['member'],
+                "New due posted",
+                f"A {form.cleaned_data['due_type']} due has been posted to your account.",
+                '/payments/',
+            )
             messages.success(request, "Due created successfully.")
             return redirect('payments:admin_dues_list')
     else:
@@ -208,6 +224,7 @@ def admin_due_delete(request, due_id):
 
     if request.method == 'POST':
         due.delete()
+        update_member_good_standing(due.member)
         messages.success(request, "Due record deleted.")
 
     return redirect('payments:admin_dues_list')
@@ -250,7 +267,7 @@ def admin_verify_payment(request, payment_id):
     payment = get_object_or_404(Payment, id=payment_id, status=PaymentStatus.PENDING)
 
     if request.method == 'POST':
-        form = PaymentRejectForm(request.POST, instance=payment)
+        form = PaymentReviewForm(request.POST, instance=payment)
         if form.is_valid():
             verified_payment = form.save(commit=False)
             verified_payment.status        = PaymentStatus.VERIFIED
@@ -261,11 +278,18 @@ def admin_verify_payment(request, payment_id):
             due = payment.due
             due.is_paid = True
             due.save()
+            update_member_good_standing(due.member)
 
             messages.success(
                 request,
                 f"Payment by {payment.member.get_full_name() or payment.member.username} "
                 f"has been verified. Due marked as paid."
+            )
+            notify_user(
+                payment.member,
+                "Payment verified",
+                f"Your payment for {due.get_due_type_display()} has been verified.",
+                '/payments/',
             )
 
     return redirect('payments:admin_payments_list')
@@ -302,7 +326,7 @@ def admin_reject_payment(request, payment_id):
     payment = get_object_or_404(Payment, id=payment_id, status=PaymentStatus.PENDING)
 
     if request.method == 'POST':
-        form = PaymentReviewForm(request.POST, instance=payment)
+        form = PaymentRejectForm(request.POST, instance=payment)
         if form.is_valid():
             rejected_payment = form.save(commit=False)
             rejected_payment.status        = PaymentStatus.REJECTED
@@ -314,5 +338,23 @@ def admin_reject_payment(request, payment_id):
                 f"Payment by {payment.member.get_full_name() or payment.member.username} "
                 f"has been rejected."
             )
+            notify_user(
+                payment.member,
+                "Payment rejected",
+                rejected_payment.admin_remarks or "Your payment proof was rejected. Please resubmit.",
+                '/payments/',
+            )
 
     return redirect('payments:admin_payments_list')
+
+
+@admin_required
+def admin_generate_monthly_dues(request):
+    """Admin triggers automated monthly dues for all approved homeowner households."""
+    if request.method == 'POST':
+        created, message = generate_monthly_dues()
+        if created:
+            messages.success(request, message)
+        else:
+            messages.warning(request, message)
+    return redirect('payments:admin_dues_list')

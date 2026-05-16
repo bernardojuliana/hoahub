@@ -90,6 +90,8 @@
             </div>
           </div>
 
+          <div id="booked-slots-alert" class="alert alert-warning small py-2 d-none"></div>
+
           <div class="mb-3">
             <label class="form-label fw-semibold">Number of Guests <span class="text-danger">*</span></label>
             {{ form.number_of_guests }}
@@ -132,4 +134,62 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const dateInput = document.getElementById('id_booking_date');
+  const startInput = document.getElementById('id_start_time');
+  const endInput = document.getElementById('id_end_time');
+  const alertBox = document.getElementById('booked-slots-alert');
+  let booked = [];
+
+  function toMinutes(value) {
+    if (!value || !value.includes(':')) return null;
+    const parts = value.split(':').map(Number);
+    return parts[0] * 60 + parts[1];
+  }
+
+  function validateTimes() {
+    const start = toMinutes(startInput.value);
+    const end = toMinutes(endInput.value);
+    const hasConflict = start !== null && end !== null && booked.some(slot => (
+      start < toMinutes(slot.end) && end > toMinutes(slot.start)
+    ));
+    const message = hasConflict ? 'That time overlaps an approved booking. Please choose another time.' : '';
+    startInput.setCustomValidity(message);
+    endInput.setCustomValidity(message);
+  }
+
+  function renderBookedSlots() {
+    if (!booked.length) {
+      alertBox.classList.add('d-none');
+      alertBox.textContent = '';
+      return;
+    }
+    alertBox.classList.remove('d-none');
+    alertBox.textContent = 'Unavailable approved time: ' + booked.map(slot => slot.label).join(', ');
+  }
+
+  async function loadBookedSlots() {
+    booked = [];
+    validateTimes();
+    renderBookedSlots();
+    if (!dateInput.value) return;
+    const response = await fetch("{{ booked_url }}?date=" + encodeURIComponent(dateInput.value));
+    const data = await response.json();
+    booked = data.booked || [];
+    renderBookedSlots();
+    validateTimes();
+  }
+
+  if (dateInput && startInput && endInput) {
+    dateInput.addEventListener('change', loadBookedSlots);
+    startInput.addEventListener('input', validateTimes);
+    endInput.addEventListener('input', validateTimes);
+    loadBookedSlots();
+  }
+})();
+</script>
 {% endblock %}

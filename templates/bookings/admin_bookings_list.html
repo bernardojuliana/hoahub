@@ -50,6 +50,7 @@
             <th>Guests</th>
             <th>Purpose</th>
             <th>Status</th>
+            <th>Deposit</th>
             <th class="text-center">Actions</th>
           </tr>
         </thead>
@@ -71,6 +72,19 @@
                 <span class="badge bg-danger">Rejected</span>
               {% else %}
                 <span class="badge bg-secondary">Cancelled</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if booking.deposit_status == 'PENDING' %}
+                <span class="badge bg-warning text-dark">Pending Return</span>
+              {% elif booking.deposit_status == 'RETURNED' %}
+                <span class="badge bg-success">Returned</span>
+              {% elif booking.deposit_status == 'DEDUCTED' %}
+                <span class="badge bg-info text-dark">Deducted</span>
+              {% elif booking.deposit_status == 'FORFEITED' %}
+                <span class="badge bg-danger">Forfeited</span>
+              {% else %}
+                <span class="text-muted small">Not Required</span>
               {% endif %}
             </td>
             <td class="text-center">
@@ -96,7 +110,17 @@
                 </form>
               </div>
               {% else %}
-              <span class="text-muted small">{{ booking.admin_remarks|default:"—" }}</span>
+                {% if booking.deposit_status == 'PENDING' %}
+                <form method="post" action="{% url 'bookings:admin_return_deposit' booking.id %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-success btn-sm"
+                    onclick="return confirm('Mark this booking deposit as returned?')">
+                    <i class="bi bi-arrow-return-left"></i>
+                  </button>
+                </form>
+                {% else %}
+                <span class="text-muted small">{{ booking.admin_remarks|default:"-" }}</span>
+                {% endif %}
               {% endif %}
             </td>
           </tr>

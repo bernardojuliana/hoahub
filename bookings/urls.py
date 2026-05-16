@@ -30,6 +30,7 @@ urlpatterns = [
     # --- Member URLs ---
     path('',                              views.amenity_list,         name='amenity_list'),
     path('book/<int:amenity_id>/',        views.booking_submit,       name='booking_submit'),
+    path('book/<int:amenity_id>/booked-slots/', views.booked_slots,   name='booked_slots'),
     path('my-bookings/',                  views.my_bookings,          name='my_bookings'),
     path('cancel/<int:booking_id>/',      views.booking_cancel,       name='booking_cancel'),
 
@@ -41,4 +42,5 @@ urlpatterns = [
     path('admin/requests/',                           views.admin_bookings_list,  name='admin_bookings_list'),
     path('admin/approve/<int:booking_id>/',           views.admin_approve_booking,name='admin_approve_booking'),
     path('admin/reject/<int:booking_id>/',            views.admin_reject_booking, name='admin_reject_booking'),
+    path('admin/return-deposit/<int:booking_id>/',     views.admin_return_deposit, name='admin_return_deposit'),
 ]

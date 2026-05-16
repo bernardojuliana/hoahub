@@ -198,6 +198,15 @@ class RegistrationForm(UserCreationForm):
         })
     )
 
+    landlord_address = forms.CharField(
+        max_length=255,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Landlord/Homeowner Address',
+        })
+    )
+
     # Contact number
     contact_number = forms.CharField(
         max_length=11,
@@ -213,11 +222,12 @@ class RegistrationForm(UserCreationForm):
         })
     )
 
-    # Document upload — optional at registration, can be added later on profile
+    # Document upload — required proof of residency/authority for registration.
     document = forms.FileField(
-        required=False,
+        required=True,
         widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
-        help_text="Optional: Upload any valid ID, proof of residency, lease contract, or authorization letter (JPG, PNG, PDF — max 5MB)"
+        help_text="Required: Upload a valid ID, proof of residency, lease contract, or authorization letter (JPG, PNG, PDF — max 5MB)",
+        error_messages={'required': 'Proof of residency or authorization document is required.'}
     )
 
     terms_accepted = forms.BooleanField(
@@ -231,7 +241,7 @@ class RegistrationForm(UserCreationForm):
         fields = [
             'username', 'first_name', 'last_name', 'email',
             'role', 'block', 'lot', 'street', 'lot_size_sqm', 'address', 'contact_number',
-            'linked_homeowner', 'landlord_name', 'landlord_contact_number',
+            'linked_homeowner', 'landlord_name', 'landlord_contact_number', 'landlord_address',
             'password1', 'password2',
             'document', 'terms_accepted',
         ]
@@ -272,10 +282,22 @@ class RegistrationForm(UserCreationForm):
         if role == UserRole.TENANT:
             linked_homeowner = cleaned_data.get('linked_homeowner')
             landlord_name = cleaned_data.get('landlord_name', '').strip()
-            if not linked_homeowner and not landlord_name:
-                raise forms.ValidationError(
-                    "Tenant registrations must choose an existing homeowner or enter landlord/homeowner details."
-                )
+            landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
+            landlord_address = cleaned_data.get('landlord_address', '').strip()
+            if not linked_homeowner:
+                missing = []
+                if not landlord_name:
+                    missing.append('landlord/homeowner name')
+                if not landlord_contact:
+                    missing.append('landlord contact number')
+                if not landlord_address:
+                    missing.append('landlord/homeowner address')
+                if missing:
+                    raise forms.ValidationError(
+                        "Tenant registrations must choose an existing homeowner or enter "
+                        + ", ".join(missing)
+                        + "."
+                    )
 
         landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
         if landlord_contact and not re.fullmatch(r'09\d{9}', landlord_contact):
@@ -427,12 +449,36 @@ class ProfileEditForm(forms.ModelForm):
         help_text="Replace your document (JPG, PNG, PDF — max 5MB)"
     )
 
+    landlord_address = forms.CharField(
+        max_length=255,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    landlord_name = forms.CharField(
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
+
+    landlord_contact_number = forms.CharField(
+        max_length=11,
+        required=False,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'e.g. 09171234567',
+            'inputmode': 'numeric',
+            'maxlength': '11',
+        })
+    )
+
     class Meta:
         model = CustomUser
         fields = [
             'first_name', 'last_name', 'email',
             'block', 'lot', 'street', 'lot_size_sqm', 'address',
-            'contact_number', 'profile_picture', 'document'
+            'contact_number', 'landlord_name', 'landlord_contact_number',
+            'landlord_address', 'profile_picture', 'document'
         ]
 
     def clean(self):
@@ -442,6 +488,12 @@ class ProfileEditForm(forms.ModelForm):
         street = cleaned_data.get('street', '').strip()
         if block and lot and street:
             cleaned_data['address'] = f"Block {block}, Lot {lot}, {street}"
+        landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
+        if landlord_contact and not re.fullmatch(r'09\d{9}', landlord_contact):
+            self.add_error(
+                'landlord_contact_number',
+                "Enter a valid 11-digit Philippine mobile number starting with 09."
+            )
         return cleaned_data
 
     def clean_contact_number(self):

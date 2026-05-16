@@ -242,12 +242,31 @@ class Booking(models.Model):
     @property
     def total_fee(self):
         """Total amount the member needs to pay for this booking."""
-        fee = self.amenity.rate_member or Decimal('0.00')
-        if self.start_time and self.end_time and self.amenity.hourly_rate:
+        fee = Decimal('0.00')
+        free_all = False
+
+        if self.start_time and self.end_time:
             start_minutes = self.start_time.hour * 60 + self.start_time.minute
             end_minutes = self.end_time.hour * 60 + self.end_time.minute
-            hours = Decimal(max(end_minutes - start_minutes, 0)) / Decimal(60)
-            fee += self.amenity.hourly_rate * hours
+            chargeable_minutes = max(end_minutes - start_minutes, 0)
+
+            if self.amenity.free_start_time and self.amenity.free_end_time:
+                free_start = self.amenity.free_start_time.hour * 60 + self.amenity.free_start_time.minute
+                free_end = self.amenity.free_end_time.hour * 60 + self.amenity.free_end_time.minute
+                free_overlap = max(min(end_minutes, free_end) - max(start_minutes, free_start), 0)
+                chargeable_minutes = max(chargeable_minutes - free_overlap, 0)
+                free_all = chargeable_minutes == 0
+
+            if not free_all:
+                fee += self.amenity.rate_member or Decimal('0.00')
+
+            if self.amenity.hourly_rate:
+                hours = Decimal(chargeable_minutes) / Decimal(60)
+                fee += self.amenity.hourly_rate * hours
+
+        if not self.start_time or not self.end_time:
+            fee += self.amenity.rate_member or Decimal('0.00')
+
         return fee + (self.amenity.security_deposit or Decimal('0.00'))
 
     def time_range_display(self):

@@ -25,6 +25,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.utils import timezone
 from datetime import timedelta
 
@@ -32,6 +33,7 @@ from .models import Amenity, Booking, BookingStatus
 from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm, BookingRejectForm
 from accounts.models import UserRole
 from payments.models import Due, DueType
+from community.services import notify_admins, notify_user
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -97,14 +99,46 @@ def booking_submit(request, amenity_id):
                 f"Your booking request for '{amenity.name}' has been submitted. "
                 f"Please wait for admin approval."
             )
+            notify_admins(
+                "New booking request",
+                f"{request.user.get_full_name() or request.user.username} requested {amenity.name} on {booking.booking_date}.",
+                '/bookings/admin/requests/',
+            )
             return redirect('bookings:my_bookings')
 
     else:
         form = BookingForm(amenity=amenity)
 
     return render(request, 'bookings/booking_form.html', {
-        'form':    form,
-        'amenity': amenity,
+        'form':      form,
+        'amenity':   amenity,
+        'booked_url': request.build_absolute_uri(
+            f"/bookings/book/{amenity.id}/booked-slots/"
+        ),
+    })
+
+
+@login_required
+def booked_slots(request, amenity_id):
+    """Return approved booked ranges for the selected amenity/date."""
+    amenity = get_object_or_404(Amenity, id=amenity_id, is_active=True)
+    booking_date = request.GET.get('date')
+    bookings = Booking.objects.filter(
+        amenity=amenity,
+        booking_date=booking_date,
+        status=BookingStatus.APPROVED,
+        start_time__isnull=False,
+        end_time__isnull=False,
+    ).order_by('start_time')
+    return JsonResponse({
+        'booked': [
+            {
+                'start': booking.start_time.strftime('%H:%M'),
+                'end': booking.end_time.strftime('%H:%M'),
+                'label': booking.time_range_display(),
+            }
+            for booking in bookings
+        ]
     })
 
 
@@ -309,6 +343,36 @@ def admin_approve_booking(request, booking_id):
                 f"Booking by {booking.member.get_full_name() or booking.member.username} "
                 f"for '{booking.amenity.name}' has been approved."
             )
+            notify_user(
+                booking.member,
+                "Booking approved",
+                f"Your booking for {booking.amenity.name} on {booking.booking_date} has been approved.",
+                '/bookings/my-bookings/',
+            )
+
+    return redirect('bookings:admin_bookings_list')
+
+
+@admin_required
+def admin_return_deposit(request, booking_id):
+    """Admin marks a facility booking security deposit as returned."""
+    booking = get_object_or_404(
+        Booking,
+        id=booking_id,
+        status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+        deposit_status='PENDING',
+    )
+
+    if request.method == 'POST':
+        booking.deposit_status = 'RETURNED'
+        booking.save(update_fields=['deposit_status'])
+        messages.success(request, "Booking deposit marked as returned.")
+        notify_user(
+            booking.member,
+            "Booking deposit returned",
+            f"Your deposit for {booking.amenity.name} has been marked as returned.",
+            '/bookings/my-bookings/',
+        )
 
     return redirect('bookings:admin_bookings_list')
 
@@ -327,5 +391,11 @@ def admin_reject_booking(request, booking_id):
             rejected.status = BookingStatus.REJECTED
             rejected.save()
             messages.warning(request, "Booking request has been rejected.")
+            notify_user(
+                booking.member,
+                "Booking rejected",
+                rejected.admin_remarks or f"Your booking for {booking.amenity.name} was rejected.",
+                '/bookings/my-bookings/',
+            )
 
     return redirect('bookings:admin_bookings_list')

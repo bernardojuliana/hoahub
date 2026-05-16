@@ -30,6 +30,7 @@ urlpatterns = [
 
     # --- Admin URLs ---
     path('admin/dues/',                         views.admin_dues_list,      name='admin_dues_list'),
+    path('admin/dues/generate-monthly/',        views.admin_generate_monthly_dues, name='admin_generate_monthly_dues'),
     path('admin/dues/create/',                  views.admin_due_create,     name='admin_due_create'),
     path('admin/dues/delete/<int:due_id>/',     views.admin_due_delete,     name='admin_due_delete'),
     path('admin/submissions/',                  views.admin_payments_list,  name='admin_payments_list'),

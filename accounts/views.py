@@ -34,6 +34,7 @@ from django.urls import reverse
 
 from .models import CustomUser, UserRole
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
+from community.services import notify_admins, notify_user
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -141,6 +142,11 @@ def verify_email_view(request, token):
 
     user.email_verified = True
     user.save()
+    notify_admins(
+        "New registration pending approval",
+        f"{user.get_full_name() or user.username} has verified their email and is waiting for approval.",
+        reverse('accounts:pending_approvals'),
+    )
 
     messages.success(
         request,
@@ -445,6 +451,12 @@ def approve_user_view(request, user_id):
         user_to_approve.is_approved = True
         user_to_approve.is_active = True
         user_to_approve.save()
+        notify_user(
+            user_to_approve,
+            "Account approved",
+            "Your HOA Hub account has been approved. You can now log in.",
+            reverse('accounts:login'),
+        )
 
         messages.success(
             request,

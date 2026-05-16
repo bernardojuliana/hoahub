@@ -97,6 +97,12 @@ class CustomUser(AbstractUser):
         help_text="Manual landlord/homeowner contact number"
     )
 
+    landlord_address = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Manual landlord/homeowner address for tenant records"
+    )
+
     is_in_good_standing = models.BooleanField(
         default=True,
         help_text="Approved member with no unpaid dues, late payments, or active violations"

@@ -222,3 +222,21 @@ class Donation(models.Model):
         if self.donation_type == DonationType.MONETARY:
             return f"{self.donor_name} — PHP {self.amount} on {self.date_received}"
         return f"{self.donor_name} — {self.item_description[:40]} on {self.date_received}"
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notifications'
+    )
+    title = models.CharField(max_length=160)
+    message = models.TextField()
+    url = models.CharField(max_length=255, blank=True)
+    is_read = models.BooleanField(default=False)
+    date_created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date_created']
+
+    def __str__(self):
+        return f"{self.recipient.username} - {self.title}"

@@ -31,7 +31,7 @@ from django.core.paginator import Paginator
 from .models import (
     Announcement, AnnouncementStatus,
     Complaint, ComplaintStatus,
-    Donation
+    Donation, Notification
 )
 from .forms import AnnouncementForm, ComplaintForm, ComplaintUpdateForm, DonationForm
 from accounts.models import UserRole
@@ -268,6 +268,23 @@ def donations_list(request):
     return render(request, 'community/donations_list.html', {
         'donations': page_obj,
         'page_obj':  page_obj,
+    })
+
+
+@login_required
+def notifications_list(request):
+    notifications_qs = Notification.objects.filter(recipient=request.user)
+    paginator = Paginator(notifications_qs, 15)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    if request.method == 'POST':
+        notifications_qs.filter(is_read=False).update(is_read=True)
+        messages.success(request, "Notifications marked as read.")
+        return redirect('community:notifications_list')
+
+    return render(request, 'community/notifications_list.html', {
+        'notifications': page_obj,
+        'page_obj': page_obj,
     })
 
 

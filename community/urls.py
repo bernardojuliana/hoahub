@@ -47,4 +47,7 @@ urlpatterns = [
     path('donations/',                                 views.donations_list,              name='donations_list'),
     path('donations/create/',                          views.admin_donation_create,       name='admin_donation_create'),
     path('donations/delete/<int:donation_id>/',        views.admin_donation_delete,       name='admin_donation_delete'),
+
+    # --- Notifications ---
+    path('notifications/',                             views.notifications_list,          name='notifications_list'),
 ]

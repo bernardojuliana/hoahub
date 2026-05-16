@@ -38,6 +38,21 @@
       <p class="text-muted small mb-1">
         <i class="bi bi-envelope me-1"></i>{{ user_profile.email|default:"No email" }}
       </p>
+      {% if user_profile.role == 'TENANT' %}
+      <hr />
+      <div class="text-start small">
+        <div class="fw-semibold mb-1">Homeowner / Landlord</div>
+        {% if user_profile.linked_homeowner %}
+          <div>{{ user_profile.linked_homeowner.get_full_name|default:user_profile.linked_homeowner.username }}</div>
+          <div class="text-muted">{{ user_profile.linked_homeowner.address|default:"No homeowner address on file" }}</div>
+          <div class="text-muted">{{ user_profile.linked_homeowner.contact_number|default:"No homeowner contact on file" }}</div>
+        {% else %}
+          <div>{{ user_profile.landlord_name|default:"No landlord name on file" }}</div>
+          <div class="text-muted">{{ user_profile.landlord_address|default:"No landlord address on file" }}</div>
+          <div class="text-muted">{{ user_profile.landlord_contact_number|default:"No landlord contact on file" }}</div>
+        {% endif %}
+      </div>
+      {% endif %}
 
       <!-- Account status badge -->
       <hr />
@@ -131,6 +146,27 @@
               <div class="text-danger small mt-1">{{ form.contact_number.errors.0 }}</div>
             {% endif %}
           </div>
+
+          {% if user_profile.role == 'TENANT' and not user_profile.linked_homeowner %}
+          <div class="border rounded p-3 mb-3 bg-light">
+            <div class="small fw-bold text-muted text-uppercase mb-2">Landlord/Homeowner Details</div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Name</label>
+              {{ form.landlord_name }}
+              {% if form.landlord_name.errors %}<div class="text-danger small mt-1">{{ form.landlord_name.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Contact Number</label>
+              {{ form.landlord_contact_number }}
+              {% if form.landlord_contact_number.errors %}<div class="text-danger small mt-1">{{ form.landlord_contact_number.errors.0 }}</div>{% endif %}
+            </div>
+            <div>
+              <label class="form-label fw-semibold">Address</label>
+              {{ form.landlord_address }}
+              {% if form.landlord_address.errors %}<div class="text-danger small mt-1">{{ form.landlord_address.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+          {% endif %}
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Profile Picture</label>

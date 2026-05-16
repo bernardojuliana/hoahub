@@ -2,13 +2,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.utils import timezone
-from datetime import timedelta
 
 from .models import Asset, BorrowRequest, DamageReport, AssetStatus, BorrowStatus, FeeType, FeeStatus
 from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, AdminRejectRemarksForm, DamageReportForm
 from accounts.models import UserRole
-from payments.models import Due, DueType
+from community.services import notify_admins, notify_user
 
 
 def admin_required(view_func):
@@ -109,6 +107,11 @@ def borrow_request_submit(request, asset_id):
                 f"Your borrow request for '{asset.name}' has been submitted. "
                 f"Please wait for admin approval."
             )
+            notify_admins(
+                "New asset borrow request",
+                f"{request.user.get_full_name() or request.user.username} requested {asset.name}.",
+                '/assets/admin/borrow-requests/',
+            )
             return redirect('assets:my_borrow_requests')
 
     else:
@@ -160,18 +163,12 @@ def damage_report_submit(request, borrow_request_id):
             asset.status = AssetStatus.DAMAGED
             asset.save()
 
-            if updated.fee_amount > 0:
-                Due.objects.get_or_create(
-                    member=updated.member,
-                    due_type=DueType.OTHER,
-                    description=f"{updated.get_fee_type_display()} for borrowing {updated.asset.name} ({updated.quantity_requested} unit/s)",
-                    defaults={
-                        'amount': updated.fee_amount,
-                        'due_date': timezone.now().date() + timedelta(days=7),
-                    }
-                )
-
             messages.success(request, "Damage report submitted. The admin has been notified.")
+            notify_admins(
+                "Asset damage reported",
+                f"{request.user.get_full_name() or request.user.username} reported damage for {asset.name}.",
+                '/assets/admin/borrow-requests/',
+            )
             return redirect('assets:my_borrow_requests')
 
     else:
@@ -295,6 +292,12 @@ def admin_approve_request(request, request_id):
                 request,
                 f"Borrow request approved for {borrow_request.member.get_full_name() or borrow_request.member.username}."
             )
+            notify_user(
+                borrow_request.member,
+                "Borrow request approved",
+                f"Your request to borrow {borrow_request.asset.name} has been approved.",
+                '/assets/my-requests/',
+            )
 
     return redirect('assets:admin_borrow_requests')
 
@@ -310,6 +313,12 @@ def admin_reject_request(request, request_id):
             updated.status = BorrowStatus.REJECTED
             updated.save()
             messages.warning(request, "Borrow request rejected.")
+            notify_user(
+                borrow_request.member,
+                "Borrow request rejected",
+                updated.admin_remarks or f"Your request to borrow {borrow_request.asset.name} was rejected.",
+                '/assets/my-requests/',
+            )
 
     return redirect('assets:admin_borrow_requests')
 
@@ -337,6 +346,12 @@ def admin_mark_returned(request, request_id):
         asset.save()
 
         messages.success(request, f"'{asset.name}' marked as returned.")
+        notify_user(
+            borrow_request.member,
+            "Asset marked returned",
+            f"{asset.name} has been marked as returned.",
+            '/assets/my-requests/',
+        )
 
     return redirect('assets:admin_borrow_requests')
 
@@ -351,6 +366,12 @@ def admin_mark_fee_paid(request, request_id):
             borrow_request.fee_status = FeeStatus.PAID
             borrow_request.save()
             messages.success(request, "Fee marked as paid.")
+            notify_user(
+                borrow_request.member,
+                "Borrowing fee confirmed",
+                f"Payment for borrowing {borrow_request.asset.name} has been marked as paid.",
+                '/assets/my-requests/',
+            )
         else:
             messages.warning(request, "Fee status cannot be updated.")
 
@@ -371,5 +392,11 @@ def admin_refund_deposit(request, request_id):
         borrow_request.fee_status = FeeStatus.RETURNED
         borrow_request.save()
         messages.success(request, "Security deposit marked as returned.")
+        notify_user(
+            borrow_request.member,
+            "Security deposit returned",
+            f"Your deposit for {borrow_request.asset.name} has been marked as returned.",
+            '/assets/my-requests/',
+        )
 
     return redirect('assets:admin_borrow_requests')
