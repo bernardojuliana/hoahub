@@ -177,7 +177,7 @@ class PaymentSettingsForm(forms.ModelForm):
     class Meta:
         model = PaymentSettings
         fields = [
-            'gcash_name', 'gcash_number',
+            'gcash_name', 'gcash_number', 'gcash_qr_image',
             'bank_name', 'bank_account_name', 'bank_account_number',
             'monthly_due_rate_per_sqm',
             'additional_instructions',
@@ -185,6 +185,7 @@ class PaymentSettingsForm(forms.ModelForm):
         widgets = {
             'gcash_name':               forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Collections'}),
             'gcash_number':             forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 09171234567'}),
+            'gcash_qr_image':           forms.ClearableFileInput(attrs={'class': 'form-control'}),
             'bank_name':                forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BDO, BPI, Metrobank'}),
             'bank_account_name':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Inc.'}),
             'bank_account_number':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1234-5678-9012'}),

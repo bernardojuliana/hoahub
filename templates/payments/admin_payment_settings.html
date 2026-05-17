@@ -15,7 +15,7 @@
       Configure the GCash and bank account details that members will see when submitting their payments.
     </p>
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
 
       <!-- GCash Section -->
@@ -39,6 +39,17 @@
               {{ form.gcash_number }}
               {% if form.gcash_number.errors %}
                 <div class="text-danger small mt-1">{{ form.gcash_number.errors.0 }}</div>
+              {% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">GCash QR Code Image</label>
+              {{ form.gcash_qr_image }}
+              <div class="form-text">Upload the official GCash QR image so it appears directly to members.</div>
+              {% if form.instance.gcash_qr_image %}
+                <img src="{{ form.instance.gcash_qr_image.url }}" alt="Current GCash QR code" class="img-fluid border rounded mt-3" width="160" height="160">
+              {% endif %}
+              {% if form.gcash_qr_image.errors %}
+                <div class="text-danger small mt-1">{{ form.gcash_qr_image.errors.0 }}</div>
               {% endif %}
             </div>
           </div>

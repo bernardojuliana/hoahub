@@ -45,6 +45,13 @@ class RegistrationFormTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn('email', form.errors)
 
+    def test_document_is_required(self):
+        form = RegistrationForm(data=self._form_data())
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('document', form.errors)
+        self.assertIn('Proof of residency or authorization document is required.', form.errors['document'])
+
     def test_rejects_document_with_mismatched_file_signature(self):
         upload = SimpleUploadedFile(
             'proof.pdf',

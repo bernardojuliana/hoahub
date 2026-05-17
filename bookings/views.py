@@ -26,13 +26,14 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 
 from .models import Amenity, Booking, BookingStatus
 from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm, BookingRejectForm
 from accounts.models import UserRole
-from payments.models import Due, DueType
+from payments.models import Due, DueType, PaymentSettings
 from community.services import notify_admins, notify_user
 
 
@@ -104,7 +105,7 @@ def booking_submit(request, amenity_id):
                 f"{request.user.get_full_name() or request.user.username} requested {amenity.name} on {booking.booking_date}.",
                 '/bookings/admin/requests/',
             )
-            return redirect('bookings:my_bookings')
+            return redirect(f"{reverse('bookings:my_bookings')}?payment_for={booking.id}")
 
     else:
         form = BookingForm(amenity=amenity)
@@ -154,10 +155,20 @@ def my_bookings(request):
     bookings_qs = Booking.objects.filter(member=request.user).select_related('amenity')
     paginator   = Paginator(bookings_qs, 10)
     page_obj    = paginator.get_page(request.GET.get('page'))
+    payment_booking = None
+    payment_booking_id = request.GET.get('payment_for')
+
+    if payment_booking_id:
+        payment_booking = Booking.objects.filter(
+            id=payment_booking_id,
+            member=request.user,
+        ).select_related('amenity').first()
 
     return render(request, 'bookings/my_bookings.html', {
         'bookings': page_obj,
         'page_obj': page_obj,
+        'payment_booking': payment_booking,
+        'payment_settings': PaymentSettings.get(),
     })
 
 

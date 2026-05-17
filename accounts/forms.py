@@ -225,7 +225,10 @@ class RegistrationForm(UserCreationForm):
     # Document upload — required proof of residency/authority for registration.
     document = forms.FileField(
         required=True,
-        widget=forms.ClearableFileInput(attrs={'class': 'form-control'}),
+        widget=forms.ClearableFileInput(attrs={
+            'class': 'form-control',
+            'required': 'required',
+        }),
         help_text="Required: Upload a valid ID, proof of residency, lease contract, or authorization letter (JPG, PNG, PDF — max 5MB)",
         error_messages={'required': 'Proof of residency or authorization document is required.'}
     )

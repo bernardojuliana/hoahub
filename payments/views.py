@@ -303,7 +303,7 @@ def admin_payment_settings(request):
     settings_obj = PaymentSettings.get()
 
     if request.method == 'POST':
-        form = PaymentSettingsForm(request.POST, instance=settings_obj)
+        form = PaymentSettingsForm(request.POST, request.FILES, instance=settings_obj)
         if form.is_valid():
             form.save()
             messages.success(request, "Payment settings updated successfully.")

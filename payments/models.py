@@ -177,6 +177,12 @@ class Payment(models.Model):
 class PaymentSettings(models.Model):
     gcash_name          = models.CharField(max_length=100, blank=True, help_text="GCash account name")
     gcash_number        = models.CharField(max_length=20,  blank=True, help_text="GCash mobile number")
+    gcash_qr_image      = models.ImageField(
+        upload_to='payments/qr_codes/',
+        blank=True,
+        null=True,
+        help_text="Upload the official GCash QR code shown to members"
+    )
     bank_name           = models.CharField(max_length=100, blank=True, help_text="Bank name (e.g. BDO, BPI)")
     bank_account_name   = models.CharField(max_length=100, blank=True, help_text="Bank account holder name")
     bank_account_number = models.CharField(max_length=50,  blank=True, help_text="Bank account number")
