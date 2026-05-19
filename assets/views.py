@@ -2,9 +2,10 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.utils import timezone
 
 from .models import Asset, BorrowRequest, DamageReport, AssetStatus, BorrowStatus, FeeType, FeeStatus
-from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, AdminRejectRemarksForm, DamageReportForm
+from .forms import AssetForm, BorrowRequestForm, AdminRemarksForm, AdminRejectRemarksForm, DamageReportForm, DepositReturnForm
 from accounts.models import UserRole
 from community.services import notify_admins, notify_user
 
@@ -329,12 +330,6 @@ def admin_mark_returned(request, request_id):
 
     if request.method == 'POST':
         borrow_request.status = BorrowStatus.RETURNED
-        if (
-            borrow_request.fee_type == FeeType.SECURITY_DEPOSIT and
-            borrow_request.fee_status == FeeStatus.PAID and
-            not hasattr(borrow_request, 'damage_report')
-        ):
-            borrow_request.fee_status = FeeStatus.RETURNED
         borrow_request.save()
 
         asset = borrow_request.asset
@@ -389,14 +384,24 @@ def admin_refund_deposit(request, request_id):
     )
 
     if request.method == 'POST':
-        borrow_request.fee_status = FeeStatus.RETURNED
-        borrow_request.save()
-        messages.success(request, "Security deposit marked as returned.")
-        notify_user(
-            borrow_request.member,
-            "Security deposit returned",
-            f"Your deposit for {borrow_request.asset.name} has been marked as returned.",
-            '/assets/my-requests/',
-        )
+        if hasattr(borrow_request, 'damage_report'):
+            messages.error(request, "This deposit cannot be returned while a damage report is filed.")
+            return redirect('assets:admin_borrow_requests')
+
+        form = DepositReturnForm(request.POST, request.FILES, instance=borrow_request)
+        if form.is_valid():
+            returned_request = form.save(commit=False)
+            returned_request.fee_status = FeeStatus.RETURNED
+            returned_request.deposit_returned_at = timezone.now()
+            returned_request.save()
+            messages.success(request, "Security deposit return details saved.")
+            notify_user(
+                borrow_request.member,
+                "Security deposit returned",
+                f"Your deposit for {borrow_request.asset.name} was returned via {returned_request.deposit_return_method}.",
+                '/assets/my-requests/',
+            )
+        else:
+            messages.error(request, "Please provide a return method and valid proof file.")
 
     return redirect('assets:admin_borrow_requests')

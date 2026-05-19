@@ -180,7 +180,36 @@ class BorrowRequest(models.Model):
         default=FeeStatus.NOT_APPLICABLE,
         help_text="Payment status of the fee/deposit"
     )
+    deposit_return_method = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="How the refundable deposit was returned, e.g. GCash, bank transfer, or cash"
+    )
+    deposit_return_reference = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Reference number or transaction ID for the returned deposit"
+    )
+    deposit_return_proof = models.FileField(
+        upload_to='assets/deposit_returns/',
+        blank=True,
+        null=True,
+        help_text="Optional proof that the deposit was returned"
+    )
+    deposit_return_remarks = models.TextField(
+        blank=True,
+        help_text="Admin note about the deposit return"
+    )
+    deposit_returned_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the deposit was marked as returned"
+    )
     date_requested = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def has_returned_deposit(self):
+        return self.fee_status in [FeeStatus.RETURNED, FeeStatus.REFUNDED] and self.deposit_returned_at is not None
 
     class Meta:
         ordering = ['-date_requested']

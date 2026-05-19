@@ -67,6 +67,20 @@
                     <span class="badge bg-warning text-dark">Payment Pending</span>
                   {% elif req.fee_status == 'PAID' %}
                     <span class="badge bg-success">Paid</span>
+                  {% elif req.fee_status == 'RETURNED' %}
+                    <span class="badge bg-info text-dark">Deposit Returned</span>
+                    {% if req.deposit_return_method %}
+                      <div class="small text-muted mt-1">{{ req.deposit_return_method }}</div>
+                    {% endif %}
+                    {% if req.deposit_return_reference %}
+                      <div class="small text-muted">Ref: {{ req.deposit_return_reference }}</div>
+                    {% endif %}
+                    {% if req.deposit_returned_at %}
+                      <div class="small text-muted">{{ req.deposit_returned_at|date:"M d, Y h:i A" }}</div>
+                    {% endif %}
+                    {% if req.deposit_return_proof %}
+                      <a href="{{ req.deposit_return_proof.url }}" class="small" target="_blank">View proof</a>
+                    {% endif %}
                   {% elif req.fee_status == 'REFUNDED' %}
                     <span class="badge bg-info text-dark">Deposit Refunded</span>
                   {% endif %}

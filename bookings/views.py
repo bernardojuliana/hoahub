@@ -31,7 +31,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 from .models import Amenity, Booking, BookingStatus
-from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm, BookingRejectForm
+from .forms import AmenityForm, BookingForm, CancellationForm, BookingReviewForm, BookingRejectForm, DepositReturnForm
 from accounts.models import UserRole
 from payments.models import Due, DueType, PaymentSettings
 from community.services import notify_admins, notify_user
@@ -375,15 +375,21 @@ def admin_return_deposit(request, booking_id):
     )
 
     if request.method == 'POST':
-        booking.deposit_status = 'RETURNED'
-        booking.save(update_fields=['deposit_status'])
-        messages.success(request, "Booking deposit marked as returned.")
-        notify_user(
-            booking.member,
-            "Booking deposit returned",
-            f"Your deposit for {booking.amenity.name} has been marked as returned.",
-            '/bookings/my-bookings/',
-        )
+        form = DepositReturnForm(request.POST, request.FILES, instance=booking)
+        if form.is_valid():
+            returned_booking = form.save(commit=False)
+            returned_booking.deposit_status = 'RETURNED'
+            returned_booking.deposit_returned_at = timezone.now()
+            returned_booking.save()
+            messages.success(request, "Booking deposit return details saved.")
+            notify_user(
+                booking.member,
+                "Booking deposit returned",
+                f"Your deposit for {booking.amenity.name} was returned via {returned_booking.deposit_return_method}.",
+                '/bookings/my-bookings/',
+            )
+        else:
+            messages.error(request, "Please provide a return method and valid proof file.")
 
     return redirect('bookings:admin_bookings_list')
 

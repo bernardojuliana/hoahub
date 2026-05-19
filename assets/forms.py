@@ -12,6 +12,7 @@ import os
 
 # Allowed image types for asset photos and damage reports
 ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png']
+ALLOWED_PROOF_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf']
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
 
 
@@ -156,3 +157,62 @@ class DamageReportForm(forms.ModelForm):
             if photo.size > MAX_UPLOAD_SIZE_BYTES:
                 raise forms.ValidationError("Image must be under 5MB.")
         return photo
+
+
+class DepositReturnForm(forms.ModelForm):
+    """Form for recording how a refundable asset deposit was returned."""
+
+    class Meta:
+        model = BorrowRequest
+        fields = [
+            'deposit_return_method',
+            'deposit_return_reference',
+            'deposit_return_proof',
+            'deposit_return_remarks',
+        ]
+        widgets = {
+            'deposit_return_method': forms.Select(
+                choices=[
+                    ('', 'Select method'),
+                    ('GCash', 'GCash'),
+                    ('Bank Transfer', 'Bank Transfer'),
+                    ('Cash', 'Cash'),
+                    ('Other', 'Other'),
+                ],
+                attrs={'class': 'form-select form-select-sm'}
+            ),
+            'deposit_return_reference': forms.TextInput(attrs={
+                'class': 'form-control form-control-sm',
+                'placeholder': 'Reference / transaction ID',
+            }),
+            'deposit_return_proof': forms.ClearableFileInput(attrs={
+                'class': 'form-control form-control-sm',
+            }),
+            'deposit_return_remarks': forms.Textarea(attrs={
+                'class': 'form-control form-control-sm',
+                'rows': 2,
+                'placeholder': 'Return notes for the member',
+            }),
+        }
+        labels = {
+            'deposit_return_method': 'Return Method',
+            'deposit_return_reference': 'Reference Number',
+            'deposit_return_proof': 'Proof of Return',
+            'deposit_return_remarks': 'Remarks',
+        }
+
+    def clean_deposit_return_method(self):
+        method = self.cleaned_data.get('deposit_return_method')
+        if not method:
+            raise forms.ValidationError("Select how the deposit was returned.")
+        return method
+
+    def clean_deposit_return_proof(self):
+        proof = self.cleaned_data.get('deposit_return_proof')
+        if proof and hasattr(proof, 'name'):
+            ext = os.path.splitext(proof.name)[1].lower()
+            if ext not in ALLOWED_PROOF_EXTENSIONS:
+                raise forms.ValidationError("Upload a JPG, PNG, or PDF proof file.")
+            if proof.size > MAX_UPLOAD_SIZE_BYTES:
+                raise forms.ValidationError("Proof file must be under 5MB.")
+        return proof

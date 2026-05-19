@@ -235,6 +235,31 @@ class Booking(models.Model):
         default='NOT_REQUIRED',
         help_text="Refund state for the booking deposit"
     )
+    deposit_return_method = models.CharField(
+        max_length=50,
+        blank=True,
+        help_text="How the refundable deposit was returned, e.g. GCash, bank transfer, or cash"
+    )
+    deposit_return_reference = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Reference number or transaction ID for the returned deposit"
+    )
+    deposit_return_proof = models.FileField(
+        upload_to='bookings/deposit_returns/',
+        blank=True,
+        null=True,
+        help_text="Optional proof that the deposit was returned"
+    )
+    deposit_return_remarks = models.TextField(
+        blank=True,
+        help_text="Admin note about the deposit return"
+    )
+    deposit_returned_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the deposit was marked as returned"
+    )
 
     class Meta:
         ordering = ['-booking_date', '-date_requested']
@@ -273,6 +298,14 @@ class Booking(models.Model):
         if self.start_time and self.end_time:
             return f"{self.start_time.strftime('%I:%M %p')} - {self.end_time.strftime('%I:%M %p')}"
         return self.get_time_slot_display()
+
+    @property
+    def booking_fee_amount(self):
+        return self.total_fee - (self.amenity.security_deposit or Decimal('0.00'))
+
+    @property
+    def has_returned_deposit(self):
+        return self.deposit_status == 'RETURNED' and self.deposit_returned_at is not None
 
     def __str__(self):
         return f"{self.member.username} — {self.amenity.name} on {self.booking_date} ({self.time_slot})"
