@@ -1,104 +1,398 @@
 <!--
   FILE: templates/community/announcements_list.html
-  WHAT IT IS: Announcements page
-  WHAT IT DOES: Shows all published announcements to members; admins see drafts too
-  WHY IT EXISTS: Members need to stay informed about HOA news and updates
+
+  WHAT IT IS:
+  Announcements page
+
+  WHAT IT DOES:
+  Shows all published announcements to members.
+  Admins can also see draft announcements.
+
+  WHY IT EXISTS:
+  Members need a place to view HOA news, reminders,
+  events, and other community updates.
 -->
+
 {% extends "base.html" %}
 
 {% block title %}Announcements{% endblock %}
 
 {% block content %}
 
+
+<!--
+  ANNOUNCEMENT PREVIEW STYLING
+
+  Quill saves announcement content using HTML tags such as:
+  <p>, <strong>, <em>, <ul>, <ol>, etc.
+
+  This CSS keeps the announcement preview compact
+  so the paragraph spacing is not too large.
+-->
+<style>
+
+  .announcement-preview {
+    line-height: 1.5;
+  }
+
+  /* Keep paragraphs close together */
+  .announcement-preview p {
+    margin-top: 0;
+    margin-bottom: 0.2rem;
+  }
+
+  /* No extra space after the final paragraph */
+  .announcement-preview p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Hide completely empty paragraphs */
+  .announcement-preview p:empty {
+    display: none;
+  }
+
+  /* Keep lists compact */
+  .announcement-preview ul,
+  .announcement-preview ol {
+    margin-top: 0;
+    margin-bottom: 0.35rem;
+    padding-left: 1.5rem;
+  }
+
+  /* Small spacing between list items */
+  .announcement-preview li {
+    margin-bottom: 0.15rem;
+  }
+
+</style>
+
+
+<!-- PAGE HEADER -->
 <div class="d-flex justify-content-between align-items-center mb-4">
+
   <div>
+
     <h3 class="fw-bold mb-0">
-      <i class="bi bi-megaphone me-2 text-primary"></i>Announcements
+
+      <i class="bi bi-megaphone me-2 text-primary"></i>
+
+      Announcements
+
     </h3>
-    <p class="text-muted small mb-0">HOA news, reminders, and updates</p>
+
+    <p class="text-muted small mb-0">
+      HOA news, reminders, and updates
+    </p>
+
   </div>
+
+
+  <!--
+    POST ANNOUNCEMENT BUTTON
+
+    Only admins can create announcements.
+  -->
   {% if user.role == 'ADMIN' %}
-  <a href="{% url 'community:admin_announcement_create' %}" class="btn btn-primary">
-    <i class="bi bi-plus-lg me-1"></i>Post Announcement
-  </a>
+
+    <a
+      href="{% url 'community:admin_announcement_create' %}"
+      class="btn btn-primary"
+    >
+
+      <i class="bi bi-plus-lg me-1"></i>
+
+      Post Announcement
+
+    </a>
+
   {% endif %}
+
 </div>
 
+
+
+<!--
+  ANNOUNCEMENTS LIST
+
+  Only show this section if announcements exist.
+-->
 {% if announcements %}
+
 <div class="row g-3">
+
+
   {% for announcement in announcements %}
+
   <div class="col-12">
+
+
+    <!-- ANNOUNCEMENT CARD -->
     <div class="card border-0 shadow-sm">
+
       <div class="card-body">
+
+
+        <!--
+          TOP SECTION
+
+          Left side:
+          title, date, event date, content
+
+          Right side:
+          admin status and action buttons
+        -->
         <div class="d-flex justify-content-between align-items-start">
-          <div>
+
+
+          <!-- LEFT SIDE -->
+          <div class="flex-grow-1">
+
+
+            <!-- ANNOUNCEMENT TITLE -->
             <h5 class="fw-bold mb-1">
-              <a href="{% url 'community:announcement_detail' announcement.id %}"
-                 class="text-decoration-none text-dark">
+
+              <a
+                href="{% url 'community:announcement_detail' announcement.id %}"
+                class="text-decoration-none text-dark"
+              >
+
                 {{ announcement.title }}
+
               </a>
+
             </h5>
+
+
+            <!-- DATE CREATED AND AUTHOR -->
             <div class="text-muted small mb-2">
-              <i class="bi bi-clock me-1"></i>{{ announcement.date_created|date:"F d, Y" }}
+
+              <i class="bi bi-clock me-1"></i>
+
+              {{ announcement.date_created|date:"F d, Y" }}
+
               {% if announcement.posted_by %}
-                &mdash; Posted by {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}
+
+                &mdash;
+
+                Posted by
+
+                {{ announcement.posted_by.get_full_name|default:announcement.posted_by.username }}
+
               {% endif %}
+
             </div>
+
+
+            <!--
+              EVENT DATE
+
+              Only shown if the admin assigned
+              an event date and time.
+            -->
             {% if announcement.event_date %}
+
             <div class="mb-2">
-              <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-semibold" style="font-size:0.8rem;">
-                <i class="bi bi-calendar-event me-1"></i>Event: {{ announcement.event_date|date:"F d, Y" }} at {{ announcement.event_date|time:"g:i A" }}
+
+              <span
+                class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 fw-semibold"
+                style="font-size: 0.8rem;"
+              >
+
+                <i class="bi bi-calendar-event me-1"></i>
+
+                Event:
+
+                {{ announcement.event_date|date:"F d, Y" }}
+
+                at
+
+                {{ announcement.event_date|time:"g:i A" }}
+
               </span>
+
             </div>
+
             {% endif %}
-            <p class="mb-0 text-muted">{{ announcement.content|truncatechars:180 }}</p>
+
+
+            <!--
+              ANNOUNCEMENT CONTENT PREVIEW
+
+              IMPORTANT:
+              Use a DIV instead of a P tag.
+
+              Quill already creates its own <p> tags.
+              Wrapping it inside another <p> causes
+              invalid nested paragraphs and weird spacing.
+
+              |safe allows saved rich text HTML such as
+              bold, italic, underline, and lists to display.
+            -->
+            <div class="announcement-preview text-muted">
+
+              {{ announcement.content|safe }}
+
+            </div>
+
+
           </div>
+
+
+
+          <!-- RIGHT SIDE -->
           <div class="ms-3 text-end flex-shrink-0">
-            <!-- Status badge — only visible to admins -->
+
+
+            <!--
+              ADMIN CONTROLS
+
+              Members do not see these buttons.
+            -->
             {% if user.role == 'ADMIN' %}
+
+
+              <!-- STATUS BADGE -->
               {% if announcement.status == 'PUBLISHED' %}
-                <span class="badge bg-success mb-2 d-block">Published</span>
+
+                <span class="badge bg-success mb-2 d-block">
+                  Published
+                </span>
+
               {% else %}
-                <span class="badge bg-secondary mb-2 d-block">Draft</span>
+
+                <span class="badge bg-secondary mb-2 d-block">
+                  Draft
+                </span>
+
               {% endif %}
-              <a href="{% url 'community:admin_announcement_edit' announcement.id %}"
-                 class="btn btn-outline-primary btn-sm me-1">
+
+
+              <!-- EDIT BUTTON -->
+              <a
+                href="{% url 'community:admin_announcement_edit' announcement.id %}"
+                class="btn btn-outline-primary btn-sm me-1"
+                title="Edit announcement"
+              >
+
                 <i class="bi bi-pencil"></i>
+
               </a>
-              <form method="post" action="{% url 'community:admin_announcement_delete' announcement.id %}" class="d-inline">
+
+
+              <!-- DELETE BUTTON -->
+              <form
+                method="post"
+                action="{% url 'community:admin_announcement_delete' announcement.id %}"
+                class="d-inline"
+              >
+
                 {% csrf_token %}
-                <button type="submit" class="btn btn-outline-danger btn-sm"
-                  onclick="return confirm('Delete this announcement?')">
+
+                <button
+                  type="submit"
+                  class="btn btn-outline-danger btn-sm"
+                  title="Delete announcement"
+                  onclick="return confirm('Delete this announcement?')"
+                >
+
                   <i class="bi bi-trash"></i>
+
                 </button>
+
               </form>
+
+
             {% endif %}
+
           </div>
+
         </div>
-        <a href="{% url 'community:announcement_detail' announcement.id %}"
-           class="btn btn-link btn-sm ps-0 mt-2 text-primary">
-          Read more <i class="bi bi-arrow-right"></i>
+
+
+
+        <!--
+          READ MORE BUTTON
+
+          Opens the complete announcement detail page.
+        -->
+        <a
+          href="{% url 'community:announcement_detail' announcement.id %}"
+          class="btn btn-link btn-sm ps-0 mt-2 text-primary"
+        >
+
+          Read more
+
+          <i class="bi bi-arrow-right"></i>
+
         </a>
+
+
       </div>
+
     </div>
+
   </div>
+
   {% endfor %}
+
+
 </div>
 
+
+
+<!--
+  EMPTY STATE
+
+  Shown when there are no announcements.
+-->
 {% else %}
+
 <div class="card border-0 shadow-sm">
+
   <div class="card-body text-center py-5">
-    <i class="bi bi-megaphone text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No announcements yet</h5>
-    <p class="text-muted">Check back later for HOA news and updates.</p>
+
+
+    <i
+      class="bi bi-megaphone text-muted"
+      style="font-size: 3rem;"
+    ></i>
+
+
+    <h5 class="mt-3">
+      No announcements yet
+    </h5>
+
+
+    <p class="text-muted">
+      Check back later for HOA news and updates.
+    </p>
+
+
+    <!-- Admin can create the first announcement -->
     {% if user.role == 'ADMIN' %}
-    <a href="{% url 'community:admin_announcement_create' %}" class="btn btn-primary">Post First Announcement</a>
+
+      <a
+        href="{% url 'community:admin_announcement_create' %}"
+        class="btn btn-primary"
+      >
+
+        Post First Announcement
+
+      </a>
+
     {% endif %}
+
+
   </div>
+
 </div>
+
 {% endif %}
 
 
+
+<!-- PAGINATION -->
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
 
 {% endblock %}

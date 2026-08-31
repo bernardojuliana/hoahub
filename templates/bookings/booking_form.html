@@ -1,195 +1,741 @@
-<!--
-  FILE: templates/bookings/booking_form.html
-  WHAT IT IS: Booking request form page
-  WHAT IT DOES: Member fills in date, time slot, and purpose to book an amenity
-  WHY IT EXISTS: Members need to submit a reservation request for admin approval
--->
-{% extends "base.html" %}
+<!-- 
+  FILE: templates/bookings/booking_form.html 
+  WHAT IT IS: Booking request form page 
+  WHAT IT DOES: Member fills in date, time slot, and purpose to book an amenity 
+  WHY IT EXISTS: Members need to submit a reservation request for admin approval 
+--> 
 
-{% block title %}Book {{ amenity.name }}{% endblock %}
+{% extends "base.html" %} 
+ 
+{% block title %}Book {{ amenity.name }}{% endblock %} 
+ 
+{% block content %} 
+<div class="row justify-content-center"> 
+  <div class="col-md-7"> 
+    <div class="card border-0 shadow-sm"> 
+      <div class="card-body p-4"> 
+ 
+        <h5 class="fw-bold mb-1"> 
+          <i class="bi bi-calendar-plus me-2 text-primary"></i>
+          Book an Amenity 
+        </h5> 
 
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7">
-    <div class="card border-0 shadow-sm">
-      <div class="card-body p-4">
+        <p class="text-muted small mb-4">
+          Reserving: <strong>{{ amenity.name }}</strong>
+        </p> 
+ 
+        {% if amenity.policies %} 
+        <div class="alert alert-info border mb-4"> 
+          <div class="fw-semibold mb-1">
+            <i class="bi bi-list-check me-1"></i>
+            Facility Guidelines
+          </div> 
 
-        <h5 class="fw-bold mb-1">
-          <i class="bi bi-calendar-plus me-2 text-primary"></i>Book an Amenity
-        </h5>
-        <p class="text-muted small mb-4">Reserving: <strong>{{ amenity.name }}</strong></p>
+          <div class="small" style="white-space: pre-line;">
+            {{ amenity.policies }}
+          </div> 
+        </div> 
+        {% endif %} 
+ 
+        <!-- Amenity Info Summary --> 
+        <div class="alert alert-light border mb-4"> 
+          <div class="row text-center"> 
 
-        {% if amenity.policies %}
-        <div class="alert alert-info border mb-4">
-          <div class="fw-semibold mb-1"><i class="bi bi-list-check me-1"></i>Facility Guidelines</div>
-          <div class="small" style="white-space: pre-line;">{{ amenity.policies }}</div>
-        </div>
-        {% endif %}
+            {% if user.role == 'HOMEOWNER' %} 
 
-        <!-- Amenity Info Summary -->
-        <div class="alert alert-light border mb-4">
-          <div class="row text-center">
-            {% if user.role == 'HOMEOWNER' %}
-            <div class="col-6">
-              <div class="text-muted small">Capacity</div>
-              <div class="fw-semibold">{{ amenity.capacity }} pax</div>
-            </div>
-            <div class="col-6">
-              <div class="text-muted small">Security Deposit</div>
-              <div class="fw-semibold text-success">
-                {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
-                <span class="text-muted fw-normal small d-block">(Refundable)</span>
-              </div>
-            </div>
-            {% else %}
-            <div class="col-4">
-              <div class="text-muted small">Capacity</div>
-              <div class="fw-semibold">{{ amenity.capacity }} pax</div>
-            </div>
-            <div class="col-4">
-              <div class="text-muted small">Member Rate</div>
-              <div class="fw-semibold text-success">
-                {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="text-muted small">Non-Member</div>
+            <div class="col-6"> 
+              <div class="text-muted small">Capacity</div> 
               <div class="fw-semibold">
-                {% if amenity.rate_non_member == 0 %}Free{% else %}PHP {{ amenity.rate_non_member }}{% endif %}
-              </div>
-            </div>
-            {% endif %}
-          </div>
-        </div>
+                {{ amenity.capacity }} pax
+              </div> 
+            </div> 
 
-        <!-- IMPORTANT: {% csrf_token %} protects this form -->
-        <form method="post" onsubmit="return confirm('Submit this booking request?')">
-          {% csrf_token %}
+            <div class="col-6"> 
+              <div class="text-muted small">
+                Security Deposit
+              </div> 
 
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
-              {{ form.booking_date }}
-              {% if form.booking_date.errors %}
-                <div class="text-danger small mt-1">{{ form.booking_date.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">Start <span class="text-danger">*</span></label>
-              {{ form.start_time }}
-              {% if form.start_time.errors %}
-                <div class="text-danger small mt-1">{{ form.start_time.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-3">
-              <label class="form-label fw-semibold">End <span class="text-danger">*</span></label>
-              {{ form.end_time }}
-              {% if form.end_time.errors %}
-                <div class="text-danger small mt-1">{{ form.end_time.errors.0 }}</div>
-              {% endif %}
-            </div>
-          </div>
+              <div class="fw-semibold text-success"> 
+                {% if amenity.rate_member == 0 %}
+                  Free
+                {% else %}
+                  PHP {{ amenity.rate_member }}
+                {% endif %} 
 
-          <div id="booked-slots-alert" class="alert alert-warning small py-2 d-none"></div>
+                <span class="text-muted fw-normal small d-block">
+                  (Refundable)
+                </span> 
+              </div> 
+            </div> 
 
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Number of Guests <span class="text-danger">*</span></label>
-            {{ form.number_of_guests }}
-            <div class="form-text">Maximum capacity: {{ amenity.capacity }} persons</div>
-            {% if form.number_of_guests.errors %}
-              <div class="text-danger small mt-1">{{ form.number_of_guests.errors.0 }}</div>
-            {% endif %}
-          </div>
+            {% else %} 
 
-          <div class="mb-4">
-            <label class="form-label fw-semibold">Purpose / Description <span class="text-danger">*</span></label>
-            {{ form.purpose }}
-            {% if form.purpose.errors %}
-              <div class="text-danger small mt-1">{{ form.purpose.errors.0 }}</div>
-            {% endif %}
-          </div>
+            <div class="col-4"> 
+              <div class="text-muted small">
+                Capacity
+              </div> 
 
-          {% if form.non_field_errors %}
-          <div class="alert alert-danger">
-            {% for error in form.non_field_errors %}
-              <div><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
-            {% endfor %}
-          </div>
-          {% endif %}
+              <div class="fw-semibold">
+                {{ amenity.capacity }} pax
+              </div> 
+            </div> 
 
-          <div class="mb-3 form-check">
-            <input class="form-check-input" type="checkbox" id="policy_ack" required>
-            <label class="form-check-label" for="policy_ack">I have read the facility guidelines and agree to follow them.</label>
-          </div>
+            <div class="col-4"> 
+              <div class="text-muted small">
+                Member Rate
+              </div> 
 
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-              <i class="bi bi-send me-1"></i>Submit Booking Request
-            </button>
-            <a href="{% url 'bookings:amenity_list' %}" class="btn btn-outline-secondary">Cancel</a>
-          </div>
+              <div class="fw-semibold text-success"> 
+                {% if amenity.rate_member == 0 %}
+                  Free
+                {% else %}
+                  PHP {{ amenity.rate_member }}
+                {% endif %} 
+              </div> 
+            </div> 
 
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-{% endblock %}
+            <div class="col-4"> 
+              <div class="text-muted small">
+                Non-Member
+              </div> 
 
-{% block extra_scripts %}
+              <div class="fw-semibold"> 
+                {% if amenity.rate_non_member == 0 %}
+                  Free
+                {% else %}
+                  PHP {{ amenity.rate_non_member }}
+                {% endif %} 
+              </div> 
+            </div> 
+
+            {% endif %} 
+          </div> 
+        </div> 
+ 
+        <!-- Booking Form --> 
+        <form
+          method="post"
+          id="booking-form"
+          onsubmit="return handleBookingSubmit(event)"
+        > 
+          {% csrf_token %} 
+ 
+          <!-- Date / Start / End -->
+          <div class="row mb-3"> 
+
+            <!-- Booking Date -->
+            <div class="col-md-6"> 
+              <label class="form-label fw-semibold">
+                Date
+                <span class="text-danger">*</span>
+              </label> 
+
+              {{ form.booking_date }} 
+
+              {% if form.booking_date.errors %} 
+                <div class="text-danger small mt-1">
+                  {{ form.booking_date.errors.0 }}
+                </div> 
+              {% endif %} 
+            </div> 
+
+            <!-- Start Time -->
+            <div class="col-md-3"> 
+              <label class="form-label fw-semibold">
+                Start
+                <span class="text-danger">*</span>
+              </label> 
+
+              {{ form.start_time }} 
+
+              {% if form.start_time.errors %} 
+                <div class="text-danger small mt-1">
+                  {{ form.start_time.errors.0 }}
+                </div> 
+              {% endif %} 
+            </div> 
+
+            <!-- End Time -->
+            <div class="col-md-3"> 
+              <label class="form-label fw-semibold">
+                End
+                <span class="text-danger">*</span>
+              </label> 
+
+              {{ form.end_time }} 
+
+              {% if form.end_time.errors %} 
+                <div class="text-danger small mt-1">
+                  {{ form.end_time.errors.0 }}
+                </div> 
+              {% endif %} 
+            </div> 
+
+          </div> 
+
+
+          <!-- Time validation alert -->
+          <div
+            id="time-validation-alert"
+            class="alert alert-danger small py-2 d-none"
+          ></div>
+
+
+          <!-- Existing approved bookings -->
+          <div
+            id="booked-slots-alert"
+            class="alert alert-warning small py-2 d-none"
+          ></div> 
+ 
+ 
+          <!-- Number of Guests -->
+          <div class="mb-3"> 
+            <label class="form-label fw-semibold">
+              Number of Guests
+              <span class="text-danger">*</span>
+            </label> 
+
+            {{ form.number_of_guests }} 
+
+            <div class="form-text">
+              Maximum capacity:
+              {{ amenity.capacity }} persons
+            </div> 
+
+            {% if form.number_of_guests.errors %} 
+              <div class="text-danger small mt-1">
+                {{ form.number_of_guests.errors.0 }}
+              </div> 
+            {% endif %} 
+          </div> 
+ 
+ 
+          <!-- Purpose -->
+          <div class="mb-4"> 
+            <label class="form-label fw-semibold">
+              Purpose / Description
+              <span class="text-danger">*</span>
+            </label> 
+
+            {{ form.purpose }} 
+
+            {% if form.purpose.errors %} 
+              <div class="text-danger small mt-1">
+                {{ form.purpose.errors.0 }}
+              </div> 
+            {% endif %} 
+          </div> 
+ 
+ 
+          <!-- Non-field errors -->
+          {% if form.non_field_errors %} 
+          <div class="alert alert-danger"> 
+            {% for error in form.non_field_errors %} 
+              <div>
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                {{ error }}
+              </div> 
+            {% endfor %} 
+          </div> 
+          {% endif %} 
+ 
+ 
+          <!-- Policy acknowledgement -->
+          <div class="mb-3 form-check"> 
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="policy_ack"
+              required
+            > 
+
+            <label
+              class="form-check-label"
+              for="policy_ack"
+            >
+              I have read the facility guidelines and agree to follow them.
+            </label> 
+          </div> 
+ 
+ 
+          <!-- Buttons -->
+          <div class="d-flex gap-2"> 
+
+            <button
+              type="submit"
+              id="submit-booking-btn"
+              class="btn btn-primary"
+            > 
+              <i class="bi bi-send me-1"></i>
+              Submit Booking Request 
+            </button> 
+
+            <a
+              href="{% url 'bookings:amenity_list' %}"
+              class="btn btn-outline-secondary"
+            >
+              Cancel
+            </a> 
+
+          </div> 
+ 
+        </form> 
+
+      </div> 
+    </div> 
+  </div> 
+</div> 
+{% endblock %} 
+ 
+ 
+{% block extra_scripts %} 
+
 <script>
 (function () {
+
   const dateInput = document.getElementById('id_booking_date');
   const startInput = document.getElementById('id_start_time');
   const endInput = document.getElementById('id_end_time');
-  const alertBox = document.getElementById('booked-slots-alert');
+
+  const bookedAlert =
+    document.getElementById('booked-slots-alert');
+
+  const validationAlert =
+    document.getElementById('time-validation-alert');
+
   let booked = [];
 
+
+  /*
+   * Convert JavaScript Date to:
+   *
+   * YYYY-MM-DD
+   *
+   * Uses LOCAL time instead of UTC.
+   */
+  function localDateString(date) {
+
+    const year = date.getFullYear();
+
+    const month =
+      String(date.getMonth() + 1).padStart(2, '0');
+
+    const day =
+      String(date.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+  }
+
+
+  /*
+   * Convert:
+   *
+   * "14:30" -> 870 minutes
+   */
   function toMinutes(value) {
-    if (!value || !value.includes(':')) return null;
+
+    if (!value || !value.includes(':')) {
+      return null;
+    }
+
     const parts = value.split(':').map(Number);
-    return parts[0] * 60 + parts[1];
+
+    return (parts[0] * 60) + parts[1];
   }
 
-  function validateTimes() {
-    const start = toMinutes(startInput.value);
-    const end = toMinutes(endInput.value);
-    const hasConflict = start !== null && end !== null && booked.some(slot => (
-      start < toMinutes(slot.end) && end > toMinutes(slot.start)
-    ));
-    const message = hasConflict ? 'That time overlaps an approved booking. Please choose another time.' : '';
-    startInput.setCustomValidity(message);
-    endInput.setCustomValidity(message);
+
+  /*
+   * Current time in minutes.
+   *
+   * Example:
+   *
+   * 8:30 PM
+   * =
+   * 1230
+   */
+  function currentMinutes() {
+
+    const now = new Date();
+
+    return (
+      now.getHours() * 60 +
+      now.getMinutes()
+    );
   }
 
-  function renderBookedSlots() {
-    if (!booked.length) {
-      alertBox.classList.add('d-none');
-      alertBox.textContent = '';
+
+  /*
+   * Show validation error.
+   */
+  function showValidationMessage(message) {
+
+    if (!message) {
+
+      validationAlert.classList.add('d-none');
+
+      validationAlert.textContent = '';
+
       return;
     }
-    alertBox.classList.remove('d-none');
-    alertBox.textContent = 'Unavailable approved time: ' + booked.map(slot => slot.label).join(', ');
+
+    validationAlert.classList.remove('d-none');
+
+    validationAlert.innerHTML =
+      '<i class="bi bi-exclamation-triangle me-1"></i>' +
+      message;
   }
 
+
+  /*
+   * Validate booking date and times.
+   *
+   * Returns true when valid.
+   * Returns false when invalid.
+   */
+  function validateTimes() {
+
+    if (
+      !dateInput ||
+      !startInput ||
+      !endInput
+    ) {
+      return true;
+    }
+
+
+    /*
+     * Reset previous browser validation.
+     */
+    dateInput.setCustomValidity('');
+    startInput.setCustomValidity('');
+    endInput.setCustomValidity('');
+
+    showValidationMessage('');
+
+
+    const today =
+      localDateString(new Date());
+
+    const selectedDate =
+      dateInput.value;
+
+    const start =
+      toMinutes(startInput.value);
+
+    const end =
+      toMinutes(endInput.value);
+
+
+    /*
+     * ==============================
+     * 1. PREVENT PAST DATE
+     * ==============================
+     */
+    if (
+      selectedDate &&
+      selectedDate < today
+    ) {
+
+      const message =
+        'You cannot book a past date.';
+
+      dateInput.setCustomValidity(message);
+
+      showValidationMessage(message);
+
+      return false;
+    }
+
+
+    /*
+     * ==============================
+     * 2. PREVENT PAST TIME TODAY
+     * ==============================
+     *
+     * Example:
+     *
+     * Current time = 8:00 PM
+     *
+     * User cannot select:
+     *
+     * 7:00 PM
+     * 8:00 PM
+     *
+     * They must select a future time.
+     */
+    if (
+      selectedDate === today &&
+      start !== null &&
+      start <= currentMinutes()
+    ) {
+
+      const message =
+        'Start time must be later than the current time.';
+
+      startInput.setCustomValidity(message);
+
+      showValidationMessage(message);
+
+      return false;
+    }
+
+
+    /*
+     * ==============================
+     * 3. END MUST BE AFTER START
+     * ==============================
+     */
+    if (
+      start !== null &&
+      end !== null &&
+      end <= start
+    ) {
+
+      const message =
+        'End time must be later than the start time.';
+
+      endInput.setCustomValidity(message);
+
+      showValidationMessage(message);
+
+      return false;
+    }
+
+
+    /*
+     * ==============================
+     * 4. APPROVED BOOKING CONFLICT
+     * ==============================
+     */
+    if (
+      start !== null &&
+      end !== null
+    ) {
+
+      const hasConflict =
+        booked.some(function (slot) {
+
+          const bookedStart =
+            toMinutes(slot.start);
+
+          const bookedEnd =
+            toMinutes(slot.end);
+
+          return (
+            start < bookedEnd &&
+            end > bookedStart
+          );
+
+        });
+
+
+      if (hasConflict) {
+
+        const message =
+          'That time overlaps an approved booking. Please choose another time.';
+
+        startInput.setCustomValidity(message);
+        endInput.setCustomValidity(message);
+
+        showValidationMessage(message);
+
+        return false;
+      }
+    }
+
+
+    return true;
+  }
+
+
+  /*
+   * Display currently unavailable
+   * approved bookings.
+   */
+  function renderBookedSlots() {
+
+    if (!booked.length) {
+
+      bookedAlert.classList.add('d-none');
+
+      bookedAlert.textContent = '';
+
+      return;
+    }
+
+
+    bookedAlert.classList.remove('d-none');
+
+    bookedAlert.innerHTML =
+      '<i class="bi bi-clock-history me-1"></i>' +
+      '<strong>Unavailable approved time:</strong> ' +
+      booked
+        .map(function (slot) {
+          return slot.label;
+        })
+        .join(', ');
+  }
+
+
+  /*
+   * Load booked slots from Django API.
+   */
   async function loadBookedSlots() {
+
     booked = [];
+
+    renderBookedSlots();
+
     validateTimes();
-    renderBookedSlots();
-    if (!dateInput.value) return;
-    const response = await fetch("{{ booked_url }}?date=" + encodeURIComponent(dateInput.value));
-    const data = await response.json();
-    booked = data.booked || [];
-    renderBookedSlots();
+
+
+    if (!dateInput.value) {
+      return;
+    }
+
+
+    try {
+
+      const url =
+        "{{ booked_url }}?date=" +
+        encodeURIComponent(dateInput.value);
+
+
+      const response =
+        await fetch(url);
+
+
+      if (!response.ok) {
+
+        throw new Error(
+          'Unable to load booked slots.'
+        );
+      }
+
+
+      const data =
+        await response.json();
+
+
+      booked =
+        data.booked || [];
+
+
+      renderBookedSlots();
+
+      validateTimes();
+
+
+    } catch (error) {
+
+      console.error(
+        'Booked slot error:',
+        error
+      );
+
+    }
+  }
+
+
+  /*
+   * Initialize form.
+   */
+  if (
+    dateInput &&
+    startInput &&
+    endInput
+  ) {
+
+    /*
+     * Prevent the calendar itself
+     * from selecting yesterday or earlier.
+     */
+    const today =
+      localDateString(new Date());
+
+    dateInput.min = today;
+
+
+    /*
+     * Date changed.
+     */
+    dateInput.addEventListener(
+      'change',
+      function () {
+
+        validateTimes();
+
+        loadBookedSlots();
+
+      }
+    );
+
+
+    /*
+     * Start time changed.
+     */
+    startInput.addEventListener(
+      'input',
+      validateTimes
+    );
+
+    startInput.addEventListener(
+      'change',
+      validateTimes
+    );
+
+
+    /*
+     * End time changed.
+     */
+    endInput.addEventListener(
+      'input',
+      validateTimes
+    );
+
+    endInput.addEventListener(
+      'change',
+      validateTimes
+    );
+
+
+    /*
+     * Initial validation.
+     */
+    loadBookedSlots();
+
     validateTimes();
   }
 
-  if (dateInput && startInput && endInput) {
-    dateInput.addEventListener('change', loadBookedSlots);
-    startInput.addEventListener('input', validateTimes);
-    endInput.addEventListener('input', validateTimes);
-    loadBookedSlots();
-  }
+
+  /*
+   * Make validation available
+   * to form onsubmit.
+   */
+  window.validateBookingTimes =
+    validateTimes;
+
 })();
+
+
+/*
+ * Final validation before submission.
+ */
+function handleBookingSubmit(event) {
+
+  if (
+    window.validateBookingTimes &&
+    !window.validateBookingTimes()
+  ) {
+
+    return false;
+  }
+
+
+  return confirm(
+    'Submit this booking request?'
+  );
+}
 </script>
+
 {% endblock %}

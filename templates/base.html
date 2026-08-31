@@ -10,77 +10,228 @@
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
 
   <style>
-    /* ── Admin sidebar layout ── */
-    .admin-sidebar {
-      width: 240px; height: 100vh; background: #1a2332;
-      position: fixed; top: 0; left: 0; z-index: 1040;
-      display: flex; flex-direction: column; overflow-y: auto;
-    }
-    .admin-sidebar .sidebar-brand {
-      padding: 1.25rem 1rem 1rem;
-      border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
-    }
-    .admin-sidebar .sidebar-section-label {
-      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
-      color: rgba(255,255,255,0.3); padding: 1rem 1rem 0.3rem; font-weight: 600;
-    }
-    .admin-sidebar .nav-link {
-      color: rgba(255,255,255,0.65); padding: 0.45rem 0.85rem; border-radius: 6px;
-      font-size: 0.84rem; display: flex; align-items: center; gap: 0.55rem;
-      transition: background 0.14s, color 0.14s; line-height: 1.4;
-    }
-    .admin-sidebar .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
-    .admin-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
-    .admin-sidebar .nav-link i { font-size: 0.95rem; flex-shrink: 0; }
-    .admin-sidebar .sidebar-footer {
-      padding: 0.85rem 1rem;
-      border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
-    }
-    .admin-sidebar::-webkit-scrollbar { width: 4px; }
-    .admin-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
-    .admin-main { margin-left: 240px; flex: 1; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f0f2f5; overflow-x: hidden; }
-    .admin-topbar {
-      background: #fff; border-bottom: 1px solid #e5e7eb;
-      padding: 0.6rem 1.5rem; display: flex; align-items: center;
-      justify-content: space-between; position: sticky; top: 0; z-index: 1030; gap: 1rem;
-    }
-    .admin-content { flex: 1; padding: 1.5rem; }
+    /* =========================================================
+       PIXEL-LOCKED SIDEBAR
+       Prevents page-specific CSS/rem sizing from changing it.
+       ========================================================= */
 
-    /* ── Member sidebar layout ── */
+    .admin-sidebar,
     .member-sidebar {
-      width: 240px; height: 100vh; background: #1a2332;
-      position: fixed; top: 0; left: 0; z-index: 1040;
-      display: flex; flex-direction: column; overflow-y: auto;
+      width: 210px !important;
+      min-width: 210px !important;
+      max-width: 210px !important;
+      height: 100vh !important;
+
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      z-index: 1040 !important;
+
+      display: flex !important;
+      flex-direction: column !important;
+
+      background: #1a2332 !important;
+      box-sizing: border-box !important;
+
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
     }
+
+    .admin-sidebar::-webkit-scrollbar,
+    .member-sidebar::-webkit-scrollbar {
+      width: 4px !important;
+    }
+
+    .admin-sidebar::-webkit-scrollbar-thumb,
+    .member-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.12) !important;
+      border-radius: 4px !important;
+    }
+
+    /* Brand block */
+    .admin-sidebar .sidebar-brand,
     .member-sidebar .sidebar-brand {
-      padding: 1.25rem 1rem 1rem;
-      border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      padding: 16px 12px 13px !important;
+      margin: 0 !important;
+
+      border-bottom: 1px solid rgba(255,255,255,0.07) !important;
+      flex-shrink: 0 !important;
     }
+
+    .admin-sidebar .sidebar-brand a,
+    .member-sidebar .sidebar-brand a {
+      font-size: 16px !important;
+      line-height: 22px !important;
+    }
+
+    /* Main sidebar nav container */
+    .admin-sidebar nav,
+    .member-sidebar nav {
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+
+      padding: 8px !important;
+      margin: 0 !important;
+    }
+
+    /* Remove Bootstrap spacing from ULs */
+    .admin-sidebar ul.nav,
+    .member-sidebar ul.nav {
+      gap: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .admin-sidebar ul.nav.mb-1,
+    .member-sidebar ul.nav.mb-1 {
+      margin-bottom: 0 !important;
+    }
+
+    /* Section labels — exact same height everywhere */
+    .admin-sidebar .sidebar-section-label,
     .member-sidebar .sidebar-section-label {
-      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
-      color: rgba(255,255,255,0.3); padding: 1rem 1rem 0.3rem; font-weight: 600;
+      height: 34px !important;
+      box-sizing: border-box !important;
+
+      margin: 0 !important;
+      padding: 15px 10px 5px !important;
+
+      font-size: 11px !important;
+      line-height: 14px !important;
+      font-weight: 600 !important;
+
+      text-transform: uppercase !important;
+      letter-spacing: 1px !important;
+      color: rgba(255,255,255,0.3) !important;
     }
+
+    /* Every menu item: exact fixed height */
+    .admin-sidebar .nav-link,
     .member-sidebar .nav-link {
-      color: rgba(255,255,255,0.65); padding: 0.45rem 0.85rem; border-radius: 6px;
-      font-size: 0.84rem; display: flex; align-items: center; gap: 0.55rem;
-      transition: background 0.14s, color 0.14s; line-height: 1.4;
+      width: 100% !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+
+      box-sizing: border-box !important;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+
+      display: flex !important;
+      align-items: center !important;
+
+      gap: 8px !important;
+
+      border-radius: 6px !important;
+
+      font-size: 14px !important;
+      line-height: 20px !important;
+      font-weight: 400 !important;
+
+      color: rgba(255,255,255,0.65) !important;
+      white-space: nowrap !important;
+
+      transition: background 0.14s, color 0.14s !important;
     }
-    .member-sidebar .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
-    .member-sidebar .nav-link.active { background: #0d6efd; color: #fff; }
-    .member-sidebar .nav-link i { font-size: 0.95rem; flex-shrink: 0; }
+
+    .admin-sidebar .nav-link:hover,
+    .member-sidebar .nav-link:hover {
+      background: rgba(255,255,255,0.07) !important;
+      color: #fff !important;
+    }
+
+    .admin-sidebar .nav-link.active,
+    .member-sidebar .nav-link.active {
+      background: #0d6efd !important;
+      color: #fff !important;
+    }
+
+    .admin-sidebar .nav-link i,
+    .member-sidebar .nav-link i {
+      width: 18px !important;
+      min-width: 18px !important;
+      max-width: 18px !important;
+
+      margin: 0 !important;
+      padding: 0 !important;
+
+      font-size: 16px !important;
+      line-height: 20px !important;
+      text-align: center !important;
+
+      flex-shrink: 0 !important;
+    }
+
+    /* Footer */
+    .admin-sidebar .sidebar-footer,
     .member-sidebar .sidebar-footer {
-      padding: 0.85rem 1rem;
-      border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      padding: 10px 12px !important;
+      margin: 0 !important;
+
+      border-top: 1px solid rgba(255,255,255,0.07) !important;
+      flex-shrink: 0 !important;
     }
-    .member-sidebar::-webkit-scrollbar { width: 4px; }
-    .member-sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
-    .member-main { margin-left: 240px; flex: 1; min-width: 0; min-height: 100vh; display: flex; flex-direction: column; background: #f0f2f5; overflow-x: hidden; }
+
+    /* MAIN LAYOUT */
+    .admin-main,
+    .member-main {
+      margin-left: 210px !important;
+      width: calc(100% - 210px) !important;
+      max-width: calc(100% - 210px) !important;
+      min-width: 0 !important;
+      min-height: 100vh !important;
+
+      display: flex !important;
+      flex-direction: column !important;
+
+      background: #f0f2f5 !important;
+      overflow-x: hidden !important;
+      box-sizing: border-box !important;
+    }
+
+    .admin-topbar,
     .member-topbar {
-      background: #fff; border-bottom: 1px solid #e5e7eb;
-      padding: 0.6rem 1.5rem; display: flex; align-items: center;
-      justify-content: space-between; position: sticky; top: 0; z-index: 1030; gap: 1rem;
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      background: #fff !important;
+      border-bottom: 1px solid #e5e7eb !important;
+
+      padding: 10px 24px !important;
+
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 1030 !important;
+      gap: 16px !important;
     }
-    .member-content { flex: 1; padding: 1.5rem; }
+
+    .admin-content,
+    .member-content {
+      flex: 1 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 20px 12px !important;
+    }
+
+    .return-page-btn {
+      font-size: 11px !important;
+      line-height: 14px !important;
+      padding: 3px 7px !important;
+    }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -105,8 +256,25 @@
       <div class="sidebar-section-label">Members</div>
       {% url 'accounts:pending_approvals' as url_approvals %}
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_approvals }}" class="nav-link {% if request.path == url_approvals %}active{% endif %}"><i class="bi bi-person-check"></i> User Approvals</a></li>
-        <li><a href="{{ url_approvals }}?tab=all" class="nav-link"><i class="bi bi-people"></i> All Members</a></li>
+
+        <!-- User Approvals -->
+        <li>
+          <a href="{{ url_approvals }}"
+             class="nav-link {% if request.path == url_approvals and request.GET.tab != 'all' %}active{% endif %}">
+            <i class="bi bi-person-check"></i>
+            User Approvals
+          </a>
+        </li>
+
+        <!-- All Members -->
+        <li>
+          <a href="{{ url_approvals }}?tab=all"
+             class="nav-link {% if request.path == url_approvals and request.GET.tab == 'all' %}active{% endif %}">
+            <i class="bi bi-people"></i>
+            All Members
+          </a>
+        </li>
+
       </ul>
       <div class="sidebar-section-label">Finance</div>
       {% url 'payments:admin_dues_list' as url_dues %}
@@ -277,6 +445,18 @@
     <main class="member-content">
 {% endif %}
 
+{% url 'dashboard:home' as global_dashboard_url %}
+{% if user.is_authenticated and request.path != global_dashboard_url %}
+  <div class="mb-3">
+    <button type="button"
+            class="btn btn-outline-secondary btn-sm return-page-btn"
+            onclick="history.back()">
+      <i class="bi bi-arrow-left me-1"></i>
+      Return
+    </button>
+  </div>
+{% endif %}
+
 {% block content %}{% endblock %}
 
 {% if user.is_authenticated and user.role == 'ADMIN' %}
@@ -377,5 +557,63 @@
   }
 })();
 </script>
+
+
+
+
+<script>
+(function () {
+  function setupSidebarPosition() {
+    const sidebar = document.querySelector('.admin-sidebar, .member-sidebar');
+    if (!sidebar) return;
+
+    const key = sidebar.classList.contains('admin-sidebar')
+      ? 'hoa_admin_sidebar_exact_scroll'
+      : 'hoa_member_sidebar_exact_scroll';
+
+    function savePosition() {
+      sessionStorage.setItem(key, String(sidebar.scrollTop));
+    }
+
+    function restorePosition() {
+      const saved = sessionStorage.getItem(key);
+      if (saved === null) return;
+
+      const position = parseInt(saved, 10);
+      if (Number.isNaN(position)) return;
+
+      sidebar.scrollTop = position;
+    }
+
+    /* Save continuously and immediately before navigation */
+    sidebar.addEventListener('scroll', savePosition, { passive: true });
+
+    sidebar.querySelectorAll('a[href]').forEach(function (link) {
+      link.addEventListener('mousedown', savePosition);
+      link.addEventListener('click', savePosition);
+    });
+
+    /* Restore after layout has settled */
+    requestAnimationFrame(function () {
+      restorePosition();
+
+      requestAnimationFrame(function () {
+        restorePosition();
+
+        setTimeout(restorePosition, 50);
+      });
+    });
+
+    window.addEventListener('pageshow', restorePosition);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupSidebarPosition);
+  } else {
+    setupSidebarPosition();
+  }
+})();
+</script>
+
 </body>
 </html>

@@ -1,177 +1,617 @@
 <!--
   FILE: templates/bookings/admin_bookings_list.html
   WHAT IT IS: Admin booking requests management page
-  WHAT IT DOES: Shows all booking requests with Approve/Reject buttons
-  WHY IT EXISTS: Admin needs to review and act on all member reservation requests
+  WHAT IT DOES: Shows all booking requests with Approve/Reject actions
 -->
+
 {% extends "base.html" %}
 
 {% block title %}Booking Requests{% endblock %}
 
 {% block content %}
 
+<!-- ============================================================
+     PAGE HEADER
+============================================================ -->
+
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h3 class="fw-bold mb-0">
-      <i class="bi bi-list-check me-2 text-primary"></i>Booking Requests
-    </h3>
-    <p class="text-muted small mb-0">Review and manage member reservation requests</p>
-  </div>
-  <a href="{% url 'bookings:admin_amenity_list' %}" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to Amenities
-  </a>
+
+    <div>
+        <h3 class="fw-bold mb-0">
+            <i class="bi bi-list-check me-2 text-primary"></i>
+            Booking Requests
+        </h3>
+
+        <p class="text-muted small mb-0">
+            Review and manage member reservation requests
+        </p>
+    </div>
+
+    <a
+        href="{% url 'bookings:admin_amenity_list' %}"
+        class="btn btn-outline-secondary btn-sm"
+    >
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to Amenities
+    </a>
+
 </div>
 
-<!-- Status Filter -->
+
+<!-- ============================================================
+     STATUS FILTER
+============================================================ -->
+
 <div class="d-flex gap-2 mb-4 flex-wrap">
-  {% for value, label in status_choices %}
-  <a href="?status={{ value }}"
-     class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    {{ label }}
-  </a>
-  {% endfor %}
-  <a href="?"
-     class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    All
-  </a>
+
+    <a
+        href="?status=PENDING"
+        class="btn btn-sm {% if status_filter == 'PENDING' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+    >
+        Pending Approval
+    </a>
+
+    <a
+        href="?status=APPROVED"
+        class="btn btn-sm {% if status_filter == 'APPROVED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+    >
+        Approved
+    </a>
+
+    <a
+        href="?status=REJECTED"
+        class="btn btn-sm {% if status_filter == 'REJECTED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+    >
+        Rejected
+    </a>
+
+    <a
+        href="?status=CANCELLED"
+        class="btn btn-sm {% if status_filter == 'CANCELLED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+    >
+        Cancelled
+    </a>
+
+    <a
+        href="?status=ALL"
+        class="btn btn-sm {% if status_filter == 'ALL' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+    >
+        All
+    </a>
+
 </div>
+
+
+<!-- ============================================================
+     BOOKINGS TABLE
+============================================================ -->
 
 {% if bookings %}
+
 <div class="card border-0 shadow-sm">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Member</th>
-            <th>Amenity</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Guests</th>
-            <th>Purpose</th>
-            <th>Status</th>
-            <th>Deposit</th>
-            <th class="text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for booking in bookings %}
-          <tr>
-            <td class="fw-semibold">{{ booking.member.get_full_name|default:booking.member.username }}</td>
-            <td>{{ booking.amenity.name }}</td>
-            <td>{{ booking.booking_date|date:"M d, Y" }}</td>
-            <td>{{ booking.time_range_display }}</td>
-            <td>{{ booking.number_of_guests }}</td>
-            <td class="text-muted small">{{ booking.purpose|truncatechars:40 }}</td>
-            <td>
-              {% if booking.status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending</span>
-              {% elif booking.status == 'APPROVED' %}
-                <span class="badge bg-success">Approved</span>
-              {% elif booking.status == 'REJECTED' %}
-                <span class="badge bg-danger">Rejected</span>
-              {% else %}
-                <span class="badge bg-secondary">Cancelled</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if booking.deposit_status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending Return</span>
-              {% elif booking.deposit_status == 'RETURNED' %}
-                <span class="badge bg-success">Returned</span>
-                {% if booking.deposit_return_method %}
-                  <div class="small text-muted mt-1">{{ booking.deposit_return_method }}</div>
-                {% endif %}
-                {% if booking.deposit_return_reference %}
-                  <div class="small text-muted">Ref: {{ booking.deposit_return_reference }}</div>
-                {% endif %}
-              {% elif booking.deposit_status == 'DEDUCTED' %}
-                <span class="badge bg-info text-dark">Deducted</span>
-              {% elif booking.deposit_status == 'FORFEITED' %}
-                <span class="badge bg-danger">Forfeited</span>
-              {% else %}
-                <span class="text-muted small">Not Required</span>
-              {% endif %}
-            </td>
-            <td class="text-center">
-              {% if booking.status == 'PENDING' %}
-              <div class="d-flex gap-1 justify-content-center">
-                <!-- Approve -->
-                <form method="post" action="{% url 'bookings:admin_approve_booking' booking.id %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-success btn-sm"
-                    onclick="return confirm('Approve this booking request?')">
-                    <i class="bi bi-check-lg"></i>
-                  </button>
-                </form>
-                <!-- Reject -->
-                <form method="post" action="{% url 'bookings:admin_reject_booking' booking.id %}" onsubmit="return addRejectReason(this, 'booking')">
-                  {% csrf_token %}
-                  <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Reject this booking request?')">
-                    <i class="bi bi-x-lg"></i>
-                  </button>
-                </form>
-              </div>
-              {% else %}
-                {% if booking.deposit_status == 'PENDING' %}
-                <details class="text-start">
-                  <summary class="btn btn-outline-success btn-sm">
-                    <i class="bi bi-arrow-return-left me-1"></i>Return
-                  </summary>
-                  <form method="post" enctype="multipart/form-data" action="{% url 'bookings:admin_return_deposit' booking.id %}" class="border rounded p-2 mt-2" style="min-width: 230px;">
-                    {% csrf_token %}
-                    <select name="deposit_return_method" class="form-select form-select-sm mb-2" required>
-                      <option value="">Return method</option>
-                      <option value="GCash">GCash</option>
-                      <option value="Bank Transfer">Bank Transfer</option>
-                      <option value="Cash">Cash</option>
-                      <option value="Other">Other</option>
-                    </select>
-                    <input type="text" name="deposit_return_reference" class="form-control form-control-sm mb-2" placeholder="Reference / transaction ID">
-                    <input type="file" name="deposit_return_proof" class="form-control form-control-sm mb-2" accept=".jpg,.jpeg,.png,.pdf">
-                    <textarea name="deposit_return_remarks" class="form-control form-control-sm mb-2" rows="2" placeholder="Remarks for member"></textarea>
-                    <button type="submit" class="btn btn-success btn-sm w-100"
-                      onclick="return confirm('Save deposit return details?')">
-                      Save Return
-                    </button>
-                  </form>
-                </details>
-                {% else %}
-                <span class="text-muted small">{{ booking.admin_remarks|default:"-" }}</span>
-                {% endif %}
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Member</th>
+                        <th>Amenity</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Guests</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                        <th>Deposit</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for booking in bookings %}
+
+                    <tr>
+
+                        <!-- MEMBER -->
+                        <td class="fw-semibold">
+                            {{ booking.member.get_full_name|default:booking.member.username }}
+                        </td>
+
+
+                        <!-- AMENITY -->
+                        <td>
+                            {{ booking.amenity.name }}
+                        </td>
+
+
+                        <!-- DATE -->
+                        <td class="text-nowrap">
+                            {{ booking.booking_date|date:"M d, Y" }}
+                        </td>
+
+
+                        <!-- TIME -->
+                        <td class="text-nowrap">
+
+                            {% if booking.start_time and booking.end_time %}
+
+                                {{ booking.start_time|time:"h:i A" }}
+                                -
+                                {{ booking.end_time|time:"h:i A" }}
+
+                            {% else %}
+
+                                <span class="text-muted">
+                                    Not specified
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- GUESTS -->
+                        <td>
+                            {{ booking.number_of_guests }}
+                        </td>
+
+
+                        <!-- PURPOSE -->
+                        <td
+                            class="text-muted small"
+                            style="max-width:220px;"
+                        >
+                            {{ booking.purpose|default:"-"|truncatechars:40 }}
+                        </td>
+
+
+                        <!-- ==================================================
+                             STATUS
+                        =================================================== -->
+
+                        <td>
+
+                            {% if booking.status == 'PENDING' %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Pending
+                                </span>
+
+                            {% elif booking.status == 'APPROVED' %}
+
+                                <span class="badge bg-success">
+                                    Approved
+                                </span>
+
+                            {% elif booking.status == 'REJECTED' %}
+
+                                <span class="badge bg-danger">
+                                    Rejected
+                                </span>
+
+                            {% elif booking.status == 'CANCELLED' %}
+
+                                <span class="badge bg-secondary">
+                                    Cancelled
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    {{ booking.status }}
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ==================================================
+                             DEPOSIT
+                        =================================================== -->
+
+                        <td>
+
+                            {% if booking.deposit_status == 'PENDING' %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Pending Return
+                                </span>
+
+
+                            {% elif booking.deposit_status == 'RETURNED' %}
+
+                                <span class="badge bg-success">
+                                    Returned
+                                </span>
+
+                                {% if booking.deposit_return_method %}
+
+                                    <div class="small text-muted mt-1">
+                                        {{ booking.deposit_return_method }}
+                                    </div>
+
+                                {% endif %}
+
+                                {% if booking.deposit_return_reference %}
+
+                                    <div class="small text-muted">
+                                        Ref: {{ booking.deposit_return_reference }}
+                                    </div>
+
+                                {% endif %}
+
+
+                            {% elif booking.deposit_status == 'DEDUCTED' %}
+
+                                <span class="badge bg-info text-dark">
+                                    Deducted
+                                </span>
+
+
+                            {% elif booking.deposit_status == 'FORFEITED' %}
+
+                                <span class="badge bg-danger">
+                                    Forfeited
+                                </span>
+
+
+                            {% else %}
+
+                                <span class="text-muted small">
+                                    Not Required
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ==================================================
+                             ACTIONS
+                        =================================================== -->
+
+                        <td class="text-center">
+
+                            {% if booking.status == 'PENDING' %}
+
+                                <div class="d-flex gap-1 justify-content-center">
+
+                                    <!-- APPROVE -->
+
+                                    <form
+                                        method="post"
+                                        action="{% url 'bookings:admin_approve_booking' booking.id %}"
+                                    >
+
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="hidden"
+                                            name="admin_remarks"
+                                            value=""
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-success btn-sm"
+                                            title="Approve booking"
+                                            onclick="return confirm('Approve this booking request?');"
+                                        >
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+
+                                    </form>
+
+
+                                    <!-- REJECT -->
+
+                                    <form
+                                        method="post"
+                                        action="{% url 'bookings:admin_reject_booking' booking.id %}"
+                                        onsubmit="return addRejectReason(this, 'booking');"
+                                    >
+
+                                        {% csrf_token %}
+
+                                        <input
+                                            type="hidden"
+                                            name="admin_remarks"
+                                            value=""
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="btn btn-danger btn-sm"
+                                            title="Reject booking"
+                                        >
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+
+                            {% else %}
+
+
+                                <!-- SECURITY DEPOSIT RETURN -->
+
+                                {% if booking.deposit_status == 'PENDING' %}
+
+                                    <details class="text-start">
+
+                                        <summary
+                                            class="btn btn-outline-success btn-sm"
+                                        >
+                                            <i class="bi bi-arrow-return-left me-1"></i>
+                                            Return
+                                        </summary>
+
+
+                                        <form
+                                            method="post"
+                                            enctype="multipart/form-data"
+                                            action="{% url 'bookings:admin_return_deposit' booking.id %}"
+                                            class="border rounded p-2 mt-2 bg-white"
+                                            style="min-width:250px;"
+                                        >
+
+                                            {% csrf_token %}
+
+
+                                            <!-- RETURN METHOD -->
+
+                                            <label class="form-label small fw-semibold mb-1">
+                                                Return Method
+                                            </label>
+
+                                            <select
+                                                name="deposit_return_method"
+                                                class="form-select form-select-sm mb-2"
+                                                required
+                                            >
+
+                                                <option value="">
+                                                    Select method
+                                                </option>
+
+                                                <option value="GCash">
+                                                    GCash
+                                                </option>
+
+                                                <option value="Bank Transfer">
+                                                    Bank Transfer
+                                                </option>
+
+                                                <option value="Cash">
+                                                    Cash
+                                                </option>
+
+                                                <option value="Other">
+                                                    Other
+                                                </option>
+
+                                            </select>
+
+
+                                            <!-- REFERENCE -->
+
+                                            <label class="form-label small fw-semibold mb-1">
+                                                Reference / Transaction ID
+                                            </label>
+
+                                            <input
+                                                type="text"
+                                                name="deposit_return_reference"
+                                                class="form-control form-control-sm mb-2"
+                                                placeholder="Optional reference number"
+                                            >
+
+
+                                            <!-- PROOF -->
+
+                                            <label class="form-label small fw-semibold mb-1">
+                                                Return Proof
+                                            </label>
+
+                                            <input
+                                                type="file"
+                                                name="deposit_return_proof"
+                                                class="form-control form-control-sm mb-2"
+                                                accept=".jpg,.jpeg,.png,.pdf"
+                                            >
+
+
+                                            <!-- REMARKS -->
+
+                                            <label class="form-label small fw-semibold mb-1">
+                                                Remarks
+                                            </label>
+
+                                            <textarea
+                                                name="deposit_return_remarks"
+                                                class="form-control form-control-sm mb-2"
+                                                rows="2"
+                                                placeholder="Remarks for member"
+                                            ></textarea>
+
+
+                                            <!-- SAVE -->
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-success btn-sm w-100"
+                                                onclick="return confirm('Save deposit return details?');"
+                                            >
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Save Return
+                                            </button>
+
+                                        </form>
+
+                                    </details>
+
+
+                                {% else %}
+
+                                    <span class="text-muted small">
+                                        {{ booking.admin_remarks|default:"-" }}
+                                    </span>
+
+                                {% endif %}
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
     </div>
-  </div>
+
 </div>
 
+
+<!-- ============================================================
+     NO RESULTS
+============================================================ -->
+
 {% else %}
+
 <div class="card border-0 shadow-sm">
-  <div class="card-body text-center py-5">
-    <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No booking requests found</h5>
-    <p class="text-muted">No requests match the current filter.</p>
-  </div>
+
+    <div class="card-body text-center py-5">
+
+        <i
+            class="bi bi-inbox text-muted"
+            style="font-size:3rem;"
+        ></i>
+
+
+        {% if status_filter == 'PENDING' %}
+
+            <h5 class="mt-3">
+                No pending booking requests
+            </h5>
+
+            <p class="text-muted mb-0">
+                There are currently no booking requests waiting for approval.
+            </p>
+
+
+        {% elif status_filter == 'APPROVED' %}
+
+            <h5 class="mt-3">
+                No approved bookings found
+            </h5>
+
+            <p class="text-muted mb-0">
+                There are currently no approved booking requests.
+            </p>
+
+
+        {% elif status_filter == 'REJECTED' %}
+
+            <h5 class="mt-3">
+                No rejected bookings found
+            </h5>
+
+            <p class="text-muted mb-0">
+                There are currently no rejected booking requests.
+            </p>
+
+
+        {% elif status_filter == 'CANCELLED' %}
+
+            <h5 class="mt-3">
+                No cancelled bookings found
+            </h5>
+
+            <p class="text-muted mb-0">
+                There are currently no cancelled booking requests.
+            </p>
+
+
+        {% elif status_filter == 'ALL' %}
+
+            <h5 class="mt-3">
+                No bookings found
+            </h5>
+
+            <p class="text-muted mb-0">
+                There are currently no booking requests in the system.
+            </p>
+
+
+        {% else %}
+
+            <h5 class="mt-3">
+                No booking requests found
+            </h5>
+
+            <p class="text-muted mb-0">
+                No booking requests match the current filter.
+            </p>
+
+        {% endif %}
+
+    </div>
+
 </div>
+
 {% endif %}
 
 
+<!-- ============================================================
+     PAGINATION
+============================================================ -->
+
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+
 <script>
-  function addRejectReason(form, label) {
-    const reason = prompt(`Why reject this ${label} request?`);
-    if (!reason || !reason.trim()) return false;
-    form.querySelector('[name="admin_remarks"]').value = reason.trim();
-    return confirm(`Reject this ${label} request?`);
-  }
+
+function addRejectReason(form, label) {
+
+    const reason = prompt(
+        `Why reject this ${label} request?`
+    );
+
+    if (!reason || !reason.trim()) {
+        return false;
+    }
+
+    const remarksInput =
+        form.querySelector(
+            '[name="admin_remarks"]'
+        );
+
+    if (remarksInput) {
+        remarksInput.value = reason.trim();
+    }
+
+    return confirm(
+        `Reject this ${label} request?`
+    );
+}
+
 </script>
 
 {% endblock %}

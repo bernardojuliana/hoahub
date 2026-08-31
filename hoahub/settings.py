@@ -49,7 +49,7 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(','
 
 # Trust the ngrok domain for CSRF so POST forms work over the tunnel
 CSRF_TRUSTED_ORIGINS = [
-    'https://lionel-gorilloid-goadingly.ngrok-free.dev',
+    'https://capacity-strung-retrial.ngrok-free.dev',
     'https://hoahub.cgtechnprints.app',
 ]
 

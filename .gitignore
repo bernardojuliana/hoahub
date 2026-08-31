@@ -1,51 +1,77 @@
-# FILE: .gitignore
-# WHAT IT IS: Git ignore rules
-# WHAT IT DOES: Tells git which files/folders to never commit to version control
-# WHY IT EXISTS: Keeps sensitive files (.env, passwords) and junk files out of the repo
+# =========================
+# SECRETS / ENVIRONMENT
+# =========================
 
-# --- IMPORTANT: Secrets ---
-# Never commit the .env file — it contains your SECRET_KEY and database password!
-hoahub/.env
 .env
+.env.*
+!.env.example
 
-# --- Python ---
+
+# =========================
+# PYTHON
+# =========================
+
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
 .Python
+
 *.egg
 *.egg-info/
-dist/
+
 build/
+dist/
 eggs/
 parts/
-var/
 sdist/
 develop-eggs/
 .installed.cfg
+
 lib/
 lib64/
 
-# --- Virtual Environments ---
+
+# =========================
+# VIRTUAL ENVIRONMENTS
+# =========================
+
 venv/
 env/
 .venv/
 ENV/
 
-# --- Django ---
+
+# =========================
+# DJANGO
+# =========================
+
 db.sqlite3
 staticfiles/
 media/
 
-# --- IDE Files ---
+
+# =========================
+# IDE / EDITOR FILES
+# =========================
+
 .vscode/
 .idea/
+
 *.swp
 *.swo
 
-# --- OS Files ---
+
+# =========================
+# OPERATING SYSTEM FILES
+# =========================
+
 .DS_Store
 Thumbs.db
 
-.hkey
+
+# =========================
+# LOG FILES
+# =========================
+
+*.log

@@ -1,23 +1,48 @@
+<!--
+FILE: templates/assets/borrow_request_form.html
+WHAT IT IS: Asset borrow request form
+WHAT IT DOES: Allows members to request available assets for specific dates
+WHY IT EXISTS: Members need to submit asset borrowing requests
+-->
+
 {% extends "base.html" %}
 
 {% block title %}Borrow Request — {{ asset.name }}{% endblock %}
 
 {% block content %}
+
 <div class="row justify-content-center">
   <div class="col-md-7">
     <div class="card border-0 shadow-sm">
       <div class="card-body p-4">
 
+        <!-- Asset Information -->
         <h5 class="fw-bold mb-1">
-          <i class="bi bi-hand-index me-2 text-primary"></i>Request to Borrow
+          <i class="bi bi-hand-index me-2 text-primary"></i>
+          Request to Borrow
         </h5>
-        <p class="text-muted small mb-4">Asset: <strong>{{ asset.name }}</strong> &mdash; {{ asset.quantity_available }} unit(s) available</p>
 
+        <p class="text-muted small mb-4">
+          Asset:
+          <strong>{{ asset.name }}</strong>
+          &mdash;
+          {{ asset.quantity_available }} unit(s) available
+        </p>
+
+
+        <!-- Fee Information -->
         {% if fee_per_unit > 0 %}
         <div class="alert {% if user_is_homeowner %}alert-info{% else %}alert-warning{% endif %} d-flex align-items-start gap-2 mb-4">
+
           <i class="bi {% if user_is_homeowner %}bi-shield-check{% else %}bi-cash-coin{% endif %} mt-1 flex-shrink-0"></i>
+
           <div>
-            <strong>{{ fee_label }}: ₱{{ fee_per_unit }} per unit</strong><br>
+            <strong>
+              {{ fee_label }}: ₱{{ fee_per_unit }} per unit
+            </strong>
+
+            <br>
+
             <span class="small">
               {% if user_is_homeowner %}
                 A refundable security deposit will be collected before you receive the asset.
@@ -27,59 +52,159 @@
               {% endif %}
             </span>
           </div>
+
         </div>
         {% endif %}
 
-        <form method="post" onsubmit="return confirm('Submit this borrow request?')">
+
+        <!-- Borrow Request Form -->
+        <form
+          method="post"
+          id="borrowForm"
+          data-max-available="{{ asset.quantity_available }}"
+          data-fee-per-unit="{{ fee_per_unit }}"
+          data-fee-label="{{ fee_label }}"
+        >
+
           {% csrf_token %}
 
+
+          <!-- Number of Units -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Number of Units <span class="text-danger">*</span></label>
+
+            <label class="form-label fw-semibold">
+              Number of Units
+              <span class="text-danger">*</span>
+            </label>
+
             {{ form.quantity_requested }}
-            <div class="form-text">Max available: {{ asset.quantity_available }}</div>
+
+            <div class="form-text">
+              Max available: {{ asset.quantity_available }}
+            </div>
+
+            <div
+              id="quantity-error"
+              class="text-danger small mt-1 d-none"
+            ></div>
+
             {% if fee_per_unit > 0 %}
-            <div class="form-text text-primary" id="fee-preview"></div>
+            <div
+              class="form-text text-primary"
+              id="fee-preview"
+            ></div>
             {% endif %}
+
             {% if form.quantity_requested.errors %}
-              <div class="text-danger small mt-1">{{ form.quantity_requested.errors.0 }}</div>
+            <div class="text-danger small mt-1">
+              {{ form.quantity_requested.errors.0 }}
+            </div>
             {% endif %}
+
           </div>
 
+
+          <!-- Purpose -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Purpose <span class="text-danger">*</span></label>
+
+            <label class="form-label fw-semibold">
+              Purpose
+              <span class="text-danger">*</span>
+            </label>
+
             {{ form.purpose }}
+
             {% if form.purpose.errors %}
-              <div class="text-danger small mt-1">{{ form.purpose.errors.0 }}</div>
+            <div class="text-danger small mt-1">
+              {{ form.purpose.errors.0 }}
+            </div>
             {% endif %}
+
           </div>
 
+
+          <!-- Borrow and Return Dates -->
           <div class="row mb-3">
+
+            <!-- Borrow Date -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Borrow Date <span class="text-danger">*</span></label>
+
+              <label class="form-label fw-semibold">
+                Borrow Date
+                <span class="text-danger">*</span>
+              </label>
+
               {{ form.borrow_date }}
+
+              <div
+                id="borrow-date-error"
+                class="text-danger small mt-1 d-none"
+              ></div>
+
               {% if form.borrow_date.errors %}
-                <div class="text-danger small mt-1">{{ form.borrow_date.errors.0 }}</div>
+              <div class="text-danger small mt-1">
+                {{ form.borrow_date.errors.0 }}
+              </div>
               {% endif %}
+
             </div>
+
+
+            <!-- Return Date -->
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Return Date <span class="text-danger">*</span></label>
+
+              <label class="form-label fw-semibold">
+                Return Date
+                <span class="text-danger">*</span>
+              </label>
+
               {{ form.return_date }}
+
+              <div
+                id="return-date-error"
+                class="text-danger small mt-1 d-none"
+              ></div>
+
               {% if form.return_date.errors %}
-                <div class="text-danger small mt-1">{{ form.return_date.errors.0 }}</div>
+              <div class="text-danger small mt-1">
+                {{ form.return_date.errors.0 }}
+              </div>
               {% endif %}
+
             </div>
+
           </div>
 
+
+          <!-- Form Errors -->
           {% if form.non_field_errors %}
-          <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+          <div class="alert alert-danger">
+            {{ form.non_field_errors.0 }}
+          </div>
           {% endif %}
 
+
+          <!-- Buttons -->
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-              <i class="bi bi-send me-1"></i> Submit Request
+
+            <button
+              type="submit"
+              id="submitBorrowBtn"
+              class="btn btn-primary"
+            >
+              <i class="bi bi-send me-1"></i>
+              Submit Request
             </button>
-            <a href="{% url 'assets:asset_list' %}" class="btn btn-outline-secondary">Cancel</a>
+
+            <a
+              href="{% url 'assets:asset_list' %}"
+              class="btn btn-outline-secondary"
+            >
+              Cancel
+            </a>
+
           </div>
+
         </form>
 
       </div>
@@ -87,23 +212,494 @@
   </div>
 </div>
 
-{% if fee_per_unit > 0 %}
+
 <script>
-  const feePerUnit  = {{ fee_per_unit }};
-  const feeLabel    = "{{ fee_label }}";
-  const qtyInput    = document.querySelector('[name="quantity_requested"]');
-  const feePreview  = document.getElementById('fee-preview');
+document.addEventListener("DOMContentLoaded", function () {
 
-  function updateFeePreview() {
-    const qty   = parseInt(qtyInput.value) || 0;
-    const total = (feePerUnit * qty).toFixed(2);
-    feePreview.textContent = qty > 0
-      ? `Estimated ${feeLabel}: ₱${total}`
-      : '';
-  }
+    // Form Elements
+    const form =
+        document.getElementById("borrowForm");
 
-  qtyInput.addEventListener('input', updateFeePreview);
-  updateFeePreview();
+    const qtyInput =
+        document.querySelector('[name="quantity_requested"]');
+
+    const submitBtn =
+        document.getElementById("submitBorrowBtn");
+
+    const quantityError =
+        document.getElementById("quantity-error");
+
+    const feePreview =
+        document.getElementById("fee-preview");
+
+    const borrowDateInput =
+        document.querySelector('[name="borrow_date"]');
+
+    const returnDateInput =
+        document.querySelector('[name="return_date"]');
+
+    const borrowDateError =
+        document.getElementById("borrow-date-error");
+
+    const returnDateError =
+        document.getElementById("return-date-error");
+
+
+    // Asset Values
+    const maxAvailable =
+        Number(form.dataset.maxAvailable);
+
+    const feePerUnit =
+        Number(form.dataset.feePerUnit || 0);
+
+    const feeLabel =
+        form.dataset.feeLabel || "Fee";
+
+
+    // Current Date
+    const today = new Date();
+
+    const year =
+        today.getFullYear();
+
+    const month =
+        String(today.getMonth() + 1).padStart(2, "0");
+
+    const day =
+        String(today.getDate()).padStart(2, "0");
+
+    const todayString =
+        year + "-" + month + "-" + day;
+
+
+    // Date Limits
+    if (borrowDateInput) {
+        borrowDateInput.setAttribute(
+            "min",
+            todayString
+        );
+    }
+
+    if (returnDateInput) {
+        returnDateInput.setAttribute(
+            "min",
+            todayString
+        );
+    }
+
+
+    // Quantity Limits
+    if (qtyInput) {
+        qtyInput.setAttribute("min", "1");
+        qtyInput.setAttribute(
+            "max",
+            maxAvailable
+        );
+        qtyInput.setAttribute("step", "1");
+    }
+
+
+    // Quantity Error
+    function showQuantityError(message) {
+
+        submitBtn.disabled = true;
+
+        qtyInput.classList.add(
+            "is-invalid"
+        );
+
+        quantityError.textContent =
+            message;
+
+        quantityError.classList.remove(
+            "d-none"
+        );
+
+    }
+
+
+    // Clear Quantity Error
+    function clearQuantityError() {
+
+        submitBtn.disabled = false;
+
+        qtyInput.classList.remove(
+            "is-invalid"
+        );
+
+        quantityError.textContent = "";
+
+        quantityError.classList.add(
+            "d-none"
+        );
+
+    }
+
+
+    // Fee Preview
+    function updateFeePreview(quantity) {
+
+        if (!feePreview) {
+            return;
+        }
+
+        if (
+            Number.isInteger(quantity) &&
+            quantity >= 1 &&
+            quantity <= maxAvailable &&
+            feePerUnit > 0
+        ) {
+
+            const total =
+                (feePerUnit * quantity).toFixed(2);
+
+            feePreview.textContent =
+                "Estimated " +
+                feeLabel +
+                ": ₱" +
+                total;
+
+        } else {
+
+            feePreview.textContent = "";
+
+        }
+
+    }
+
+
+    // Quantity Validation
+    function validateQuantity() {
+
+        if (!qtyInput) {
+            return true;
+        }
+
+        const value =
+            qtyInput.value.trim();
+
+
+        if (value === "") {
+
+            clearQuantityError();
+
+            updateFeePreview(0);
+
+            return true;
+
+        }
+
+
+        const quantity =
+            Number(value);
+
+
+        if (!Number.isInteger(quantity)) {
+
+            showQuantityError(
+                "Please enter a whole number."
+            );
+
+            updateFeePreview(quantity);
+
+            return false;
+
+        }
+
+
+        if (quantity < 1) {
+
+            showQuantityError(
+                "Minimum quantity is 1."
+            );
+
+            updateFeePreview(quantity);
+
+            return false;
+
+        }
+
+
+        if (quantity > maxAvailable) {
+
+            showQuantityError(
+                "You can only request up to " +
+                maxAvailable +
+                " unit(s)."
+            );
+
+            updateFeePreview(quantity);
+
+            return false;
+
+        }
+
+
+        clearQuantityError();
+
+        updateFeePreview(quantity);
+
+        return true;
+
+    }
+
+
+    // Borrow Date Validation
+    function validateBorrowDate() {
+
+        if (!borrowDateInput) {
+            return true;
+        }
+
+        const value =
+            borrowDateInput.value;
+
+
+        if (!value) {
+
+            borrowDateInput.classList.remove(
+                "is-invalid"
+            );
+
+            borrowDateError.classList.add(
+                "d-none"
+            );
+
+            borrowDateError.textContent = "";
+
+            return true;
+
+        }
+
+
+        if (value < todayString) {
+
+            borrowDateInput.classList.add(
+                "is-invalid"
+            );
+
+            borrowDateError.textContent =
+                "Borrow date cannot be in the past.";
+
+            borrowDateError.classList.remove(
+                "d-none"
+            );
+
+            return false;
+
+        }
+
+
+        borrowDateInput.classList.remove(
+            "is-invalid"
+        );
+
+        borrowDateError.classList.add(
+            "d-none"
+        );
+
+        borrowDateError.textContent = "";
+
+
+        // Return Date Limit
+        if (returnDateInput) {
+
+            returnDateInput.setAttribute(
+                "min",
+                value
+            );
+
+            if (
+                returnDateInput.value &&
+                returnDateInput.value < value
+            ) {
+
+                returnDateInput.value = "";
+
+            }
+
+        }
+
+
+        return true;
+
+    }
+
+
+    // Return Date Validation
+    function validateReturnDate() {
+
+        if (!returnDateInput) {
+            return true;
+        }
+
+        const value =
+            returnDateInput.value;
+
+
+        if (!value) {
+
+            returnDateInput.classList.remove(
+                "is-invalid"
+            );
+
+            returnDateError.classList.add(
+                "d-none"
+            );
+
+            returnDateError.textContent = "";
+
+            return true;
+
+        }
+
+
+        if (value < todayString) {
+
+            returnDateInput.classList.add(
+                "is-invalid"
+            );
+
+            returnDateError.textContent =
+                "Return date cannot be in the past.";
+
+            returnDateError.classList.remove(
+                "d-none"
+            );
+
+            return false;
+
+        }
+
+
+        if (
+            borrowDateInput &&
+            borrowDateInput.value &&
+            value < borrowDateInput.value
+        ) {
+
+            returnDateInput.classList.add(
+                "is-invalid"
+            );
+
+            returnDateError.textContent =
+                "Return date cannot be before the borrow date.";
+
+            returnDateError.classList.remove(
+                "d-none"
+            );
+
+            return false;
+
+        }
+
+
+        returnDateInput.classList.remove(
+            "is-invalid"
+        );
+
+        returnDateError.classList.add(
+            "d-none"
+        );
+
+        returnDateError.textContent = "";
+
+        return true;
+
+    }
+
+
+    // Quantity Input
+    if (qtyInput) {
+
+        qtyInput.addEventListener(
+            "input",
+            validateQuantity
+        );
+
+    }
+
+
+    // Borrow Date Input
+    if (borrowDateInput) {
+
+        borrowDateInput.addEventListener(
+            "change",
+            function () {
+
+                validateBorrowDate();
+
+                validateReturnDate();
+
+            }
+        );
+
+    }
+
+
+    // Return Date Input
+    if (returnDateInput) {
+
+        returnDateInput.addEventListener(
+            "change",
+            validateReturnDate
+        );
+
+    }
+
+
+    // Form Submission
+    form.addEventListener(
+        "submit",
+        function (event) {
+
+            const quantityValid =
+                validateQuantity();
+
+            const borrowDateValid =
+                validateBorrowDate();
+
+            const returnDateValid =
+                validateReturnDate();
+
+
+            if (
+                !quantityValid ||
+                !borrowDateValid ||
+                !returnDateValid
+            ) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+
+            const confirmed =
+                confirm(
+                    "Submit this borrow request?"
+                );
+
+
+            if (!confirmed) {
+
+                event.preventDefault();
+
+            }
+
+        }
+    );
+
+
+    // Initial Validation
+    validateQuantity();
+
+    validateBorrowDate();
+
+    validateReturnDate();
+
+});
 </script>
-{% endif %}
+
 {% endblock %}

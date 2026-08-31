@@ -1,26 +1,24 @@
 ﻿"""
 FILE: dashboard/views.py
 WHAT IT IS: View functions for the dashboard and reports
-WHAT IT DOES: Handles role-based dashboards and admin CSV report exports
-WHY IT EXISTS: After login, users are routed to their dashboard.
-               Admins also get access to system-wide reports.
-
-Views defined here:
-  index_redirect         â†’ redirects / to /dashboard/home/
-  dashboard_home         â†’ shows admin or member dashboard based on role
-  reports_home           â†’ admin: reports overview page with filters
-  export_payments_csv    â†’ admin: downloads payment summary as CSV
-  export_assets_csv      â†’ admin: downloads asset usage as CSV
-  export_bookings_csv    â†’ admin: downloads booking history as CSV
+WHAT IT DOES:
+- Admin dashboard
+- Member dashboard
+- Calendar events
+- Reports
+- CSV exports
 """
 
 import csv
 import json
+
 from datetime import date
+
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.utils import timezone
+from django.db.models import Q
 
 from accounts.models import CustomUser, UserRole
 from payments.models import Due, Payment, PaymentStatus
@@ -28,378 +26,1405 @@ from assets.models import Asset, BorrowRequest, BorrowStatus
 from bookings.models import Booking, BookingStatus
 
 
-# --- SECTION: Helper â€” Admin Access Check ---
+# ============================================================
+# ADMIN ACCESS DECORATOR
+# ============================================================
 
 def admin_required(view_func):
-    """Decorator to restrict a view to ADMIN role users only."""
+
     def wrapper(request, *args, **kwargs):
+
         if not request.user.is_authenticated:
             return redirect('accounts:login')
+
         if request.user.role != UserRole.ADMIN:
+
             from django.contrib import messages
-            messages.error(request, "You do not have permission to access that page.")
+
+            messages.error(
+                request,
+                "You do not have permission to access that page."
+            )
+
             return redirect('dashboard:home')
-        return view_func(request, *args, **kwargs)
+
+        return view_func(
+            request,
+            *args,
+            **kwargs
+        )
+
     wrapper.__name__ = view_func.__name__
+
     return wrapper
 
 
-# --- SECTION: Root Redirect ---
+# ============================================================
+# ROOT REDIRECT
+# ============================================================
 
 def index_redirect(request):
-    """Redirect the root URL to the dashboard home."""
-    return redirect('dashboard:home')
+
+    return redirect(
+        'dashboard:home'
+    )
 
 
-# --- SECTION: Dashboard Home ---
-# Purpose: Show the correct dashboard based on the user's role.
+# ============================================================
+# DASHBOARD HOME
+# ============================================================
 
 @login_required
 def dashboard_home(request):
-    """
-    Routes to admin or member dashboard based on the user's role.
-    Admin sees system overview with real counts.
-    Members see their personal info and status.
-    """
+
     user = request.user
 
+
+    # ========================================================
+    # ADMIN DASHBOARD
+    # ========================================================
+
     if user.role == UserRole.ADMIN:
-        from community.models import Complaint, ComplaintStatus, Announcement
+
+        from community.models import (
+            Complaint,
+            ComplaintStatus,
+            Announcement,
+        )
+
         from django.db.models import Sum
 
-        # Stat cards
-        pending_approvals = CustomUser.objects.filter(is_approved=False, is_active=False).count()
-        pending_payments  = Payment.objects.filter(status=PaymentStatus.PENDING).count()
-        pending_bookings  = Booking.objects.filter(status=BookingStatus.PENDING).count()
-        open_complaints   = Complaint.objects.exclude(status=ComplaintStatus.RESOLVED).count()
 
-        # Monthly payment chart — last 6 months of verified payments
-        MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+        # ----------------------------------------------------
+        # STAT CARDS
+        # ----------------------------------------------------
+
+        pending_approvals = (
+            CustomUser.objects.filter(
+                is_approved=False,
+                is_active=False,
+                email_verified=True,
+            ).count()
+        )
+
+
+        pending_payments = (
+            Payment.objects.filter(
+                status=PaymentStatus.PENDING
+            ).count()
+        )
+
+
+        pending_bookings = (
+            Booking.objects.filter(
+                status=BookingStatus.PENDING
+            ).count()
+        )
+
+
+        open_complaints = (
+            Complaint.objects.exclude(
+                status=ComplaintStatus.RESOLVED
+            ).count()
+        )
+
+
+        # ----------------------------------------------------
+        # PAYMENT CHART
+        # ----------------------------------------------------
+
+        MONTH_ABBR = [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+        ]
+
+
         today = date.today()
+
         chart_labels = []
         chart_data = []
+
+
         for i in range(5, -1, -1):
-            m = today.month - i
-            y = today.year
-            while m <= 0:
-                m += 12
-                y -= 1
-            total = Payment.objects.filter(
-                status=PaymentStatus.VERIFIED,
-                date_submitted__year=y,
-                date_submitted__month=m,
-            ).aggregate(t=Sum('amount_paid'))['t'] or 0
-            chart_labels.append(f"{MONTH_ABBR[m - 1]} {y}")
-            chart_data.append(float(total))
 
-        # Recent announcements (last 5)
-        recent_announcements = Announcement.objects.order_by('-date_created')[:5]
+            month = today.month - i
+            year = today.year
 
-        # Calendar events: approved (blue) + pending (orange) bookings
-        _SLOT_TIMES = {
-            'MORNING':   ('06:00:00', '12:00:00'),
-            'AFTERNOON': ('12:00:00', '18:00:00'),
-            'EVENING':   ('18:00:00', '22:00:00'),
-            'FULL_DAY':  ('06:00:00', '22:00:00'),
-        }
+
+            while month <= 0:
+
+                month += 12
+                year -= 1
+
+
+            total = (
+                Payment.objects
+                .filter(
+                    status=PaymentStatus.VERIFIED,
+                    date_submitted__year=year,
+                    date_submitted__month=month,
+                )
+                .aggregate(
+                    total=Sum('amount_paid')
+                )['total']
+                or 0
+            )
+
+
+            chart_labels.append(
+                f"{MONTH_ABBR[month - 1]} {year}"
+            )
+
+            chart_data.append(
+                float(total)
+            )
+
+
+        # ----------------------------------------------------
+        # ANNOUNCEMENTS
+        # ----------------------------------------------------
+
+        recent_announcements = (
+            Announcement.objects
+            .order_by('-date_created')[:5]
+        )
+
+
+        # ====================================================
+        # ADMIN BOOKING CALENDAR
+        # ====================================================
+
         calendar_events = []
-        all_bookings = Booking.objects.filter(
-            status__in=[BookingStatus.APPROVED, BookingStatus.PENDING]
-        ).select_related('member', 'amenity')
-        for b in all_bookings:
-            start_t, end_t = _SLOT_TIMES.get(b.time_slot, ('06:00:00', '22:00:00'))
-            name = b.member.get_full_name() or b.member.username
-            calendar_events.append({
-                'title': f"{b.amenity.name} – {name}",
-                'start': f"{b.booking_date}T{start_t}",
-                'end':   f"{b.booking_date}T{end_t}",
-                'color': '#0d6efd' if b.status == BookingStatus.APPROVED else '#fd7e14',
-                'extendedProps': {
-                    'status':    b.status,
-                    'type':      'booking',
-                    'amenity':   b.amenity.name,
-                    'member':    name,
-                    'date':      b.booking_date.strftime('%B %d, %Y'),
-                    'slot':      b.get_time_slot_display(),
-                    'purpose':   b.purpose,
-                    'guests':    b.number_of_guests,
-                    'remarks':   b.admin_remarks or '',
-                },
-            })
 
-        return render(request, 'dashboard/admin_dashboard.html', {
-            'pending_count':        pending_approvals,
-            'pending_payments':     pending_payments,
-            'pending_bookings':     pending_bookings,
-            'open_complaints':      open_complaints,
-            'chart_labels':         json.dumps(chart_labels),
-            'chart_data':           json.dumps(chart_data),
-            'recent_announcements': recent_announcements,
-            'calendar_events':      json.dumps(calendar_events),
-        })
+
+        all_bookings = (
+            Booking.objects
+            .filter(
+                status__in=[
+                    BookingStatus.APPROVED,
+                    BookingStatus.PENDING,
+                ]
+            )
+            .select_related(
+                'member',
+                'amenity',
+            )
+            .order_by(
+                'booking_date',
+                'start_time',
+            )
+        )
+
+
+        for booking in all_bookings:
+
+            member_name = (
+                booking.member.get_full_name()
+                or booking.member.username
+            )
+
+
+            # ------------------------------------------------
+            # EXACT BOOKED TIME
+            # ------------------------------------------------
+
+            if (
+                booking.start_time
+                and booking.end_time
+            ):
+
+                exact_time = (
+                    booking.start_time.strftime(
+                        '%I:%M %p'
+                    )
+                    +
+                    ' - '
+                    +
+                    booking.end_time.strftime(
+                        '%I:%M %p'
+                    )
+                )
+
+            else:
+
+                exact_time = (
+                    'Not specified'
+                )
+
+
+            # ------------------------------------------------
+            # EVENT START
+            # ------------------------------------------------
+
+            if booking.start_time:
+
+                event_start = (
+                    booking.booking_date.isoformat()
+                    +
+                    'T'
+                    +
+                    booking.start_time.strftime(
+                        '%H:%M:%S'
+                    )
+                )
+
+                is_all_day = False
+
+            else:
+
+                event_start = (
+                    booking.booking_date.isoformat()
+                )
+
+                is_all_day = True
+
+
+            # ------------------------------------------------
+            # EVENT END
+            # ------------------------------------------------
+
+            event_end = None
+
+
+            if booking.end_time:
+
+                event_end = (
+                    booking.booking_date.isoformat()
+                    +
+                    'T'
+                    +
+                    booking.end_time.strftime(
+                        '%H:%M:%S'
+                    )
+                )
+
+
+            # ------------------------------------------------
+            # EVENT OBJECT
+            # ------------------------------------------------
+
+            event = {
+
+                'id': booking.id,
+
+                'title': (
+                    f"{booking.amenity.name} – "
+                    f"{member_name}"
+                ),
+
+                'start': event_start,
+
+                'allDay': is_all_day,
+
+                'backgroundColor': (
+                    '#0d6efd'
+                    if booking.status == BookingStatus.APPROVED
+                    else '#fd7e14'
+                ),
+
+                'borderColor': (
+                    '#0d6efd'
+                    if booking.status == BookingStatus.APPROVED
+                    else '#fd7e14'
+                ),
+
+                'textColor': '#ffffff',
+
+                'extendedProps': {
+
+                    'booking_id':
+                        booking.id,
+
+                    'type':
+                        'booking',
+
+                    'status':
+                        booking.status,
+
+                    'amenity':
+                        booking.amenity.name,
+
+                    'member':
+                        member_name,
+
+                    'date':
+                        booking.booking_date.strftime(
+                            '%B %d, %Y'
+                        ),
+
+                    # Exact time from database
+                    'exact_time':
+                        exact_time,
+
+                    # Backward-compatible value
+                    'slot':
+                        exact_time,
+
+                    'purpose':
+                        booking.purpose
+                        or 'N/A',
+
+                    'guests':
+                        (
+                            booking.number_of_guests
+                            if booking.number_of_guests is not None
+                            else 0
+                        ),
+
+                    'remarks':
+                        booking.admin_remarks
+                        or '',
+                },
+            }
+
+
+            if event_end:
+
+                event['end'] = (
+                    event_end
+                )
+
+
+            calendar_events.append(
+                event
+            )
+
+
+        # ----------------------------------------------------
+        # ADMIN RENDER
+        # ----------------------------------------------------
+
+        return render(
+            request,
+            'dashboard/admin_dashboard.html',
+            {
+
+                'pending_count':
+                    pending_approvals,
+
+                'pending_payments':
+                    pending_payments,
+
+                'pending_bookings':
+                    pending_bookings,
+
+                'open_complaints':
+                    open_complaints,
+
+                'chart_labels':
+                    json.dumps(
+                        chart_labels
+                    ),
+
+                'chart_data':
+                    json.dumps(
+                        chart_data
+                    ),
+
+                'recent_announcements':
+                    recent_announcements,
+
+                'calendar_events':
+                    json.dumps(
+                        calendar_events
+                    ),
+            }
+        )
+
+
+    # ========================================================
+    # MEMBER DASHBOARD
+    # ========================================================
 
     else:
-        # Member dashboard â€” show their own unpaid dues and active bookings
-        from payments.models import Due
 
-        unpaid_dues_count = Due.objects.filter(member=user, is_paid=False).count()
-        active_bookings   = Booking.objects.filter(
-            member=user,
-            status=BookingStatus.APPROVED
-        ).count()
-        is_delinquent     = Due.objects.filter(member=user, is_paid=False).exists() and \
-                            any(d.is_overdue() for d in Due.objects.filter(member=user, is_paid=False))
+        # ----------------------------------------------------
+        # CURRENT LOCAL DATE AND TIME
+        # ----------------------------------------------------
 
-        # Calendar events: member's bookings (green) + due dates (red/yellow)
-        _SLOT_TIMES = {
-            'MORNING':   ('06:00:00', '12:00:00'),
-            'AFTERNOON': ('12:00:00', '18:00:00'),
-            'EVENING':   ('18:00:00', '22:00:00'),
-            'FULL_DAY':  ('06:00:00', '22:00:00'),
-        }
+        now = timezone.localtime()
+
+        today = now.date()
+
+        current_time = now.time()
+
+
+        # ----------------------------------------------------
+        # UNPAID DUES
+        # ----------------------------------------------------
+
+        unpaid_dues = (
+            Due.objects.filter(
+                member=user,
+                is_paid=False,
+            )
+        )
+
+
+        unpaid_dues_count = (
+            unpaid_dues.count()
+        )
+
+
+        # ----------------------------------------------------
+        # DELINQUENCY
+        # ----------------------------------------------------
+
+        is_delinquent = (
+
+            unpaid_dues.exists()
+
+            and any(
+
+                due.is_overdue()
+
+                for due in unpaid_dues
+
+            )
+
+        )
+
+
+        # ====================================================
+        # ACTIVE BOOKINGS
+        #
+        # Active only if:
+        #
+        # 1. Status is APPROVED
+        #
+        # AND
+        #
+        # 2. Date is in the future
+        #
+        # OR
+        #
+        # 3. Booking is today and END TIME
+        #    has not passed yet.
+        # ====================================================
+
+        active_bookings = (
+
+            Booking.objects
+
+            .filter(
+                member=user,
+                status=BookingStatus.APPROVED,
+            )
+
+            .filter(
+
+                Q(
+                    booking_date__gt=today
+                )
+
+                |
+
+                Q(
+                    booking_date=today,
+                    end_time__gt=current_time,
+                )
+
+            )
+
+            .count()
+
+        )
+
+
+        # ====================================================
+        # MEMBER CALENDAR
+        # ====================================================
+
         calendar_events = []
-        member_bookings = Booking.objects.filter(
-            member=user,
-            status=BookingStatus.APPROVED
-        ).select_related('amenity')
-        for b in member_bookings:
-            start_t, end_t = _SLOT_TIMES.get(b.time_slot, ('06:00:00', '22:00:00'))
-            calendar_events.append({
-                'title': b.amenity.name,
-                'start': f"{b.booking_date}T{start_t}",
-                'end':   f"{b.booking_date}T{end_t}",
-                'color': '#198754',
+
+
+        member_bookings = (
+
+            Booking.objects
+
+            .filter(
+                member=user,
+                status=BookingStatus.APPROVED,
+            )
+
+            .select_related(
+                'amenity'
+            )
+
+            .order_by(
+                'booking_date',
+                'start_time',
+            )
+
+        )
+
+
+        for booking in member_bookings:
+
+
+            # ------------------------------------------------
+            # EXACT BOOKING TIME
+            # ------------------------------------------------
+
+            if (
+                booking.start_time
+                and booking.end_time
+            ):
+
+                exact_time = (
+
+                    booking.start_time.strftime(
+                        '%I:%M %p'
+                    )
+
+                    +
+
+                    ' - '
+
+                    +
+
+                    booking.end_time.strftime(
+                        '%I:%M %p'
+                    )
+
+                )
+
+            else:
+
+                exact_time = (
+                    'Not specified'
+                )
+
+
+            # ------------------------------------------------
+            # CALENDAR START
+            # ------------------------------------------------
+
+            if booking.start_time:
+
+                event_start = (
+
+                    booking.booking_date.isoformat()
+
+                    +
+
+                    'T'
+
+                    +
+
+                    booking.start_time.strftime(
+                        '%H:%M:%S'
+                    )
+
+                )
+
+                is_all_day = False
+
+            else:
+
+                event_start = (
+                    booking.booking_date.isoformat()
+                )
+
+                is_all_day = True
+
+
+            # ------------------------------------------------
+            # CALENDAR END
+            # ------------------------------------------------
+
+            event_end = None
+
+
+            if booking.end_time:
+
+                event_end = (
+
+                    booking.booking_date.isoformat()
+
+                    +
+
+                    'T'
+
+                    +
+
+                    booking.end_time.strftime(
+                        '%H:%M:%S'
+                    )
+
+                )
+
+
+            # ------------------------------------------------
+            # MEMBER BOOKING EVENT
+            # ------------------------------------------------
+
+            event = {
+
+                'id':
+                    booking.id,
+
+                'title':
+                    booking.amenity.name,
+
+                'start':
+                    event_start,
+
+                'allDay':
+                    is_all_day,
+
+                'color':
+                    '#198754',
+
                 'extendedProps': {
-                    'type':    'booking',
-                    'amenity': b.amenity.name,
-                    'date':    b.booking_date.strftime('%B %d, %Y'),
-                    'slot':    b.get_time_slot_display(),
-                    'purpose': b.purpose,
-                    'guests':  b.number_of_guests,
-                    'status':  b.status,
-                    'url':     '',
+
+                    'booking_id':
+                        booking.id,
+
+                    'type':
+                        'booking',
+
+                    'amenity':
+                        booking.amenity.name,
+
+                    'date':
+                        booking.booking_date.strftime(
+                            '%B %d, %Y'
+                        ),
+
+                    'exact_time':
+                        exact_time,
+
+                    'slot':
+                        exact_time,
+
+                    'purpose':
+                        booking.purpose
+                        or 'N/A',
+
+                    'guests':
+                        (
+                            booking.number_of_guests
+                            if booking.number_of_guests is not None
+                            else 0
+                        ),
+
+                    'status':
+                        booking.status,
+
+                    'url':
+                        '',
                 },
-            })
-        for d in Due.objects.filter(member=user, is_paid=False):
-            overdue = d.is_overdue()
+
+            }
+
+
+            if event_end:
+
+                event['end'] = (
+                    event_end
+                )
+
+
+            calendar_events.append(
+                event
+            )
+
+
+        # ====================================================
+        # MEMBER DUE CALENDAR
+        # ====================================================
+
+        for due in unpaid_dues:
+
+            overdue = (
+                due.is_overdue()
+            )
+
+
             calendar_events.append({
-                'title':     f"Due: {d.get_due_type_display()}",
-                'start':     str(d.due_date),
-                'allDay':    True,
-                'color':     '#dc3545' if overdue else '#ffc107',
-                'textColor': '#ffffff' if overdue else '#212529',
+
+                'title':
+                    f"Due: "
+                    f"{due.get_due_type_display()}",
+
+                'start':
+                    str(
+                        due.due_date
+                    ),
+
+                'allDay':
+                    True,
+
+                'color':
+                    (
+                        '#dc3545'
+                        if overdue
+                        else '#ffc107'
+                    ),
+
+                'textColor':
+                    (
+                        '#ffffff'
+                        if overdue
+                        else '#212529'
+                    ),
+
                 'extendedProps': {
-                    'type':        'due',
-                    'due_type':    d.get_due_type_display(),
-                    'amount':      str(d.amount),
-                    'due_date':    d.due_date.strftime('%B %d, %Y'),
-                    'description': d.description or '',
-                    'overdue':     overdue,
+
+                    'type':
+                        'due',
+
+                    'due_type':
+                        due.get_due_type_display(),
+
+                    'amount':
+                        str(
+                            due.amount
+                        ),
+
+                    'due_date':
+                        due.due_date.strftime(
+                            '%B %d, %Y'
+                        ),
+
+                    'description':
+                        due.description
+                        or '',
+
+                    'overdue':
+                        overdue,
                 },
+
             })
 
-        return render(request, 'dashboard/member_dashboard.html', {
-            'unpaid_dues_count':  unpaid_dues_count,
-            'active_bookings':    active_bookings,
-            'is_delinquent':      is_delinquent,
-            'calendar_events':    json.dumps(calendar_events),
-        })
+
+        # ----------------------------------------------------
+        # MEMBER RENDER
+        # ----------------------------------------------------
+
+        return render(
+            request,
+            'dashboard/member_dashboard.html',
+            {
+
+                'unpaid_dues_count':
+                    unpaid_dues_count,
+
+                'active_bookings':
+                    active_bookings,
+
+                'is_delinquent':
+                    is_delinquent,
+
+                'calendar_events':
+                    json.dumps(
+                        calendar_events
+                    ),
+
+            }
+        )
 
 
 # ============================================================
-# PHASE 9 â€” REPORTS (Admin only)
+# REPORTS HOME
 # ============================================================
-
-# --- SECTION: Reports Home ---
-# Purpose: Admin sees an overview of all reports with filter options.
 
 @admin_required
 def reports_home(request):
-    """
-    Shows the admin a reports overview page.
-    Filters: month and year for payment reports.
-    """
-    from django.db.models import Sum, Count
 
-    # Get filter params from URL query string
-    month = request.GET.get('month', '')
-    year  = request.GET.get('year', str(timezone.now().year))
+    from django.db.models import Sum
 
-    # --- Payment Summary ---
-    payments_qs = Payment.objects.filter(status=PaymentStatus.VERIFIED)
+
+    month = request.GET.get(
+        'month',
+        ''
+    )
+
+
+    year = request.GET.get(
+        'year',
+        str(
+            timezone.now().year
+        )
+    )
+
+
+    # --------------------------------------------------------
+    # PAYMENT SUMMARY
+    # --------------------------------------------------------
+
+    payments_qs = (
+        Payment.objects.filter(
+            status=PaymentStatus.VERIFIED
+        )
+    )
+
+
     if month:
-        payments_qs = payments_qs.filter(date_submitted__month=month)
+
+        payments_qs = (
+            payments_qs.filter(
+                date_submitted__month=month
+            )
+        )
+
+
     if year:
-        payments_qs = payments_qs.filter(date_submitted__year=year)
 
-    total_collected = payments_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
-    payment_count   = payments_qs.count()
+        payments_qs = (
+            payments_qs.filter(
+                date_submitted__year=year
+            )
+        )
 
-    # --- Unpaid / Delinquent count ---
-    overdue_dues = [d for d in Due.objects.filter(is_paid=False) if d.is_overdue()]
 
-    # --- Asset Usage ---
-    total_assets      = Asset.objects.count()
-    borrowed_assets   = BorrowRequest.objects.filter(status=BorrowStatus.APPROVED).count()
-    damage_reports    = BorrowRequest.objects.filter(
-        damage_report__isnull=False
-    ).count()
+    total_collected = (
 
-    # --- Booking Summary ---
-    approved_bookings = Booking.objects.filter(status=BookingStatus.APPROVED).count()
-    total_bookings    = Booking.objects.count()
+        payments_qs.aggregate(
+            total=Sum(
+                'amount_paid'
+            )
+        )['total']
 
-    # Build month/year choices for filter dropdowns
-    months = [
-        (1,'January'),(2,'February'),(3,'March'),(4,'April'),
-        (5,'May'),(6,'June'),(7,'July'),(8,'August'),
-        (9,'September'),(10,'October'),(11,'November'),(12,'December'),
+        or 0
+
+    )
+
+
+    payment_count = (
+        payments_qs.count()
+    )
+
+
+    # --------------------------------------------------------
+    # OVERDUE
+    # --------------------------------------------------------
+
+    overdue_dues = [
+
+        due
+
+        for due in Due.objects.filter(
+            is_paid=False
+        )
+
+        if due.is_overdue()
+
     ]
-    current_year = timezone.now().year
-    years = list(range(current_year - 3, current_year + 1))
-
-    return render(request, 'dashboard/reports.html', {
-        'total_collected':  total_collected,
-        'payment_count':    payment_count,
-        'overdue_count':    len(overdue_dues),
-        'total_assets':     total_assets,
-        'borrowed_assets':  borrowed_assets,
-        'damage_reports':   damage_reports,
-        'approved_bookings':approved_bookings,
-        'total_bookings':   total_bookings,
-        'months':           months,
-        'years':            years,
-        'selected_month':   month,
-        'selected_year':    year,
-    })
 
 
-# --- SECTION: Export Payments CSV ---
-# Purpose: Admin downloads a CSV of all verified payments.
+    # --------------------------------------------------------
+    # ASSETS
+    # --------------------------------------------------------
+
+    total_assets = (
+        Asset.objects.count()
+    )
+
+
+    borrowed_assets = (
+
+        BorrowRequest.objects.filter(
+            status=BorrowStatus.APPROVED
+        ).count()
+
+    )
+
+
+    damage_reports = (
+
+        BorrowRequest.objects.filter(
+            damage_report__isnull=False
+        ).count()
+
+    )
+
+
+    # --------------------------------------------------------
+    # BOOKINGS
+    # --------------------------------------------------------
+
+    approved_bookings = (
+
+        Booking.objects.filter(
+            status=BookingStatus.APPROVED
+        ).count()
+
+    )
+
+
+    total_bookings = (
+        Booking.objects.count()
+    )
+
+
+    # --------------------------------------------------------
+    # MONTHS
+    # --------------------------------------------------------
+
+    months = [
+
+        (1, 'January'),
+        (2, 'February'),
+        (3, 'March'),
+        (4, 'April'),
+        (5, 'May'),
+        (6, 'June'),
+        (7, 'July'),
+        (8, 'August'),
+        (9, 'September'),
+        (10, 'October'),
+        (11, 'November'),
+        (12, 'December'),
+
+    ]
+
+
+    current_year = (
+        timezone.now().year
+    )
+
+
+    years = list(
+        range(
+            current_year - 3,
+            current_year + 1
+        )
+    )
+
+
+    return render(
+        request,
+        'dashboard/reports.html',
+        {
+
+            'total_collected':
+                total_collected,
+
+            'payment_count':
+                payment_count,
+
+            'overdue_count':
+                len(
+                    overdue_dues
+                ),
+
+            'total_assets':
+                total_assets,
+
+            'borrowed_assets':
+                borrowed_assets,
+
+            'damage_reports':
+                damage_reports,
+
+            'approved_bookings':
+                approved_bookings,
+
+            'total_bookings':
+                total_bookings,
+
+            'months':
+                months,
+
+            'years':
+                years,
+
+            'selected_month':
+                month,
+
+            'selected_year':
+                year,
+
+        }
+    )
+
+
+# ============================================================
+# EXPORT PAYMENTS CSV
+# ============================================================
 
 @admin_required
 def export_payments_csv(request):
-    """
-    Exports payment data as a CSV file.
-    Admin can filter by month and year via query string.
-    Uses Python's built-in csv module â€” no extra packages needed.
-    """
-    month = request.GET.get('month', '')
-    year  = request.GET.get('year', '')
 
-    # Build the filename dynamically
-    filename = f"payments_report"
+    month = request.GET.get(
+        'month',
+        ''
+    )
+
+
+    year = request.GET.get(
+        'year',
+        ''
+    )
+
+
+    filename = (
+        'payments_report'
+    )
+
+
     if year:
-        filename += f"_{year}"
+
+        filename += (
+            f"_{year}"
+        )
+
+
     if month:
-        filename += f"_{month.zfill(2)}"
-    filename += ".csv"
 
-    # Set up the HTTP response as a CSV file download
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        filename += (
+            f"_{month.zfill(2)}"
+        )
 
-    writer = csv.writer(response)
 
-    # Write the header row
+    filename += (
+        '.csv'
+    )
+
+
+    response = HttpResponse(
+        content_type='text/csv'
+    )
+
+
+    response[
+        'Content-Disposition'
+    ] = (
+        f'attachment; filename="{filename}"'
+    )
+
+
+    writer = csv.writer(
+        response
+    )
+
+
     writer.writerow([
-        'Member', 'Due Type', 'Amount Due', 'Amount Paid',
-        'Reference #', 'Status', 'Date Submitted', 'Date Reviewed', 'Admin Remarks'
+
+        'Member',
+
+        'Due Type',
+
+        'Amount Due',
+
+        'Amount Paid',
+
+        'Reference #',
+
+        'Status',
+
+        'Date Submitted',
+
+        'Date Reviewed',
+
+        'Admin Remarks',
+
     ])
 
-    # Build the queryset
-    payments = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
-    if month:
-        payments = payments.filter(date_submitted__month=month)
-    if year:
-        payments = payments.filter(date_submitted__year=year)
 
-    # Write each payment as a row
+    payments = (
+
+        Payment.objects
+
+        .select_related(
+            'member',
+            'due'
+        )
+
+        .order_by(
+            '-date_submitted'
+        )
+
+    )
+
+
+    if month:
+
+        payments = (
+            payments.filter(
+                date_submitted__month=month
+            )
+        )
+
+
+    if year:
+
+        payments = (
+            payments.filter(
+                date_submitted__year=year
+            )
+        )
+
+
     for payment in payments:
+
         writer.writerow([
-            payment.member.get_full_name() or payment.member.username,
+
+            (
+                payment.member.get_full_name()
+                or payment.member.username
+            ),
+
             payment.due.get_due_type_display(),
+
             payment.due.amount,
+
             payment.amount_paid,
-            payment.reference_number or '',
+
+            payment.reference_number
+            or '',
+
             payment.get_status_display(),
-            payment.date_submitted.strftime('%Y-%m-%d') if payment.date_submitted else '',
-            payment.date_reviewed.strftime('%Y-%m-%d') if payment.date_reviewed else '',
-            payment.admin_remarks or '',
+
+            (
+                payment.date_submitted.strftime(
+                    '%Y-%m-%d'
+                )
+                if payment.date_submitted
+                else ''
+            ),
+
+            (
+                payment.date_reviewed.strftime(
+                    '%Y-%m-%d'
+                )
+                if payment.date_reviewed
+                else ''
+            ),
+
+            payment.admin_remarks
+            or '',
+
         ])
+
 
     return response
 
 
-# --- SECTION: Export Assets CSV ---
+# ============================================================
+# EXPORT ASSETS CSV
+# ============================================================
 
 @admin_required
 def export_assets_csv(request):
-    """Exports asset inventory and borrow history as a CSV file."""
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = 'attachment; filename="assets_report.csv"'
 
-    writer = csv.writer(response)
+    response = HttpResponse(
+        content_type='text/csv'
+    )
+
+
+    response[
+        'Content-Disposition'
+    ] = (
+        'attachment; '
+        'filename="assets_report.csv"'
+    )
+
+
+    writer = csv.writer(
+        response
+    )
+
+
     writer.writerow([
-        'Asset Name', 'Category', 'Total Qty', 'Available Qty',
-        'Condition', 'Status',
-        'Times Borrowed', 'Damage Reports'
+
+        'Asset Name',
+
+        'Category',
+
+        'Total Qty',
+
+        'Available Qty',
+
+        'Condition',
+
+        'Status',
+
+        'Times Borrowed',
+
+        'Damage Reports',
+
     ])
 
-    assets = Asset.objects.all()
+
+    assets = (
+        Asset.objects.all()
+    )
+
 
     for asset in assets:
-        times_borrowed  = BorrowRequest.objects.filter(asset=asset, status=BorrowStatus.RETURNED).count()
-        damage_count    = BorrowRequest.objects.filter(
-            asset=asset, damage_report__isnull=False
-        ).count()
+
+        times_borrowed = (
+
+            BorrowRequest.objects.filter(
+
+                asset=asset,
+
+                status=BorrowStatus.RETURNED,
+
+            ).count()
+
+        )
+
+
+        damage_count = (
+
+            BorrowRequest.objects.filter(
+
+                asset=asset,
+
+                damage_report__isnull=False,
+
+            ).count()
+
+        )
+
 
         writer.writerow([
+
             asset.name,
+
             asset.get_category_display(),
+
             asset.quantity,
+
             asset.quantity_available,
-            asset.condition or '',
+
+            asset.condition
+            or '',
+
             asset.get_status_display(),
+
             times_borrowed,
+
             damage_count,
+
         ])
+
 
     return response
 
 
-# --- SECTION: Export Bookings CSV ---
+# ============================================================
+# TUTORIAL
+# ============================================================
 
 @login_required
 def tutorial(request):
-    """Renders the grouped Help & Tutorial page for all authenticated users."""
-    return render(request, 'dashboard/tutorial.html')
 
+    return render(
+        request,
+        'dashboard/tutorial.html'
+    )
+
+
+# ============================================================
+# EXPORT BOOKINGS CSV
+# ============================================================
 
 @admin_required
 def export_bookings_csv(request):
-    """Exports booking history as a CSV file."""
-    response = HttpResponse(content_type='text/csv')
-    response['Content-Disposition'] = 'attachment; filename="bookings_report.csv"'
 
-    writer = csv.writer(response)
+    response = HttpResponse(
+        content_type='text/csv'
+    )
+
+
+    response[
+        'Content-Disposition'
+    ] = (
+        'attachment; '
+        'filename="bookings_report.csv"'
+    )
+
+
+    writer = csv.writer(
+        response
+    )
+
+
     writer.writerow([
-        'Member', 'Amenity', 'Date', 'Time Slot',
-        'Guests', 'Purpose', 'Status', 'Date Requested'
+
+        'Member',
+
+        'Amenity',
+
+        'Date',
+
+        'Time',
+
+        'Guests',
+
+        'Purpose',
+
+        'Status',
+
+        'Date Requested',
+
     ])
 
-    bookings = Booking.objects.select_related('member', 'amenity').order_by('-booking_date')
+
+    bookings = (
+
+        Booking.objects
+
+        .select_related(
+            'member',
+            'amenity'
+        )
+
+        .order_by(
+            '-booking_date'
+        )
+
+    )
+
 
     for booking in bookings:
+
         writer.writerow([
-            booking.member.get_full_name() or booking.member.username,
+
+            (
+                booking.member.get_full_name()
+                or booking.member.username
+            ),
+
             booking.amenity.name,
-            booking.booking_date.strftime('%Y-%m-%d'),
-            booking.get_time_slot_display(),
+
+            booking.booking_date.strftime(
+                '%Y-%m-%d'
+            ),
+
+            # Exact start/end booking time
+            booking.time_range_display(),
+
             booking.number_of_guests,
+
             booking.purpose,
+
             booking.get_status_display(),
-            booking.date_requested.strftime('%Y-%m-%d') if booking.date_requested else '',
+
+            (
+                booking.date_requested.strftime(
+                    '%Y-%m-%d'
+                )
+                if booking.date_requested
+                else ''
+            ),
+
         ])
+
 
     return response

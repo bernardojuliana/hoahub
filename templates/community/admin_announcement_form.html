@@ -4,62 +4,233 @@
   WHAT IT DOES: Admin writes and saves an announcement as Draft or Published
   WHY IT EXISTS: Both create and edit share the same form layout
 -->
+
 {% extends "base.html" %}
 
 {% block title %}{{ form_title }}{% endblock %}
 
+{% block breadcrumb %}
+Announcements / {{ form_title }}
+{% endblock %}
+
 {% block content %}
+
+<!-- Quill CSS -->
+<link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
+
 <div class="row justify-content-center">
   <div class="col-md-8">
+
     <div class="card border-0 shadow-sm">
       <div class="card-body p-4">
 
         <h5 class="fw-bold mb-4">
-          <i class="bi bi-megaphone me-2 text-primary"></i>{{ form_title }}
+          <i class="bi bi-megaphone me-2 text-primary"></i>
+          {{ form_title }}
         </h5>
 
-        <!-- IMPORTANT: {% csrf_token %} required -->
-        <form method="post">
+        <form method="post" id="announcementForm">
           {% csrf_token %}
 
+          <!-- TITLE -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+            <label class="form-label fw-semibold">
+              Title <span class="text-danger">*</span>
+            </label>
+
             {{ form.title }}
-            {% if form.title.errors %}<div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>{% endif %}
+
+            {% if form.title.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.title.errors.0 }}
+              </div>
+            {% endif %}
           </div>
 
+          <!-- CONTENT -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Content <span class="text-danger">*</span></label>
-            {{ form.content }}
-            {% if form.content.errors %}<div class="text-danger small mt-1">{{ form.content.errors.0 }}</div>{% endif %}
+            <label class="form-label fw-semibold">
+              Content <span class="text-danger">*</span>
+            </label>
+
+            <!-- Rich Text Editor -->
+            <div id="editor" style="height: 250px;"></div>
+
+            <!--
+              Hidden textarea that Django will receive.
+              We do NOT use required here because Quill handles validation.
+            -->
+            <textarea
+              name="content"
+              id="id_content"
+              style="display: none;"
+            >{{ form.content.value|default_if_none:"" }}</textarea>
+
+            <!-- Custom error message -->
+            <div
+              id="contentError"
+              class="text-danger small mt-1"
+              style="display: none;"
+            >
+              Please enter announcement content.
+            </div>
+
+            {% if form.content.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.content.errors.0 }}
+              </div>
+            {% endif %}
           </div>
 
+          <!-- EVENT DATE -->
           <div class="mb-3">
-            <label class="form-label fw-semibold">Event Date &amp; Time <span class="text-muted fw-normal">(optional)</span></label>
+            <label class="form-label fw-semibold">
+              Event Date &amp; Time
+              <span class="text-muted fw-normal">(optional)</span>
+            </label>
+
             {{ form.event_date }}
-            {% if form.event_date.errors %}<div class="text-danger small mt-1">{{ form.event_date.errors.0 }}</div>{% endif %}
-            <div class="form-text">Set this for meetings, general assemblies, or scheduled events. Leave blank for general announcements.</div>
+
+            {% if form.event_date.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.event_date.errors.0 }}
+              </div>
+            {% endif %}
+
+            <div class="form-text">
+              Set this for meetings, general assemblies, or scheduled events.
+              Leave blank for general announcements.
+            </div>
           </div>
 
+          <!-- STATUS -->
           <div class="mb-4">
-            <label class="form-label fw-semibold">Status</label>
+            <label class="form-label fw-semibold">
+              Status
+            </label>
+
             {{ form.status }}
+
             <div class="form-text">
               <strong>Draft</strong> = only you can see it.
               <strong>Published</strong> = all members can see it.
             </div>
           </div>
 
+          <!-- BUTTONS -->
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-              <i class="bi bi-check-lg me-1"></i>Save Announcement
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              id="submitAnnouncement"
+            >
+              <i class="bi bi-check-lg me-1"></i>
+              Save Announcement
             </button>
-            <a href="{% url 'community:announcements_list' %}" class="btn btn-outline-secondary">Cancel</a>
+
+            <a
+              href="{% url 'community:announcements_list' %}"
+              class="btn btn-outline-secondary"
+            >
+              Cancel
+            </a>
+
           </div>
+
         </form>
 
       </div>
     </div>
+
   </div>
 </div>
+
+<!-- Quill JS -->
+<script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const quill = new Quill("#editor", {
+        theme: "snow",
+        modules: {
+            toolbar: [
+                ["bold", "italic", "underline"],
+                [{ "header": [1, 2, 3, false] }],
+                [{ "list": "ordered" }, { "list": "bullet" }],
+                [{ "align": [] }],
+                ["link"],
+                ["clean"]
+            ]
+        }
+    });
+
+    const form = document.getElementById("announcementForm");
+    const contentField = document.getElementById("id_content");
+    const contentError = document.getElementById("contentError");
+
+    // Load existing announcement content when editing
+    if (contentField.value.trim() !== "") {
+
+    let savedContent = contentField.value;
+
+    // Remove one wrapping <p>...</p> from old content
+    if (
+        savedContent.startsWith("<p>") &&
+        savedContent.endsWith("</p>") &&
+        !savedContent.includes("</p><p>")
+    ) {
+        savedContent = savedContent.slice(3, -4);
+    }
+
+    // Convert old line breaks into real paragraphs
+    if (savedContent.includes("\n") || savedContent.includes("\r")) {
+
+        const paragraphs = savedContent
+            .split(/\r?\n\s*\r?\n/)
+            .filter(p => p.trim() !== "")
+            .map(p => `<p>${p.trim()}</p>`)
+            .join("");
+
+        quill.root.innerHTML = paragraphs;
+
+    } else {
+        quill.root.innerHTML = savedContent;
+    }
+}
+
+    // Hide error once user starts typing
+    quill.on("text-change", function () {
+
+        if (quill.getText().trim() !== "") {
+            contentError.style.display = "none";
+        }
+
+    });
+
+    // Form submit
+    form.addEventListener("submit", function (event) {
+
+        const plainText = quill.getText().trim();
+
+        if (plainText === "") {
+
+            event.preventDefault();
+
+            contentError.style.display = "block";
+
+            quill.focus();
+
+            return;
+        }
+
+        // Save rich text HTML to Django
+        contentField.value = quill.root.innerHTML;
+
+    });
+
+});
+</script>
+
 {% endblock %}

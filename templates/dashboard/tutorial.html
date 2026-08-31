@@ -5,11 +5,50 @@
 
 {% block extra_head %}
 <style>
+  /* Clean tutorial navigation */
   .tutorial-sidebar {
-    position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 100px);
-    overflow-y: auto;
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tutorial-sidebar-column {
+    align-self: flex-start;
+    padding-top: 115px;
+  }
+
+  .tutorial-group-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #6c757d;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .tutorial-group-toggle:hover {
+    color: #0d6efd;
+  }
+
+  .tutorial-group-links {
+    display: none;
+    padding-bottom: 0.35rem;
+  }
+
+  .tutorial-group-links.open {
+    display: block;
+  }
+
+  .tutorial-progress {
+    font-size: 0.85rem;
+    color: #6c757d;
   }
   .tutorial-sidebar .nav-link {
     font-size: 0.875rem;
@@ -37,8 +76,28 @@
     color: #adb5bd;
     padding: 0.6rem 0.75rem 0.2rem;
   }
+  /* Only the selected tutorial section is shown */
   .tutorial-section {
-    scroll-margin-top: 80px;
+    display: none;
+  }
+
+  .tutorial-section.active {
+    display: block;
+  }
+
+  /* Hide separators because only one section is visible at a time */
+  .section-divider {
+    display: none;
+  }
+
+  /* Hide tutorial category cards unless they contain the active section */
+  .tutorial-group-card {
+    display: none;
+    scroll-margin-top: 20px;
+  }
+
+  .tutorial-group-card.active-group {
+    display: block;
   }
   .step-badge {
     display: inline-flex;
@@ -113,6 +172,33 @@
     font-weight: 700;
     margin-bottom: 1rem;
   }
+
+  /* Keep every tutorial page visually consistent */
+  .tutorial-group-card {
+    min-height: 450px;
+  }
+
+  .tutorial-group-card.active-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tutorial-group-card .card-body {
+    flex: 1;
+  }
+
+  /* Keep Back / Next in the same position */
+  .tutorial-navigation-row {
+    min-height: 58px;
+  }
+
+
+  /* Return button is higher, while Tutorial Contents stays in its original place */
+  .tutorial-return-btn {
+    margin-top: -50px;
+    margin-bottom: 50px !important;
+  }
+
 </style>
 {% endblock %}
 
@@ -120,49 +206,83 @@
 <div class="row g-4">
 
   <!-- ===== LEFT SIDEBAR NAV ===== -->
-  <div class="col-lg-3 d-none d-lg-block">
+  <div class="col-lg-3 d-none d-lg-block tutorial-sidebar-column">
+
+    
     <div class="tutorial-sidebar card border-0 shadow-sm p-3">
       <div class="fw-bold text-primary mb-2 ps-2">
         <i class="bi bi-book me-1"></i> Tutorial Contents
       </div>
 
       <nav id="tutorialNav" class="nav flex-column">
-        <div class="nav-group-label">Getting Started</div>
-        <a class="nav-link" href="#create-account">Create an Account</a>
-        <a class="nav-link" href="#login">Log In & Log Out</a>
-        <a class="nav-link" href="#profile">Manage Your Profile</a>
 
-        <div class="nav-group-label mt-2">Payments & Dues</div>
-        <a class="nav-link" href="#view-dues">View Your Dues</a>
-        <a class="nav-link" href="#submit-payment">Submit a Payment</a>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupGettingStarted">
+          <span>Getting Started</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupGettingStarted" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="create-account">Create an Account</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="login">Log In &amp; Log Out</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="profile">Manage Your Profile</a>
+        </div>
 
-        <div class="nav-group-label mt-2">Bookings</div>
-        <a class="nav-link" href="#browse-amenities">Browse Amenities</a>
-        <a class="nav-link" href="#book-amenity">Book an Amenity</a>
-        <a class="nav-link" href="#my-bookings">Track Your Bookings</a>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupPayments">
+          <span>Payments &amp; Dues</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupPayments" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Submit a Payment</a>
+        </div>
 
-        <div class="nav-group-label mt-2">Asset Borrowing</div>
-        <a class="nav-link" href="#browse-assets">Browse Assets</a>
-        <a class="nav-link" href="#borrow-asset">Borrow an Asset</a>
-        <a class="nav-link" href="#damage-report">File a Damage Report</a>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupBookings">
+          <span>Bookings</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupBookings" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Amenities</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book an Amenity</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="my-bookings">Track Your Bookings</a>
+        </div>
 
-        <div class="nav-group-label mt-2">Community</div>
-        <a class="nav-link" href="#announcements">View Announcements</a>
-        <a class="nav-link" href="#complaints">Submit a Complaint</a>
-        <a class="nav-link" href="#donations">Donation Log</a>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAssets">
+          <span>Asset Borrowing</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupAssets" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="browse-assets">Browse Assets</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="borrow-asset">Borrow an Asset</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="damage-report">File a Damage Report</a>
+        </div>
+
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupCommunity">
+          <span>Community</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupCommunity" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="announcements">View Announcements</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="donations">Donation Log</a>
+        </div>
 
         {% if user.role == 'ADMIN' %}
-        <div class="nav-group-label mt-2">Admin Guide</div>
-        <a class="nav-link" href="#admin-approvals">Approve Members</a>
-        <a class="nav-link" href="#admin-dues">Manage Dues</a>
-        <a class="nav-link" href="#admin-payments">Verify Payments</a>
-        <a class="nav-link" href="#admin-bookings">Manage Bookings</a>
-        <a class="nav-link" href="#admin-assets">Manage Assets</a>
-        <a class="nav-link" href="#admin-complaints">Handle Complaints</a>
-        <a class="nav-link" href="#admin-announcements">Post Announcements</a>
-        <a class="nav-link" href="#admin-donations">Log Donations</a>
-        <a class="nav-link" href="#admin-reports">Reports & Exports</a>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAdmin">
+          <span>Admin Guide</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupAdmin" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">Approve Members</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Manage Dues</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">Verify Payments</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Manage Bookings</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Manage Assets</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-complaints">Handle Complaints</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-announcements">Post Announcements</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-donations">Log Donations</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">Reports &amp; Exports</a>
+        </div>
         {% endif %}
+
       </nav>
     </div>
   </div>
@@ -170,16 +290,20 @@
   <!-- ===== MAIN CONTENT ===== -->
   <div class="col-lg-9">
 
+    
     <!-- Page header -->
     <div class="mb-4">
       <h2 class="fw-bold mb-1"><i class="bi bi-book text-primary me-2"></i>HOA Hub Tutorial</h2>
-      <p class="text-muted mb-0">Step-by-step guides for all features in the system.</p>
+      <p class="text-muted mb-1">Step-by-step guides for all features in the system.</p>
+      <div class="tutorial-progress">
+        Step <span id="currentStep">1</span> of <span id="totalSteps">1</span>
+      </div>
     </div>
 
     <!-- ============================================================
          GROUP 1 — GETTING STARTED
     ============================================================ -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-primary text-white fw-bold py-2">
         <i class="bi bi-person-circle me-1"></i> Getting Started
       </div>
@@ -256,7 +380,7 @@
     <!-- ============================================================
          GROUP 2 — PAYMENTS & DUES
     ============================================================ -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-success text-white fw-bold py-2">
         <i class="bi bi-credit-card me-1"></i> Payments &amp; Dues
       </div>
@@ -325,7 +449,7 @@
     <!-- ============================================================
          GROUP 3 — BOOKINGS
     ============================================================ -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-info text-white fw-bold py-2">
         <i class="bi bi-calendar-check me-1"></i> Amenity Bookings
       </div>
@@ -416,7 +540,7 @@
     <!-- ============================================================
          GROUP 4 — ASSET BORROWING
     ============================================================ -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-warning text-dark fw-bold py-2">
         <i class="bi bi-box-seam me-1"></i> Asset Borrowing
       </div>
@@ -499,7 +623,7 @@
     <!-- ============================================================
          GROUP 5 — COMMUNITY
     ============================================================ -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-secondary text-white fw-bold py-2">
         <i class="bi bi-people me-1"></i> Community
       </div>
@@ -577,7 +701,7 @@
          GROUP 6 — ADMIN GUIDE (conditional)
     ============================================================ -->
     {% if user.role == 'ADMIN' %}
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-danger text-white fw-bold py-2">
         <i class="bi bi-shield-lock me-1"></i> Admin Guide
       </div>
@@ -756,11 +880,21 @@
     </div>
     {% endif %}
 
-    <!-- Back to top -->
-    <div class="text-center mt-2 mb-4">
-      <a href="#" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-up me-1"></i> Back to Top
-      </a>
+    <!-- Tutorial Previous / Next Navigation -->
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-4 tutorial-navigation-row">
+      <button type="button"
+              id="prevTutorial"
+              class="btn btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>
+        Back
+      </button>
+
+      <button type="button"
+              id="nextTutorial"
+              class="btn btn-primary">
+        Next
+        <i class="bi bi-arrow-right ms-1"></i>
+      </button>
     </div>
 
   </div>
@@ -769,25 +903,278 @@
 
 {% block extra_scripts %}
 <script>
-  // Highlight active sidebar link based on scroll position
-  (function () {
-    var sections = document.querySelectorAll('section[id]');
-    var navLinks = document.querySelectorAll('#tutorialNav .nav-link');
+document.addEventListener('DOMContentLoaded', function () {
+  const navLinks = Array.from(
+    document.querySelectorAll('#tutorialNav .nav-link[data-section]')
+  );
 
-    function onScroll() {
-      var scrollY = window.scrollY + 100;
-      var active = null;
-      sections.forEach(function (sec) {
-        if (sec.offsetTop <= scrollY) active = sec.id;
-      });
-      navLinks.forEach(function (link) {
-        var href = link.getAttribute('href').replace('#', '');
-        link.classList.toggle('active', href === active);
-      });
+  const sections = document.querySelectorAll('.tutorial-section');
+  const groupCards = document.querySelectorAll('.tutorial-group-card');
+
+  const prevButton = document.getElementById('prevTutorial');
+  const nextButton = document.getElementById('nextTutorial');
+
+  const currentStep = document.getElementById('currentStep');
+  const totalSteps = document.getElementById('totalSteps');
+
+  const groupToggles = document.querySelectorAll('.tutorial-group-toggle');
+
+  let currentIndex = 0;
+
+  if (totalSteps) {
+    totalSteps.textContent = navLinks.length;
+  }
+
+  function updateButtons() {
+    if (!prevButton || !nextButton) return;
+
+    prevButton.disabled = currentIndex === 0;
+    nextButton.disabled = currentIndex === navLinks.length - 1;
+  }
+
+  function openActiveGroup(link) {
+    document.querySelectorAll('.tutorial-group-links').forEach(function (group) {
+      group.classList.remove('open');
+    });
+
+    groupToggles.forEach(function (toggle) {
+      const icon = toggle.querySelector('i');
+
+      if (icon) {
+        icon.classList.remove('bi-chevron-up');
+        icon.classList.add('bi-chevron-down');
+      }
+    });
+
+    const group = link.closest('.tutorial-group-links');
+
+    if (group) {
+      group.classList.add('open');
+
+      const toggle = document.querySelector(
+        '.tutorial-group-toggle[data-target="' + group.id + '"]'
+      );
+
+      if (toggle) {
+        const icon = toggle.querySelector('i');
+
+        if (icon) {
+          icon.classList.remove('bi-chevron-down');
+          icon.classList.add('bi-chevron-up');
+        }
+      }
+    }
+  }
+
+  function keepActiveSidebarItemVisible() {
+    const sidebar = document.querySelector('.tutorial-sidebar');
+    const activeLink = document.querySelector('#tutorialNav .nav-link.active');
+
+    if (!sidebar || !activeLink) return;
+
+    const sidebarRect = sidebar.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+
+    const sidebarCenter = sidebarRect.top + (sidebarRect.height / 2);
+    const linkCenter = linkRect.top + (linkRect.height / 2);
+
+    // Move only the Tutorial Contents scrollbar.
+    // The main page scroll position is not affected.
+    sidebar.scrollBy({
+      top: linkCenter - sidebarCenter,
+      behavior: 'smooth'
+    });
+  }
+
+  function scrollToColoredHeader() {
+    const activeCard = document.querySelector(
+      '.tutorial-group-card.active-group'
+    );
+
+    if (!activeCard) return;
+
+    const cardHeader = activeCard.querySelector('.card-header');
+
+    if (!cardHeader) return;
+
+    const top =
+      cardHeader.getBoundingClientRect().top +
+      window.scrollY -
+      15;
+
+    window.scrollTo({
+      top: top,
+      left: 0,
+      behavior: 'smooth'
+    });
+  }
+
+  function showSection(sectionId, shouldScroll = true) {
+    const newIndex = navLinks.findIndex(function (link) {
+      return link.dataset.section === sectionId;
+    });
+
+    if (newIndex === -1) return;
+
+    currentIndex = newIndex;
+
+    sections.forEach(function (section) {
+      section.classList.remove('active');
+    });
+
+    groupCards.forEach(function (card) {
+      card.classList.remove('active-group');
+    });
+
+    navLinks.forEach(function (link) {
+      link.classList.remove('active');
+    });
+
+    const selectedSection = document.getElementById(sectionId);
+
+    if (!selectedSection) return;
+
+    selectedSection.classList.add('active');
+
+    const parentCard = selectedSection.closest('.tutorial-group-card');
+
+    if (parentCard) {
+      parentCard.classList.add('active-group');
     }
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  })();
+    const selectedLink = navLinks[currentIndex];
+    selectedLink.classList.add('active');
+
+    openActiveGroup(selectedLink);
+
+    // Wait until the active category has opened and the layout has settled,
+    // then center the active item in the Tutorial Contents panel.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        keepActiveSidebarItemVisible();
+      });
+    });
+
+    if (currentStep) {
+      currentStep.textContent = currentIndex + 1;
+    }
+
+    updateButtons();
+
+    if (shouldScroll) {
+      requestAnimationFrame(function () {
+        // Keep Create an Account at the normal page position
+        // so the navbar, Return to Dashboard, and tutorial title remain visible.
+        if (sectionId === 'create-account') {
+          window.scrollTo({
+            top: 0,
+            left: 0,
+            behavior: 'smooth'
+          });
+        } else {
+          // All other tutorials align to their colored card header.
+          scrollToColoredHeader();
+        }
+      });
+    }
+  }
+
+  groupToggles.forEach(function (toggle) {
+    toggle.addEventListener('click', function () {
+      const target = document.getElementById(this.dataset.target);
+
+      if (!target) return;
+
+      const isOpen = target.classList.contains('open');
+
+      document.querySelectorAll('.tutorial-group-links').forEach(function (group) {
+        group.classList.remove('open');
+      });
+
+      groupToggles.forEach(function (otherToggle) {
+        const icon = otherToggle.querySelector('i');
+
+        if (icon) {
+          icon.classList.remove('bi-chevron-up');
+          icon.classList.add('bi-chevron-down');
+        }
+      });
+
+      if (!isOpen) {
+        target.classList.add('open');
+
+        const icon = this.querySelector('i');
+
+        if (icon) {
+          icon.classList.remove('bi-chevron-down');
+          icon.classList.add('bi-chevron-up');
+        }
+      }
+    });
+  });
+
+  navLinks.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+
+      if (this.dataset.section) {
+        showSection(this.dataset.section, true);
+      }
+    });
+  });
+
+  if (prevButton) {
+    prevButton.addEventListener('click', function () {
+      if (currentIndex > 0) {
+        showSection(
+          navLinks[currentIndex - 1].dataset.section,
+          true
+        );
+      }
+    });
+  }
+
+  if (nextButton) {
+    nextButton.addEventListener('click', function () {
+      if (currentIndex < navLinks.length - 1) {
+        showSection(
+          navLinks[currentIndex + 1].dataset.section,
+          true
+        );
+      }
+    });
+  }
+
+  if (navLinks.length > 0) {
+    showSection(navLinks[0].dataset.section, false);
+  }
+
+  // Floating Back to Top button
+  const backToTopBtn = document.getElementById('backToTopBtn');
+
+  function toggleBackToTopButton() {
+    if (!backToTopBtn) return;
+
+    if (window.scrollY > 400) {
+      backToTopBtn.style.display = 'flex';
+    } else {
+      backToTopBtn.style.display = 'none';
+    }
+  }
+
+  window.addEventListener('scroll', toggleBackToTopButton, { passive: true });
+
+  if (backToTopBtn) {
+    backToTopBtn.addEventListener('click', function () {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: 'smooth'
+      });
+    });
+  }
+
+  toggleBackToTopButton();
+});
 </script>
 {% endblock %}
