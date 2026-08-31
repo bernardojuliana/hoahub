@@ -7,7 +7,7 @@
 Django                # Web framework — the foundation of HOA Hub
 
 # --- Database Adapter ---
-mysqlclient           # Connects Django to MySQL (requires MySQL client libs installed)
+PyMySQL==1.1.2
 
 # --- Environment Variables ---
 python-decouple       # Reads SECRET_KEY and DB credentials from the .env file
