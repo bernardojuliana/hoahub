@@ -4,15 +4,16 @@
 # WHY IT EXISTS: Anyone setting up the project can run: pip install -r requirements.txt
 
 # --- Core Framework ---
-Django                # Web framework — the foundation of HOA Hub
+Django                 # Web framework - the foundation of HOA Hub
 
 # --- Database Adapter ---
-PyMySQL==1.1.2
-ironment Variables ---
-python-decouple       # Reads SECRET_KEY and DB credentials from the .env file
+PyMySQL==1.1.2          # Pure-Python MySQL adapter for Django/Vercel
+
+# --- Environment Variables ---
+python-decouple         # Reads SECRET_KEY and DB credentials from environment variables
 
 # --- Image/File Handling ---
-Pillow                # Required for Django's ImageField — handles payment proof uploads
+Pillow                  # Required for Django ImageField and image uploads
 
 # --- Production Server ---
-gunicorn              # WSGI server for running Django in production
+gunicorn                # WSGI server for running Django in production
