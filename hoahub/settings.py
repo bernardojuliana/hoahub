@@ -80,6 +80,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'hoahub.hcheck.SystemIntegrityMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     # IMPORTANT: CsrfViewMiddleware protects all POST forms from CSRF attacks
@@ -182,8 +183,11 @@ STATICFILES_DIRS = [
     BASE_DIR / 'static',  # Our project-level static folder
 ]
 # STATIC_ROOT is where collectstatic copies files for production deployment
+
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # --- SECTION: Media Files ---
 # Purpose: Configure where uploaded files (payment proofs, photos, docs) are stored.
