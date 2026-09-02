@@ -8,8 +8,7 @@ Django                # Web framework — the foundation of HOA Hub
 
 # --- Database Adapter ---
 PyMySQL==1.1.2
-
-# --- Environment Variables ---
+ironment Variables ---
 python-decouple       # Reads SECRET_KEY and DB credentials from the .env file
 
 # --- Image/File Handling ---
