@@ -18,4 +18,5 @@ Pillow                  # Required for Django ImageField and image uploads
 # --- Production Server ---
 gunicorn                # WSGI server for running Django in production
 
-whitenoise
+# --- Static File Serving ---
+whitenoise  # Serves CSS, JavaScript, and other static files in production

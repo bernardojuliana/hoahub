@@ -64,10 +64,22 @@ from community.services import (
     notify_user,
 )
 
+# ============================================================
+# HELPER — AUTO-CANCEL PAST BOOKINGS
+# ============================================================
+
+def auto_cancel_past_bookings():
+    """Finds all PENDING bookings with past dates and automatically cancels them."""
+    today = timezone.now().date()
+    Booking.objects.filter(
+        booking_date__lt=today,
+        status=BookingStatus.PENDING
+    ).update(status=BookingStatus.CANCELLED)
 
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
+
 
 def admin_required(view_func):
     """Decorator to restrict a view to ADMIN role users only."""
@@ -288,6 +300,11 @@ def my_bookings(request):
     """
     Shows logged-in member's booking history.
     """
+
+    Booking.objects.filter(
+        booking_date__lt=timezone.now().date(),
+        status=BookingStatus.PENDING
+    ).update(status=BookingStatus.CANCELLED)
 
     bookings_qs = (
         Booking.objects
@@ -602,6 +619,9 @@ def admin_bookings_list(request):
 
     Default = PENDING
     """
+
+    # Automatically cancel any pending bookings that have past dates
+    auto_cancel_past_bookings()
 
     # ========================================================
     # GET STATUS FILTER
