@@ -120,10 +120,16 @@ def admin_required(view_func):
 
 @login_required
 def amenity_list(request):
-    """Shows all active amenities to members."""
+    """Shows active amenities and facilities filtered by type to members."""
 
+    # Retrieve the category type from the URL query string (?type=facility or ?type=equipment)
+    # Defaults to 'facility' if no query parameter is provided
+    item_type = request.GET.get('type', 'facility')
+
+    # Filter amenities based on active status and selected category
     amenities = Amenity.objects.filter(
-        is_active=True
+        is_active=True,
+        category=item_type
     )
 
     return render(
@@ -131,9 +137,9 @@ def amenity_list(request):
         'bookings/amenity_list.html',
         {
             'amenities': amenities,
+            'current_type': item_type,
         }
     )
-
 
 # ------------------------------------------------------------
 # MEMBER — SUBMIT BOOKING
@@ -611,34 +617,18 @@ def admin_bookings_list(request):
     Admin views all booking requests.
 
     Supported filters:
-      PENDING
-      APPROVED
-      REJECTED
-      CANCELLED
-      ALL
-
-    Default = PENDING
+      Status: PENDING, APPROVED, REJECTED, CANCELLED, ALL (Default = PENDING)
+      Category: facility, equipment (Default = facility)
     """
 
     # Automatically cancel any pending bookings that have past dates
     auto_cancel_past_bookings()
 
-    # ========================================================
-    # GET STATUS FILTER
-    # ========================================================
+    # Get status and category filters from query parameters
+    status_filter = request.GET.get('status', 'PENDING')
+    category_filter = request.GET.get('category', 'facility')
 
-    status_filter = (
-        request.GET.get(
-            'status',
-            'PENDING'
-        )
-    )
-
-
-    # ========================================================
-    # START WITH ALL BOOKINGS
-    # ========================================================
-
+    # Query all bookings with optimization
     bookings_qs = (
         Booking.objects
         .select_related(
@@ -651,15 +641,11 @@ def admin_bookings_list(request):
         )
     )
 
+    # Filter by amenity category
+    if category_filter:
+        bookings_qs = bookings_qs.filter(amenity__category=category_filter)
 
-    # ========================================================
-    # FILTER STATUS
-    #
-    # IMPORTANT:
-    #
-    # ALL means do not filter status.
-    # ========================================================
-
+    # Filter by booking status
     valid_statuses = {
         BookingStatus.PENDING,
         BookingStatus.APPROVED,
@@ -667,60 +653,37 @@ def admin_bookings_list(request):
         BookingStatus.CANCELLED,
     }
 
-
     if status_filter != 'ALL':
 
         # Protect against invalid status values
         if status_filter not in valid_statuses:
+            status_filter = 'PENDING'
 
-            status_filter = (
-                'PENDING'
-            )
-
-        bookings_qs = (
-            bookings_qs.filter(
-                status=status_filter
-            )
+        bookings_qs = bookings_qs.filter(
+            status=status_filter
         )
 
-
-    # ========================================================
-    # PAGINATION
-    # ========================================================
-
+    # Apply pagination
     paginator = Paginator(
         bookings_qs,
         10
     )
 
-
     page_obj = paginator.get_page(
         request.GET.get('page')
     )
-
-
-    # ========================================================
-    # RENDER
-    # ========================================================
 
     return render(
         request,
         'bookings/admin_bookings_list.html',
         {
-            'bookings':
-                page_obj,
-
-            'page_obj':
-                page_obj,
-
-            'status_choices':
-                BookingStatus.choices,
-
-            'status_filter':
-                status_filter,
+            'bookings': page_obj,
+            'page_obj': page_obj,
+            'status_choices': BookingStatus.choices,
+            'status_filter': status_filter,
+            'category_filter': category_filter,
         }
     )
-
 
 # ============================================================
 # ADMIN — APPROVE BOOKING

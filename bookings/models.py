@@ -14,17 +14,29 @@ class BookingStatus(models.TextChoices):
 
 
 # --- SECTION: Amenity Model ---
-# Purpose: Represents a bookable HOA facility.
+# Purpose: Represents a bookable HOA facility or equipment item.
 
 class Amenity(models.Model):
     """
-    A facility or venue owned by the HOA that members can reserve.
-    Examples: Clubhouse, Basketball Court, Swimming Pool, Function Hall.
+    A facility, venue, or equipment owned by the HOA that members can reserve.
+    Examples: Clubhouse, Basketball Court, Sound System, Tables & Chairs.
     """
+
+    CATEGORY_CHOICES = [
+        ('facility', 'Facility'),
+        ('equipment', 'Equipment'),
+    ]
 
     name = models.CharField(
         max_length=100,
-        help_text="Name of the amenity (e.g., Clubhouse, Basketball Court)"
+        help_text="Name of the amenity (e.g., Clubhouse, Sound System)"
+    )
+
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default='facility',
+        help_text="Specify whether this is a facility/venue or equipment item"
     )
 
     location = models.CharField(
@@ -40,7 +52,7 @@ class Amenity(models.Model):
 
     capacity = models.PositiveIntegerField(
         default=50,
-        help_text="Maximum number of people allowed at once"
+        help_text="Maximum number of people allowed or available quantity"
     )
 
     rate_member = models.DecimalField(
@@ -78,7 +90,7 @@ class Amenity(models.Model):
 
     policies = models.TextField(
         blank=True,
-        help_text="Facility-specific guidelines shown before booking"
+        help_text="Facility or equipment specific guidelines shown before booking"
     )
 
     rate_non_member = models.DecimalField(
@@ -90,7 +102,7 @@ class Amenity(models.Model):
 
     is_active = models.BooleanField(
         default=True,
-        help_text="Uncheck to temporarily disable bookings for this amenity"
+        help_text="Uncheck to temporarily disable bookings for this item"
     )
 
     photo = models.ImageField(
@@ -104,7 +116,7 @@ class Amenity(models.Model):
         verbose_name_plural = 'Amenities'
 
     def __str__(self):
-        return self.name
+        return f"{self.name} ({self.get_category_display()})"
 
 
 # --- SECTION: Time Slot Choices ---
@@ -118,11 +130,11 @@ class TimeSlot(models.TextChoices):
 
 
 # --- SECTION: Booking Model ---
-# Purpose: A member's reservation of an amenity for a specific date and time slot.
+# Purpose: A member's reservation of an amenity/equipment for a specific date and time.
 
 class Booking(models.Model):
     """
-    A reservation request for an HOA amenity.
+    A reservation request for an HOA amenity or equipment.
     """
 
     member = models.ForeignKey(
