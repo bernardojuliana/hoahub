@@ -26,7 +26,15 @@ class Amenity(models.Model):
         max_length=100,
         help_text="Name of the amenity (e.g., Clubhouse, Basketball Court)"
     )
-
+    category = models.CharField(
+    max_length=20,
+    choices=[
+        ('facility', 'Facility'),
+        ('equipment', 'Equipment'),
+    ],
+    default='facility',
+    help_text="Category of the bookable item"
+    )
     location = models.CharField(
         max_length=255,
         blank=True,

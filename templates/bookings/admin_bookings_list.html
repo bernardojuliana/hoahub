@@ -1,9 +1,3 @@
-<!--
-  FILE: templates/bookings/admin_bookings_list.html
-  WHAT IT IS: Admin booking requests management page
-  WHAT IT DOES: Shows all booking requests with Approve/Reject actions
--->
-
 {% extends "base.html" %}
 
 {% block title %}Booking Requests{% endblock %}
@@ -39,45 +33,161 @@
 
 
 <!-- ============================================================
+     CATEGORY FILTER
+============================================================ -->
+
+<div class="mb-3">
+
+    <div class="fw-semibold mb-2">
+        <i class="bi bi-grid me-1"></i>
+        Booking Type
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+
+        <!-- FACILITIES -->
+        <a
+            href="?category=facility&status={{ status_filter }}"
+            class="btn btn-sm
+            {% if category_filter == 'facility' %}
+                btn-primary
+            {% else %}
+                btn-outline-primary
+            {% endif %}"
+        >
+            <i class="bi bi-building me-1"></i>
+            Facilities
+        </a>
+
+
+        <!-- AMENITIES -->
+        <a
+            href="?category=equipment&status={{ status_filter }}"
+            class="btn btn-sm
+            {% if category_filter == 'equipment' %}
+                btn-primary
+            {% else %}
+                btn-outline-primary
+            {% endif %}"
+        >
+            <i class="bi bi-grid-3x3-gap me-1"></i>
+            Amenities
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
      STATUS FILTER
 ============================================================ -->
 
-<div class="d-flex gap-2 mb-4 flex-wrap">
+<div class="mb-4">
 
-    <a
-        href="?status=PENDING"
-        class="btn btn-sm {% if status_filter == 'PENDING' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-    >
-        Pending Approval
-    </a>
+    <div class="fw-semibold mb-2">
+        <i class="bi bi-funnel me-1"></i>
+        Booking Status
+    </div>
 
-    <a
-        href="?status=APPROVED"
-        class="btn btn-sm {% if status_filter == 'APPROVED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-    >
-        Approved
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
 
-    <a
-        href="?status=REJECTED"
-        class="btn btn-sm {% if status_filter == 'REJECTED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-    >
-        Rejected
-    </a>
+        <a
+            href="?category={{ category_filter }}&status=PENDING"
+            class="btn btn-sm
+            {% if status_filter == 'PENDING' %}
+                btn-primary
+            {% else %}
+                btn-outline-secondary
+            {% endif %}"
+        >
+            Pending Approval
+        </a>
 
-    <a
-        href="?status=CANCELLED"
-        class="btn btn-sm {% if status_filter == 'CANCELLED' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-    >
-        Cancelled
-    </a>
 
-    <a
-        href="?status=ALL"
-        class="btn btn-sm {% if status_filter == 'ALL' %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-    >
-        All
-    </a>
+        <a
+            href="?category={{ category_filter }}&status=APPROVED"
+            class="btn btn-sm
+            {% if status_filter == 'APPROVED' %}
+                btn-primary
+            {% else %}
+                btn-outline-secondary
+            {% endif %}"
+        >
+            Approved
+        </a>
+
+
+        <a
+            href="?category={{ category_filter }}&status=REJECTED"
+            class="btn btn-sm
+            {% if status_filter == 'REJECTED' %}
+                btn-primary
+            {% else %}
+                btn-outline-secondary
+            {% endif %}"
+        >
+            Rejected
+        </a>
+
+
+        <a
+            href="?category={{ category_filter }}&status=CANCELLED"
+            class="btn btn-sm
+            {% if status_filter == 'CANCELLED' %}
+                btn-primary
+            {% else %}
+                btn-outline-secondary
+            {% endif %}"
+        >
+            Cancelled
+        </a>
+
+
+        <a
+            href="?category={{ category_filter }}&status=ALL"
+            class="btn btn-sm
+            {% if status_filter == 'ALL' %}
+                btn-primary
+            {% else %}
+                btn-outline-secondary
+            {% endif %}"
+        >
+            All
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- ============================================================
+     CURRENT FILTER
+============================================================ -->
+
+<div class="alert alert-light border mb-4">
+
+    {% if category_filter == 'facility' %}
+
+        <i class="bi bi-building me-1"></i>
+
+        <strong>Facilities</strong>
+
+        <span class="text-muted">
+            — Basketball Court bookings
+        </span>
+
+    {% elif category_filter == 'equipment' %}
+
+        <i class="bi bi-grid-3x3-gap me-1"></i>
+
+        <strong>Amenities</strong>
+
+        <span class="text-muted">
+            — CHAIR and TABLE bookings
+        </span>
+
+    {% endif %}
 
 </div>
 
@@ -97,9 +207,11 @@
             <table class="table table-hover align-middle mb-0">
 
                 <thead class="table-light">
+
                     <tr>
                         <th>Member</th>
                         <th>Amenity</th>
+                        <th>Category</th>
                         <th>Date</th>
                         <th>Time</th>
                         <th>Guests</th>
@@ -108,7 +220,9 @@
                         <th>Deposit</th>
                         <th class="text-center">Actions</th>
                     </tr>
+
                 </thead>
+
 
                 <tbody>
 
@@ -125,6 +239,34 @@
                         <!-- AMENITY -->
                         <td>
                             {{ booking.amenity.name }}
+                        </td>
+
+
+                        <!-- CATEGORY -->
+                        <td>
+
+                            {% if booking.amenity.category == 'facility' %}
+
+                                <span class="badge bg-primary">
+                                    <i class="bi bi-building me-1"></i>
+                                    Facility
+                                </span>
+
+                            {% elif booking.amenity.category == 'equipment' %}
+
+                                <span class="badge bg-info text-dark">
+                                    <i class="bi bi-grid-3x3-gap me-1"></i>
+                                    Amenity
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-secondary">
+                                    {{ booking.amenity.get_category_display }}
+                                </span>
+
+                            {% endif %}
+
                         </td>
 
 
@@ -169,10 +311,7 @@
                         </td>
 
 
-                        <!-- ==================================================
-                             STATUS
-                        =================================================== -->
-
+                        <!-- STATUS -->
                         <td>
 
                             {% if booking.status == 'PENDING' %}
@@ -210,10 +349,7 @@
                         </td>
 
 
-                        <!-- ==================================================
-                             DEPOSIT
-                        =================================================== -->
-
+                        <!-- DEPOSIT -->
                         <td>
 
                             {% if booking.deposit_status == 'PENDING' %}
@@ -271,10 +407,7 @@
                         </td>
 
 
-                        <!-- ==================================================
-                             ACTIONS
-                        =================================================== -->
-
+                        <!-- ACTIONS -->
                         <td class="text-center">
 
                             {% if booking.status == 'PENDING' %}
@@ -338,7 +471,6 @@
 
 
                             {% else %}
-
 
                                 <!-- SECURITY DEPOSIT RETURN -->
 
@@ -485,11 +617,11 @@
 </div>
 
 
+{% else %}
+
 <!-- ============================================================
      NO RESULTS
 ============================================================ -->
-
-{% else %}
 
 <div class="card border-0 shadow-sm">
 
@@ -501,58 +633,27 @@
         ></i>
 
 
-        {% if status_filter == 'PENDING' %}
+        {% if category_filter == 'facility' %}
 
             <h5 class="mt-3">
-                No pending booking requests
+                No facility bookings found
             </h5>
 
             <p class="text-muted mb-0">
-                There are currently no booking requests waiting for approval.
+                There are no {{ status_filter|lower }}
+                Basketball Court booking requests.
             </p>
 
 
-        {% elif status_filter == 'APPROVED' %}
+        {% elif category_filter == 'equipment' %}
 
             <h5 class="mt-3">
-                No approved bookings found
+                No amenity bookings found
             </h5>
 
             <p class="text-muted mb-0">
-                There are currently no approved booking requests.
-            </p>
-
-
-        {% elif status_filter == 'REJECTED' %}
-
-            <h5 class="mt-3">
-                No rejected bookings found
-            </h5>
-
-            <p class="text-muted mb-0">
-                There are currently no rejected booking requests.
-            </p>
-
-
-        {% elif status_filter == 'CANCELLED' %}
-
-            <h5 class="mt-3">
-                No cancelled bookings found
-            </h5>
-
-            <p class="text-muted mb-0">
-                There are currently no cancelled booking requests.
-            </p>
-
-
-        {% elif status_filter == 'ALL' %}
-
-            <h5 class="mt-3">
-                No bookings found
-            </h5>
-
-            <p class="text-muted mb-0">
-                There are currently no booking requests in the system.
+                There are no {{ status_filter|lower }}
+                CHAIR or TABLE booking requests.
             </p>
 
 
@@ -563,7 +664,7 @@
             </h5>
 
             <p class="text-muted mb-0">
-                No booking requests match the current filter.
+                No booking requests match the current filters.
             </p>
 
         {% endif %}
@@ -579,7 +680,104 @@
      PAGINATION
 ============================================================ -->
 
-{% include "partials/pagination.html" with page_obj=page_obj %}
+{% if page_obj.paginator.num_pages > 1 %}
+
+<nav class="mt-4">
+
+    <ul class="pagination justify-content-center">
+
+        <!-- PREVIOUS -->
+
+        {% if page_obj.has_previous %}
+
+            <li class="page-item">
+
+                <a
+                    class="page-link"
+                    href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.previous_page_number }}"
+                >
+                    Previous
+                </a>
+
+            </li>
+
+        {% else %}
+
+            <li class="page-item disabled">
+
+                <span class="page-link">
+                    Previous
+                </span>
+
+            </li>
+
+        {% endif %}
+
+
+        <!-- PAGE NUMBERS -->
+
+        {% for num in page_obj.paginator.page_range %}
+
+            {% if page_obj.number == num %}
+
+                <li class="page-item active">
+
+                    <span class="page-link">
+                        {{ num }}
+                    </span>
+
+                </li>
+
+            {% else %}
+
+                <li class="page-item">
+
+                    <a
+                        class="page-link"
+                        href="?category={{ category_filter }}&status={{ status_filter }}&page={{ num }}"
+                    >
+                        {{ num }}
+                    </a>
+
+                </li>
+
+            {% endif %}
+
+        {% endfor %}
+
+
+        <!-- NEXT -->
+
+        {% if page_obj.has_next %}
+
+            <li class="page-item">
+
+                <a
+                    class="page-link"
+                    href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.next_page_number }}"
+                >
+                    Next
+                </a>
+
+            </li>
+
+        {% else %}
+
+            <li class="page-item disabled">
+
+                <span class="page-link">
+                    Next
+                </span>
+
+            </li>
+
+        {% endif %}
+
+    </ul>
+
+</nav>
+
+{% endif %}
 
 
 <!-- ============================================================
@@ -604,7 +802,8 @@ function addRejectReason(form, label) {
         );
 
     if (remarksInput) {
-        remarksInput.value = reason.trim();
+        remarksInput.value =
+            reason.trim();
     }
 
     return confirm(

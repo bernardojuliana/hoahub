@@ -94,7 +94,7 @@
       margin-bottom: 0 !important;
     }
 
-    /* Section labels — exact same height everywhere */
+    /* Section labels */
     .admin-sidebar .sidebar-section-label,
     .member-sidebar .sidebar-section-label {
       height: 34px !important;
@@ -112,7 +112,7 @@
       color: rgba(255,255,255,0.3) !important;
     }
 
-    /* Every menu item: exact fixed height */
+    /* Every menu item */
     .admin-sidebar .nav-link,
     .member-sidebar .nav-link {
       width: 100% !important;
@@ -238,26 +238,59 @@
 </head>
 
 {% if user.is_authenticated and user.role == 'ADMIN' %}
+
 <body>
+
 <div class="d-flex">
+
   <aside class="admin-sidebar">
+
     <div class="sidebar-brand">
-      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+      <a href="{% url 'dashboard:home' %}"
+         class="text-white text-decoration-none d-flex align-items-center gap-2">
+
         <i class="bi bi-house-fill fs-5"></i>
-        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+
+        <span class="fw-bold" style="font-size:1rem;">
+          HOA Hub
+        </span>
+
       </a>
-      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
+
+      <div class="mt-1"
+           style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">
+        Admin Panel
+      </div>
     </div>
+
+
     <nav class="px-2 py-2 flex-grow-1">
+
       {% url 'dashboard:home' as url_home %}
-      <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_home }}" class="nav-link {% if request.path == url_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-      </ul>
-      <div class="sidebar-section-label">Members</div>
-      {% url 'accounts:pending_approvals' as url_approvals %}
+
       <ul class="nav flex-column gap-1 mb-1">
 
-        <!-- User Approvals -->
+        <li>
+          <a href="{{ url_home }}"
+             class="nav-link {% if request.path == url_home %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            Dashboard
+          </a>
+        </li>
+
+      </ul>
+
+
+      <!-- MEMBERS -->
+
+      <div class="sidebar-section-label">
+        Members
+      </div>
+
+      {% url 'accounts:pending_approvals' as url_approvals %}
+
+      <ul class="nav flex-column gap-1 mb-1">
+
         <li>
           <a href="{{ url_approvals }}"
              class="nav-link {% if request.path == url_approvals and request.GET.tab != 'all' %}active{% endif %}">
@@ -266,7 +299,6 @@
           </a>
         </li>
 
-        <!-- All Members -->
         <li>
           <a href="{{ url_approvals }}?tab=all"
              class="nav-link {% if request.path == url_approvals and request.GET.tab == 'all' %}active{% endif %}">
@@ -276,344 +308,1253 @@
         </li>
 
       </ul>
-      <div class="sidebar-section-label">Finance</div>
+
+
+      <!-- FINANCE -->
+
+      <div class="sidebar-section-label">
+        Finance
+      </div>
+
       {% url 'payments:admin_dues_list' as url_dues %}
       {% url 'payments:admin_payments_list' as url_payments %}
       {% url 'payments:admin_payment_settings' as url_pay_settings %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}"><i class="bi bi-receipt"></i> Dues Management</a></li>
-        <li><a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> Payment Submissions</a></li>
-        <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Payment Settings</a></li>
+
+        <li>
+          <a href="{{ url_dues }}"
+             class="nav-link {% if request.path == url_dues %}active{% endif %}">
+            <i class="bi bi-receipt"></i>
+            Dues Management
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_payments }}"
+             class="nav-link {% if request.path == url_payments %}active{% endif %}">
+            <i class="bi bi-credit-card"></i>
+            Payment Submissions
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_pay_settings }}"
+             class="nav-link {% if request.path == url_pay_settings %}active{% endif %}">
+            <i class="bi bi-gear"></i>
+            Payment Settings
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Community</div>
+
+
+      <!-- COMMUNITY -->
+
+      <div class="sidebar-section-label">
+        Community
+      </div>
+
       {% url 'community:announcements_list' as url_announcements %}
       {% url 'community:admin_complaints_list' as url_complaints %}
       {% url 'community:donations_list' as url_donations %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_announcements }}" class="nav-link {% if request.path == url_announcements %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
-        <li><a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> Complaints</a></li>
-        <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
+
+        <li>
+          <a href="{{ url_announcements }}"
+             class="nav-link {% if request.path == url_announcements %}active{% endif %}">
+            <i class="bi bi-megaphone"></i>
+            Announcements
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_complaints }}"
+             class="nav-link {% if request.path == url_complaints %}active{% endif %}">
+            <i class="bi bi-chat-left-text"></i>
+            Complaints
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_donations }}"
+             class="nav-link {% if request.path == url_donations %}active{% endif %}">
+            <i class="bi bi-heart"></i>
+            Donations
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Facilities</div>
+
+
+      <!-- FACILITIES -->
+
+      <div class="sidebar-section-label">
+        Facilities
+      </div>
+
       {% url 'bookings:admin_bookings_list' as url_bookings %}
       {% url 'assets:admin_asset_list' as url_assets %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_bookings }}" class="nav-link {% if request.path == url_bookings %}active{% endif %}"><i class="bi bi-calendar-check"></i> Bookings</a></li>
-        <li><a href="{{ url_assets }}" class="nav-link {% if request.path == url_assets %}active{% endif %}"><i class="bi bi-box-seam"></i> Asset Inventory</a></li>
+
+        <li>
+          <a href="{{ url_bookings }}?category=facility"
+             class="nav-link {% if request.path == url_bookings and request.GET.category == 'facility' %}active{% endif %}">
+            <i class="bi bi-building"></i>
+            Facilities
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Analytics</div>
+
+
+      <!-- AMENITIES -->
+
+      <div class="sidebar-section-label">
+        Amenities
+      </div>
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+        <li>
+          <a href="{{ url_bookings }}?category=equipment"
+             class="nav-link {% if request.path == url_bookings and request.GET.category == 'equipment' %}active{% endif %}">
+            <i class="bi bi-grid"></i>
+            Amenities
+          </a>
+        </li>
+
+      </ul>
+
+
+      <!-- ASSETS -->
+
+      <div class="sidebar-section-label">
+        Assets
+      </div>
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+        <li>
+          <a href="{{ url_assets }}"
+             class="nav-link {% if request.path == url_assets %}active{% endif %}">
+            <i class="bi bi-box-seam"></i>
+            Asset Inventory
+          </a>
+        </li>
+
+      </ul>
+
+
+      <!-- ANALYTICS -->
+
+      <div class="sidebar-section-label">
+        Analytics
+      </div>
+
       {% url 'dashboard:reports_home' as url_reports %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}"><i class="bi bi-bar-chart"></i> Reports</a></li>
-        <li><a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link"><i class="bi bi-download"></i> Export CSV</a></li>
+
+        <li>
+          <a href="{{ url_reports }}"
+             class="nav-link {% if request.path == url_reports %}active{% endif %}">
+            <i class="bi bi-bar-chart"></i>
+            Reports
+          </a>
+        </li>
+
+        <li>
+          <a href="{% url 'dashboard:export_payments_csv' %}"
+             class="nav-link">
+            <i class="bi bi-download"></i>
+            Export CSV
+          </a>
+        </li>
+
       </ul>
+
     </nav>
+
+
     <div class="sidebar-footer">
-      <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
+
+      <form method="post"
+            action="{% url 'accounts:logout' %}"
+            id="sidebarLogoutForm">
+
         {% csrf_token %}
-        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
-          <i class="bi bi-box-arrow-right"></i> Logout
+
+        <button type="submit"
+                class="nav-link w-100 border-0 text-start"
+                style="background:rgba(255,255,255,0.05);cursor:pointer;">
+
+          <i class="bi bi-box-arrow-right"></i>
+          Logout
+
         </button>
+
       </form>
+
     </div>
+
   </aside>
+
 
   <div class="admin-main">
+
     <header class="admin-topbar">
+
       <div class="text-muted small d-flex align-items-center gap-1">
+
         <i class="bi bi-house text-secondary"></i>
+
         <span class="text-secondary">/</span>
-        <span>{% block breadcrumb %}{% endblock %}</span>
+
+        <span>
+          {% block breadcrumb %}{% endblock %}
+        </span>
+
       </div>
+
+
       <div class="d-flex align-items-center gap-2">
-        <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
+
+        <a href="{% url 'community:notifications_list' %}"
+           class="btn btn-sm btn-outline-secondary position-relative"
+           title="Notifications">
+
           <i class="bi bi-bell"></i>
+
           {% if unread_notifications_count %}
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
+
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+            {{ unread_notifications_count }}
+          </span>
+
           {% endif %}
+
         </a>
+
+
         {% if user.profile_picture %}
-          <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+
+        <img src="{{ user.profile_picture.url }}"
+             alt="Profile"
+             class="rounded-circle"
+             style="width:28px;height:28px;object-fit:cover;">
+
         {% else %}
-          <i class="bi bi-person-circle fs-5 text-secondary"></i>
+
+        <i class="bi bi-person-circle fs-5 text-secondary"></i>
+
         {% endif %}
-        <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
-        <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>
-        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
-          <i class="bi bi-person me-1"></i>Profile
+
+
+        <span class="small text-dark fw-semibold">
+          {{ user.get_full_name|default:user.username }}
+        </span>
+
+
+        <span class="badge bg-primary"
+              style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">
+          {{ user.role }}
+        </span>
+
+
+        <a href="{% url 'accounts:profile' %}"
+           class="btn btn-sm btn-outline-secondary ms-1">
+
+          <i class="bi bi-person me-1"></i>
+          Profile
+
         </a>
+
       </div>
+
     </header>
+
+
     {% if messages %}
+
     <div class="px-4 mt-3">
+
       {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show"
+           role="alert">
+
+        {{ message }}
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert">
+        </button>
+
       </div>
+
       {% endfor %}
+
     </div>
+
     {% endif %}
+
+
     <main class="admin-content">
+
+
 {% else %}
+
+
 <body>
+
 <div class="d-flex">
+
   <aside class="member-sidebar">
+
     <div class="sidebar-brand">
-      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+
+      <a href="{% url 'dashboard:home' %}"
+         class="text-white text-decoration-none d-flex align-items-center gap-2">
+
         <i class="bi bi-house-fill fs-5"></i>
-        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+
+        <span class="fw-bold" style="font-size:1rem;">
+          HOA Hub
+        </span>
+
       </a>
-      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
+
+      <div class="mt-1"
+           style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">
+        Member Portal
+      </div>
+
     </div>
+
+
     <nav class="px-2 py-2 flex-grow-1">
+
       {% url 'dashboard:home' as url_member_home %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_home }}" class="nav-link {% if request.path == url_member_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+
+        <li>
+          <a href="{{ url_member_home }}"
+             class="nav-link {% if request.path == url_member_home %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            Dashboard
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Community</div>
+
+
+      <!-- COMMUNITY -->
+
+      <div class="sidebar-section-label">
+        Community
+      </div>
+
       {% url 'community:announcements_list' as url_member_ann %}
       {% url 'community:my_complaints' as url_member_complaints %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_ann }}" class="nav-link {% if request.path == url_member_ann %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
-        <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
+
+        <li>
+          <a href="{{ url_member_ann }}"
+             class="nav-link {% if request.path == url_member_ann %}active{% endif %}">
+            <i class="bi bi-megaphone"></i>
+            Announcements
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_member_complaints }}"
+             class="nav-link {% if request.path == url_member_complaints %}active{% endif %}">
+            <i class="bi bi-chat-left-text"></i>
+            My Complaints
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Finance</div>
+
+
+      <!-- FINANCE -->
+
+      <div class="sidebar-section-label">
+        Finance
+      </div>
+
       {% url 'payments:my_payments' as url_member_payments %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_payments }}" class="nav-link {% if request.path == url_member_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> My Payments</a></li>
+
+        <li>
+          <a href="{{ url_member_payments }}"
+             class="nav-link {% if request.path == url_member_payments %}active{% endif %}">
+            <i class="bi bi-credit-card"></i>
+            My Payments
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Facilities</div>
+
+
+      <!-- FACILITIES -->
+
+      <div class="sidebar-section-label">
+        Facilities
+      </div>
+
       {% url 'bookings:amenity_list' as url_member_bookings %}
-      {% url 'assets:asset_list' as url_member_assets %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_bookings }}" class="nav-link {% if request.path == url_member_bookings %}active{% endif %}"><i class="bi bi-calendar-check"></i> Bookings</a></li>
-        <li><a href="{{ url_member_assets }}" class="nav-link {% if request.path == url_member_assets %}active{% endif %}"><i class="bi bi-box-seam"></i> Assets</a></li>
+
+        <li>
+          <a href="{{ url_member_bookings }}?type=facility"
+             class="nav-link {% if request.path == url_member_bookings and request.GET.type == 'facility' %}active{% endif %}">
+
+            <i class="bi bi-building"></i>
+            Facilities
+
+          </a>
+        </li>
+
       </ul>
-      <div class="sidebar-section-label">Account</div>
+
+
+      <!-- AMENITIES -->
+
+      <div class="sidebar-section-label">
+        Amenities
+      </div>
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+        <li>
+          <a href="{{ url_member_bookings }}?type=equipment"
+             class="nav-link {% if request.path == url_member_bookings and request.GET.type == 'equipment' %}active{% endif %}">
+
+            <i class="bi bi-grid"></i>
+            Amenities
+
+          </a>
+        </li>
+
+      </ul>
+
+
+      <!-- ASSETS -->
+
+      <div class="sidebar-section-label">
+        Assets
+      </div>
+
+      {% url 'assets:asset_list' as url_member_assets %}
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+        <li>
+          <a href="{{ url_member_assets }}"
+             class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
+
+            <i class="bi bi-box-seam"></i>
+            Assets
+
+          </a>
+        </li>
+
+      </ul>
+
+
+      <!-- ACCOUNT -->
+
+      <div class="sidebar-section-label">
+        Account
+      </div>
+
       {% url 'accounts:profile' as url_member_profile %}
       {% url 'dashboard:tutorial' as url_member_help %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_profile }}" class="nav-link {% if request.path == url_member_profile %}active{% endif %}"><i class="bi bi-person"></i> My Profile</a></li>
-        <li><a href="{{ url_member_help }}" class="nav-link {% if request.path == url_member_help %}active{% endif %}"><i class="bi bi-question-circle"></i> Help</a></li>
+
+        <li>
+          <a href="{{ url_member_profile }}"
+             class="nav-link {% if request.path == url_member_profile %}active{% endif %}">
+
+            <i class="bi bi-person"></i>
+            My Profile
+
+          </a>
+        </li>
+
+        <li>
+          <a href="{{ url_member_help }}"
+             class="nav-link {% if request.path == url_member_help %}active{% endif %}">
+
+            <i class="bi bi-question-circle"></i>
+            Help
+
+          </a>
+        </li>
+
       </ul>
+
     </nav>
+
+
     <div class="sidebar-footer">
-      <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
+
+      <form method="post"
+            action="{% url 'accounts:logout' %}"
+            id="logoutForm">
+
         {% csrf_token %}
-        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
-          <i class="bi bi-box-arrow-right"></i> Logout
+
+        <button type="submit"
+                class="nav-link w-100 border-0 text-start"
+                style="background:rgba(255,255,255,0.05);cursor:pointer;">
+
+          <i class="bi bi-box-arrow-right"></i>
+          Logout
+
         </button>
+
       </form>
+
     </div>
+
   </aside>
 
+
   <div class="member-main">
+
     <header class="member-topbar">
+
       <div class="text-muted small d-flex align-items-center gap-1">
+
         <i class="bi bi-house text-secondary"></i>
-        <span class="text-secondary ms-1">HOA Hub</span>
+
+        <span class="text-secondary ms-1">
+          HOA Hub
+        </span>
+
       </div>
+
+
       <div class="d-flex align-items-center gap-2">
+
         {% if user.is_authenticated %}
-          <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
-            <i class="bi bi-bell"></i>
-            {% if unread_notifications_count %}
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
-            {% endif %}
-          </a>
-          {% if user.profile_picture %}
-            <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
-          {% else %}
-            <i class="bi bi-person-circle fs-5 text-secondary"></i>
+
+        <a href="{% url 'community:notifications_list' %}"
+           class="btn btn-sm btn-outline-secondary position-relative"
+           title="Notifications">
+
+          <i class="bi bi-bell"></i>
+
+          {% if unread_notifications_count %}
+
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+            {{ unread_notifications_count }}
+          </span>
+
           {% endif %}
-          <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
-          {% if user.role %}<span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>{% endif %}
+
+        </a>
+
+
+        {% if user.profile_picture %}
+
+        <img src="{{ user.profile_picture.url }}"
+             alt="Profile"
+             class="rounded-circle"
+             style="width:28px;height:28px;object-fit:cover;">
+
         {% else %}
-          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+
+        <i class="bi bi-person-circle fs-5 text-secondary"></i>
+
         {% endif %}
+
+
+        <span class="small text-dark fw-semibold">
+          {{ user.get_full_name|default:user.username }}
+        </span>
+
+
+        {% if user.role %}
+
+        <span class="badge bg-primary"
+              style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">
+          {{ user.role }}
+        </span>
+
+        {% endif %}
+
+        {% else %}
+
+        <a href="{% url 'accounts:login' %}"
+           class="btn btn-sm btn-primary">
+
+          <i class="bi bi-box-arrow-in-right me-1"></i>
+          Login
+
+        </a>
+
+        {% endif %}
+
       </div>
+
     </header>
+
+
     {% if messages %}
+
     <div class="px-4 mt-3">
+
       {% for message in messages %}
-      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show"
+           role="alert">
+
+        {{ message }}
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert"
+                aria-label="Close">
+        </button>
+
       </div>
+
       {% endfor %}
+
     </div>
+
     {% endif %}
+
+
     <main class="member-content">
+
 {% endif %}
 
+
 {% url 'dashboard:home' as global_dashboard_url %}
+
 {% if user.is_authenticated and request.path != global_dashboard_url %}
+
   <div class="mb-3">
+
     <button type="button"
             class="btn btn-outline-secondary btn-sm return-page-btn"
             onclick="history.back()">
+
       <i class="bi bi-arrow-left me-1"></i>
       Return
+
     </button>
+
   </div>
+
 {% endif %}
+
 
 {% block content %}{% endblock %}
 
+
 {% if user.is_authenticated and user.role == 'ADMIN' %}
+
     </main>
+
     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+
       &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+
     </footer>
+
   </div>
+
 </div>
+
+
 {% else %}
+
     </main>
+
     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+
       &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+
     </footer>
+
   </div>
+
 </div>
+
 {% endif %}
 
+
 <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
 {% block extra_scripts %}{% endblock %}
+
 
 <script>
 (function () {
-  var capsCount = 0, capsTimer = null;
+
+  var capsCount = 0,
+      capsTimer = null;
+
   document.addEventListener('keydown', function (e) {
+
     if (e.key !== 'CapsLock') return;
+
     capsCount++;
+
     clearTimeout(capsTimer);
-    if (capsCount >= 3) { capsCount = 0; fillForms(); }
-    else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
+
+    if (capsCount >= 3) {
+
+      capsCount = 0;
+
+      fillForms();
+
+    } else {
+
+      capsTimer = setTimeout(function () {
+        capsCount = 0;
+      }, 800);
+
+    }
+
   });
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-  function isoDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.toISOString().split('T')[0]; }
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza','Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
-  var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez','Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
-  var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia','Dahlia','Jasmine','Molave','Narra','Acacia'];
-  var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights','Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
-  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+
+  function isoDate(offset) {
+
+    var d = new Date();
+
+    d.setDate(d.getDate() + (offset || 0));
+
+    return d.toISOString().split('T')[0];
+
+  }
+
+
+  function pad(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+
+  var FIRST = [
+    'Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza',
+    'Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'
+  ];
+
+  var LAST = [
+    'Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez',
+    'Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'
+  ];
+
+  var STREETS = [
+    'Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia',
+    'Dahlia','Jasmine','Molave','Narra','Acacia'
+  ];
+
+  var SUBD = [
+    'Villa Verde','Green Meadows','Sta. Monica Villas',
+    'Rosario Heights','Golden Gate','Palm Grove',
+    'Sunrise Village','Lakeview Homes'
+  ];
+
+  var MONTHS = [
+    'January','February','March','April','May','June',
+    'July','August','September','October','November','December'
+  ];
+
+
   function fake() {
-    var fn=pick(FIRST),ln=pick(LAST),yr=new Date().getFullYear(),n=rand(1,9),st=pick(STREETS),mon=pick(MONTHS);
-    var qty=rand(5,20),amtBase=rand(5,50)*100,cap=pick([20,30,40,50,80,100,120,150,200]);
-    var refNum='GC-'+yr+pad(rand(1,12))+pad(rand(1,28))+rand(10000,99999);
-    var annTitle='General Assembly — '+mon+' '+yr;
+
+    var fn = pick(FIRST),
+        ln = pick(LAST),
+        yr = new Date().getFullYear(),
+        n = rand(1,9),
+        st = pick(STREETS),
+        mon = pick(MONTHS);
+
+    var qty = rand(5,20),
+        amtBase = rand(5,50) * 100,
+        cap = pick([20,30,40,50,80,100,120,150,200]);
+
+    var refNum =
+      'GC-' +
+      yr +
+      pad(rand(1,12)) +
+      pad(rand(1,28)) +
+      rand(10000,99999);
+
+    var annTitle =
+      'General Assembly — ' +
+      mon +
+      ' ' +
+      yr;
+
+
     return {
-      username:fn.toLowerCase()+ln.toLowerCase().replace(/\s/g,'')+rand(10,99),
-      password:'Pass'+rand(1000,9999)+'!',password1:'Pass'+rand(1000,9999)+'!',password2:null,
-      first_name:fn,last_name:ln,
-      email:fn.toLowerCase()+'.'+ln.toLowerCase().replace(/\s/g,'')+'@email.com',
-      address:'Blk '+rand(1,15)+' Lot '+rand(1,20)+', '+st+' St., '+pick(SUBD),
-      contact_number:'09'+pick(['17','18','19','55','65','75','85','91','92','93','94','95'])+String(rand(1000000,9999999)),
-      subject:'Broken street light near Gate '+n,
-      description:'This issue has been ongoing for '+rand(2,14)+' days and poses a safety hazard.',
-      donor_name:pick(['Mr.','Ms.','Mrs.','Engr.','Dr.'])+' '+fn+' '+ln,
-      amount:amtBase.toFixed(2),amount_paid:amtBase.toFixed(2),
-      item_description:'Assorted cleaning supplies and mop sets',
-      fund_allocation:'For clubhouse maintenance and general repairs',
-      title:annTitle,
-      content:'Dear HOA Members,\n\nThis is to inform all residents that '+annTitle.toLowerCase()+'.\n\nThank you.\n\nHOA Administration',
-      admin_notes:'Reviewed. Will coordinate with the maintenance team this week.',
-      name:'Folding Tables (Set of '+rand(4,20)+')',
-      location:'Clubhouse, Ground Floor',quantity:String(qty),quantity_available:String(qty-rand(0,3)),
-      quantity_requested:String(rand(1,3)),purpose:'Birthday party for family and close friends',
-      number_of_guests:String(rand(10,cap)),reference_number:refNum,
-      rate_member:String(rand(2,10)*100),rate_non_member:String(rand(11,15)*100),capacity:String(cap),
-      booking_date:isoDate(rand(3,14)),borrow_date:isoDate(rand(1,7)),return_date:isoDate(rand(8,20)),
-      date_received:isoDate(-rand(0,5)),due_date:isoDate(rand(14,60)),
+
+      username:
+        fn.toLowerCase() +
+        ln.toLowerCase().replace(/\s/g,'') +
+        rand(10,99),
+
+      password:
+        'Pass' +
+        rand(1000,9999) +
+        '!',
+
+      password1:
+        'Pass' +
+        rand(1000,9999) +
+        '!',
+
+      password2:
+        null,
+
+      first_name:
+        fn,
+
+      last_name:
+        ln,
+
+      email:
+        fn.toLowerCase() +
+        '.' +
+        ln.toLowerCase().replace(/\s/g,'') +
+        '@email.com',
+
+      address:
+        'Blk ' +
+        rand(1,15) +
+        ' Lot ' +
+        rand(1,20) +
+        ', ' +
+        st +
+        ' St., ' +
+        pick(SUBD),
+
+      contact_number:
+        '09' +
+        pick([
+          '17','18','19','55','65','75',
+          '85','91','92','93','94','95'
+        ]) +
+        String(rand(1000000,9999999)),
+
+      subject:
+        'Broken street light near Gate ' +
+        n,
+
+      description:
+        'This issue has been ongoing for ' +
+        rand(2,14) +
+        ' days and poses a safety hazard.',
+
+      donor_name:
+        pick(['Mr.','Ms.','Mrs.','Engr.','Dr.']) +
+        ' ' +
+        fn +
+        ' ' +
+        ln,
+
+      amount:
+        amtBase.toFixed(2),
+
+      amount_paid:
+        amtBase.toFixed(2),
+
+      item_description:
+        'Assorted cleaning supplies and mop sets',
+
+      fund_allocation:
+        'For clubhouse maintenance and general repairs',
+
+      title:
+        annTitle,
+
+      content:
+        'Dear HOA Members,\n\n' +
+        'This is to inform all residents that ' +
+        annTitle.toLowerCase() +
+        '.\n\nThank you.\n\nHOA Administration',
+
+      admin_notes:
+        'Reviewed. Will coordinate with the maintenance team this week.',
+
+      name:
+        'Folding Tables (Set of ' +
+        rand(4,20) +
+        ')',
+
+      location:
+        'Clubhouse, Ground Floor',
+
+      quantity:
+        String(qty),
+
+      quantity_available:
+        String(qty - rand(0,3)),
+
+      quantity_requested:
+        String(rand(1,3)),
+
+      purpose:
+        'Birthday party for family and close friends',
+
+      number_of_guests:
+        String(rand(10,cap)),
+
+      reference_number:
+        refNum,
+
+      rate_member:
+        String(rand(2,10) * 100),
+
+      rate_non_member:
+        String(rand(11,15) * 100),
+
+      capacity:
+        String(cap),
+
+      booking_date:
+        isoDate(rand(3,14)),
+
+      borrow_date:
+        isoDate(rand(1,7)),
+
+      return_date:
+        isoDate(rand(8,20)),
+
+      date_received:
+        isoDate(-rand(0,5)),
+
+      due_date:
+        isoDate(rand(14,60))
+
     };
+
   }
+
+
   function fillForms() {
-    var forms=document.querySelectorAll('form'),filled=0;
-    forms.forEach(function(form){
-      if(form.id==='sidebarLogoutForm'||form.id==='logoutForm') return;
-      var fields=form.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select');
-      if(!fields.length) return;
-      var data=fake(),pw1=null;
-      fields.forEach(function(el){
-        var name=el.name;
-        if(!name||name==='csrfmiddlewaretoken') return;
-        if(el.tagName==='SELECT'){var opts=Array.prototype.filter.call(el.options,function(o){return o.value!==''});if(opts.length)el.value=pick(opts).value;}
-        else if(el.type==='checkbox'){el.checked=Math.random()>0.3;}
-        else if(el.type==='date'){el.value=data[name]||isoDate(rand(3,14));}
-        else if(el.type==='number'){el.value=data[name]||String(rand(1,10));}
-        else if(el.type==='password'){if(name==='password1'){pw1='Pass'+rand(1000,9999)+'!';el.value=pw1;}else if(name==='password2'&&pw1){el.value=pw1;}else{el.value=data[name]||'Pass'+rand(1000,9999)+'!';}}
-        else{if(data[name]!==undefined&&data[name]!==null)el.value=data[name];}
+
+    var forms =
+      document.querySelectorAll('form'),
+      filled = 0;
+
+
+    forms.forEach(function(form) {
+
+      if (
+        form.id === 'sidebarLogoutForm' ||
+        form.id === 'logoutForm'
+      ) return;
+
+
+      var fields =
+        form.querySelectorAll(
+          'input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select'
+        );
+
+
+      if (!fields.length) return;
+
+
+      var data = fake(),
+          pw1 = null;
+
+
+      fields.forEach(function(el) {
+
+        var name = el.name;
+
+        if (!name || name === 'csrfmiddlewaretoken')
+          return;
+
+
+        if (el.tagName === 'SELECT') {
+
+          var opts =
+            Array.prototype.filter.call(
+              el.options,
+              function(o) {
+                return o.value !== '';
+              }
+            );
+
+          if (opts.length)
+            el.value = pick(opts).value;
+
+        }
+
+        else if (el.type === 'checkbox') {
+
+          el.checked = Math.random() > 0.3;
+
+        }
+
+        else if (el.type === 'date') {
+
+          el.value =
+            data[name] ||
+            isoDate(rand(3,14));
+
+        }
+
+        else if (el.type === 'number') {
+
+          el.value =
+            data[name] ||
+            String(rand(1,10));
+
+        }
+
+        else if (el.type === 'password') {
+
+          if (name === 'password1') {
+
+            pw1 =
+              'Pass' +
+              rand(1000,9999) +
+              '!';
+
+            el.value = pw1;
+
+          }
+
+          else if (
+            name === 'password2' &&
+            pw1
+          ) {
+
+            el.value = pw1;
+
+          }
+
+          else {
+
+            el.value =
+              data[name] ||
+              'Pass' +
+              rand(1000,9999) +
+              '!';
+
+          }
+
+        }
+
+        else {
+
+          if (
+            data[name] !== undefined &&
+            data[name] !== null
+          ) {
+
+            el.value = data[name];
+
+          }
+
+        }
+
+
         filled++;
+
       });
+
     });
-    flash(filled>0?'🎲 Random data filled (3\xd7 CapsLock)':'No fillable form found');
+
+
+    flash(
+      filled > 0
+        ? '🎲 Random data filled (3× CapsLock)'
+        : 'No fillable form found'
+    );
+
   }
-  function flash(msg){
-    var div=document.createElement('div');div.textContent=msg;
-    div.style.cssText='position:fixed;top:70px;right:20px;z-index:9999;background:#198754;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
+
+
+  function flash(msg) {
+
+    var div =
+      document.createElement('div');
+
+    div.textContent = msg;
+
+    div.style.cssText =
+      'position:fixed;' +
+      'top:70px;' +
+      'right:20px;' +
+      'z-index:9999;' +
+      'background:#198754;' +
+      'color:#fff;' +
+      'padding:10px 18px;' +
+      'border-radius:8px;' +
+      'font-size:14px;' +
+      'font-family:inherit;' +
+      'box-shadow:0 2px 10px rgba(0,0,0,.25);' +
+      'opacity:1;' +
+      'transition:opacity .5s;';
+
+
     document.body.appendChild(div);
-    setTimeout(function(){div.style.opacity='0';},1600);
-    setTimeout(function(){div.remove();},2200);
+
+
+    setTimeout(function() {
+      div.style.opacity = '0';
+    }, 1600);
+
+
+    setTimeout(function() {
+      div.remove();
+    }, 2200);
+
   }
+
 })();
 </script>
 
 
-
-
 <script>
 (function () {
+
   function setupSidebarPosition() {
-    const sidebar = document.querySelector('.admin-sidebar, .member-sidebar');
+
+    const sidebar =
+      document.querySelector(
+        '.admin-sidebar, .member-sidebar'
+      );
+
     if (!sidebar) return;
 
-    const key = sidebar.classList.contains('admin-sidebar')
-      ? 'hoa_admin_sidebar_exact_scroll'
-      : 'hoa_member_sidebar_exact_scroll';
+
+    const key =
+      sidebar.classList.contains('admin-sidebar')
+        ? 'hoa_admin_sidebar_exact_scroll'
+        : 'hoa_member_sidebar_exact_scroll';
+
 
     function savePosition() {
-      sessionStorage.setItem(key, String(sidebar.scrollTop));
+
+      sessionStorage.setItem(
+        key,
+        String(sidebar.scrollTop)
+      );
+
     }
+
 
     function restorePosition() {
-      const saved = sessionStorage.getItem(key);
+
+      const saved =
+        sessionStorage.getItem(key);
+
       if (saved === null) return;
 
-      const position = parseInt(saved, 10);
+
+      const position =
+        parseInt(saved, 10);
+
       if (Number.isNaN(position)) return;
 
+
       sidebar.scrollTop = position;
+
     }
 
-    /* Save continuously and immediately before navigation */
-    sidebar.addEventListener('scroll', savePosition, { passive: true });
 
-    sidebar.querySelectorAll('a[href]').forEach(function (link) {
-      link.addEventListener('mousedown', savePosition);
-      link.addEventListener('click', savePosition);
-    });
+    /* Save continuously and immediately before navigation */
+
+    sidebar.addEventListener(
+      'scroll',
+      savePosition,
+      { passive: true }
+    );
+
+
+    sidebar.querySelectorAll('a[href]')
+      .forEach(function (link) {
+
+        link.addEventListener(
+          'mousedown',
+          savePosition
+        );
+
+        link.addEventListener(
+          'click',
+          savePosition
+        );
+
+      });
+
 
     /* Restore after layout has settled */
+
     requestAnimationFrame(function () {
+
       restorePosition();
 
       requestAnimationFrame(function () {
+
         restorePosition();
 
-        setTimeout(restorePosition, 50);
+        setTimeout(
+          restorePosition,
+          50
+        );
+
       });
+
     });
 
-    window.addEventListener('pageshow', restorePosition);
+
+    window.addEventListener(
+      'pageshow',
+      restorePosition
+    );
+
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupSidebarPosition);
+
+  if (
+    document.readyState === 'loading'
+  ) {
+
+    document.addEventListener(
+      'DOMContentLoaded',
+      setupSidebarPosition
+    );
+
   } else {
+
     setupSidebarPosition();
+
   }
+
 })();
 </script>
+
 
 </body>
 </html>

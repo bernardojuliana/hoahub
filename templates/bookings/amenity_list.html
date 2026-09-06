@@ -1,114 +1,344 @@
-<!--
-  FILE: templates/bookings/amenity_list.html
-  WHAT IT IS: Amenity browsing page for members
-  WHAT IT DOES: Shows all available HOA amenities with rates and a Book button
-  WHY IT EXISTS: Members need to see what facilities are available before requesting
--->
 {% extends "base.html" %}
 
-{% block title %}Amenities{% endblock %}
+{% block title %}
+    {% if current_type == 'equipment' %}
+        Amenities
+    {% else %}
+        Facilities
+    {% endif %}
+{% endblock %}
 
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h3 class="fw-bold mb-0">
-      <i class="bi bi-calendar-check me-2 text-primary"></i>HOA Amenities
-    </h3>
-    <p class="text-muted small mb-0">Browse and reserve HOA facilities</p>
-  </div>
-  {% if user.role == 'ADMIN' %}
-  <a href="{% url 'bookings:admin_amenity_list' %}" class="btn btn-primary">
-    <i class="bi bi-gear me-1"></i>Manage Amenities
-  </a>
-  {% endif %}
+
+    <div>
+        <h3 class="fw-bold mb-0">
+
+            {% if current_type == 'equipment' %}
+                <i class="bi bi-grid me-2 text-primary"></i>
+                Amenities
+            {% else %}
+                <i class="bi bi-building me-2 text-primary"></i>
+                Facilities
+            {% endif %}
+
+        </h3>
+
+        <p class="text-muted small mb-0">
+
+            {% if current_type == 'equipment' %}
+                Browse and reserve available HOA amenities
+            {% else %}
+                Browse and reserve available HOA facilities
+            {% endif %}
+
+        </p>
+    </div>
+
+    {% if user.role == 'ADMIN' %}
+        <a
+            href="{% url 'bookings:admin_amenity_list' %}"
+            class="btn btn-primary"
+        >
+            <i class="bi bi-gear me-1"></i>
+            Manage Amenities
+        </a>
+    {% endif %}
+
 </div>
+
+
+<!-- ============================================================
+     AMENITY / FACILITY CARDS
+     ============================================================ -->
 
 {% if amenities %}
+
 <div class="row g-3">
-  {% for amenity in amenities %}
-  <div class="col-md-4">
-    <div class="card border-0 shadow-sm h-100">
 
-      {% if amenity.photo %}
-      <img src="{{ amenity.photo.url }}" class="card-img-top" style="height:180px; object-fit:cover;" alt="{{ amenity.name }}">
-      {% else %}
-      <div class="bg-light d-flex align-items-center justify-content-center" style="height:180px;">
-        <i class="bi bi-building text-muted" style="font-size:3rem;"></i>
-      </div>
-      {% endif %}
+    {% for amenity in amenities %}
 
-      <div class="card-body">
-        <h6 class="fw-bold mb-2">{{ amenity.name }}</h6>
+    <div class="col-md-4">
 
-        {% if amenity.location %}
-        <p class="text-muted small mb-1">
-          <i class="bi bi-geo-alt me-1"></i>{{ amenity.location }}
-        </p>
-        {% endif %}
+        <div class="card border-0 shadow-sm h-100">
 
-        <p class="text-muted small mb-1">
-          <i class="bi bi-people me-1"></i>Capacity: {{ amenity.capacity }} persons
-        </p>
+            <!-- PHOTO -->
+            {% if amenity.photo %}
 
-        <div class="row mt-2">
-          {% if user.role == 'HOMEOWNER' %}
-          <div class="col-12">
-            <div class="text-muted small">Security Deposit</div>
-            <div class="fw-semibold text-success">
-              {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
-              <span class="text-muted fw-normal small">(Refundable)</span>
+                <img
+                    src="{{ amenity.photo.url }}"
+                    class="card-img-top"
+                    style="height:180px; object-fit:cover;"
+                    alt="{{ amenity.name }}"
+                >
+
+            {% else %}
+
+                <div
+                    class="bg-light d-flex align-items-center justify-content-center"
+                    style="height:180px;"
+                >
+
+                    {% if current_type == 'equipment' %}
+
+                        <i
+                            class="bi bi-grid text-muted"
+                            style="font-size:3rem;"
+                        ></i>
+
+                    {% else %}
+
+                        <i
+                            class="bi bi-building text-muted"
+                            style="font-size:3rem;"
+                        ></i>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- CARD BODY -->
+            <div class="card-body">
+
+                <!-- NAME -->
+                <h6 class="fw-bold mb-2">
+                    {{ amenity.name }}
+                </h6>
+
+
+                <!-- LOCATION -->
+                {% if amenity.location %}
+
+                    <p class="text-muted small mb-1">
+
+                        <i class="bi bi-geo-alt me-1"></i>
+
+                        {{ amenity.location }}
+
+                    </p>
+
+                {% endif %}
+
+
+                <!-- CAPACITY -->
+                <p class="text-muted small mb-1">
+
+                    <i class="bi bi-people me-1"></i>
+
+                    Capacity:
+                    {{ amenity.capacity }}
+                    persons
+
+                </p>
+
+
+                <!-- RATES -->
+                <div class="row mt-2">
+
+                    {% if user.role == 'HOMEOWNER' %}
+
+                        <div class="col-12">
+
+                            <div class="text-muted small">
+                                Member Rate
+                            </div>
+
+                            <div class="fw-semibold text-success">
+
+                                {% if amenity.rate_member == 0 %}
+
+                                    Free
+
+                                {% else %}
+
+                                    PHP {{ amenity.rate_member }}
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="col-6">
+
+                            <div class="text-muted small">
+                                Member Rate
+                            </div>
+
+                            <div class="fw-semibold text-success">
+
+                                {% if amenity.rate_member == 0 %}
+
+                                    Free
+
+                                {% else %}
+
+                                    PHP {{ amenity.rate_member }}
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="col-6">
+
+                            <div class="text-muted small">
+                                Non-Member Rate
+                            </div>
+
+                            <div class="fw-semibold">
+
+                                {% if amenity.rate_non_member == 0 %}
+
+                                    Free
+
+                                {% else %}
+
+                                    PHP {{ amenity.rate_non_member }}
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- DESCRIPTION -->
+                {% if amenity.description %}
+
+                    <p class="text-muted small mt-2 mb-0">
+
+                        {{ amenity.description|truncatechars:80 }}
+
+                    </p>
+
+                {% endif %}
+
             </div>
-          </div>
-          {% else %}
-          <div class="col-6">
-            <div class="text-muted small">Member Rate</div>
-            <div class="fw-semibold text-success">
-              {% if amenity.rate_member == 0 %}Free{% else %}PHP {{ amenity.rate_member }}{% endif %}
+
+
+            <!-- CARD FOOTER -->
+            <div class="card-footer bg-transparent border-0">
+
+                {% if user.role != 'ADMIN' %}
+
+                    <a
+                        href="{% url 'bookings:booking_submit' amenity.id %}"
+                        class="btn btn-primary btn-sm w-100"
+                    >
+
+                        <i class="bi bi-calendar-plus me-1"></i>
+
+                        Book Now
+
+                    </a>
+
+                {% else %}
+
+                    <a
+                        href="{% url 'bookings:admin_amenity_edit' amenity.id %}"
+                        class="btn btn-outline-secondary btn-sm w-100"
+                    >
+
+                        <i class="bi bi-pencil me-1"></i>
+
+                        Edit
+
+                    </a>
+
+                {% endif %}
+
             </div>
-          </div>
-          <div class="col-6">
-            <div class="text-muted small">Non-Member Rate</div>
-            <div class="fw-semibold">
-              {% if amenity.rate_non_member == 0 %}Free{% else %}PHP {{ amenity.rate_non_member }}{% endif %}
-            </div>
-          </div>
-          {% endif %}
+
         </div>
 
-        {% if amenity.description %}
-        <p class="text-muted small mt-2 mb-0">{{ amenity.description|truncatechars:80 }}</p>
-        {% endif %}
-      </div>
-
-      <div class="card-footer bg-transparent border-0">
-        {% if user.role != 'ADMIN' %}
-        <a href="{% url 'bookings:booking_submit' amenity.id %}" class="btn btn-primary btn-sm w-100">
-          <i class="bi bi-calendar-plus me-1"></i>Book Now
-        </a>
-        {% else %}
-        <a href="{% url 'bookings:admin_amenity_edit' amenity.id %}" class="btn btn-outline-secondary btn-sm w-100">
-          <i class="bi bi-pencil me-1"></i>Edit
-        </a>
-        {% endif %}
-      </div>
-
     </div>
-  </div>
-  {% endfor %}
+
+    {% endfor %}
+
 </div>
+
+
+<!-- ============================================================
+     NO RESULTS
+     ============================================================ -->
 
 {% else %}
+
 <div class="card border-0 shadow-sm">
-  <div class="card-body text-center py-5">
-    <i class="bi bi-building text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No amenities available</h5>
-    <p class="text-muted">No amenities have been set up yet.</p>
-    {% if user.role == 'ADMIN' %}
-    <a href="{% url 'bookings:admin_amenity_add' %}" class="btn btn-primary">Add Amenity</a>
-    {% endif %}
-  </div>
+
+    <div class="card-body text-center py-5">
+
+        {% if current_type == 'equipment' %}
+
+            <i
+                class="bi bi-grid text-muted"
+                style="font-size:3rem;"
+            ></i>
+
+            <h5 class="mt-3">
+                No amenities available
+            </h5>
+
+            <p class="text-muted">
+                No amenities have been set up yet.
+            </p>
+
+        {% else %}
+
+            <i
+                class="bi bi-building text-muted"
+                style="font-size:3rem;"
+            ></i>
+
+            <h5 class="mt-3">
+                No facilities available
+            </h5>
+
+            <p class="text-muted">
+                No facilities have been set up yet.
+            </p>
+
+        {% endif %}
+
+
+        {% if user.role == 'ADMIN' %}
+
+            <a
+                href="{% url 'bookings:admin_amenity_add' %}"
+                class="btn btn-primary"
+            >
+
+                <i class="bi bi-plus-lg me-1"></i>
+
+                Add
+
+                {% if current_type == 'equipment' %}
+                    Amenity
+                {% else %}
+                    Facility
+                {% endif %}
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
 </div>
+
 {% endif %}
 
 {% endblock %}
