@@ -322,6 +322,36 @@
       <ul class="nav flex-column gap-1 mb-1">
         <li><a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}"><i class="bi bi-bar-chart"></i> Reports</a></li>
         <li><a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link"><i class="bi bi-download"></i> Export CSV</a></li>
+        <!-- =========================================================
+     ACCOUNT
+========================================================== -->
+
+<div class="sidebar-section-label">
+    Account
+</div>
+
+{% url 'accounts:profile' as url_admin_profile %}
+{% url 'dashboard:tutorial' as url_admin_help %}
+
+<ul class="nav flex-column gap-1 mb-1">
+
+    <!-- My Profile -->
+    <li>
+        <a href="{{ url_admin_profile }}"
+           class="nav-link {% if request.path == url_admin_profile %}active{% endif %}">
+            <i class="bi bi-person"></i>
+            My Profile
+        </a>
+    </li>
+
+    <!-- Help -->
+    <li>
+        <a href="{{ url_admin_help }}"
+           class="nav-link {% if request.path == url_admin_help %}active{% endif %}">
+            <i class="bi bi-question-circle"></i>
+            Help
+        </a>
+    </li>
       </ul>
     </nav>
     <div class="sidebar-footer">
@@ -426,6 +456,38 @@
             <i class="bi bi-box-seam"></i> Assets
           </a>
         </li>
+        <!-- =========================================================
+     ACCOUNT
+========================================================== -->
+
+<div class="sidebar-section-label">
+    Account
+</div>
+
+{% url 'accounts:profile' as url_member_profile %}
+{% url 'dashboard:tutorial' as url_member_help %}
+
+<ul class="nav flex-column gap-1 mb-1">
+
+    <!-- My Profile -->
+    <li>
+        <a href="{{ url_member_profile }}"
+           class="nav-link {% if request.path == url_member_profile %}active{% endif %}">
+            <i class="bi bi-person"></i>
+            My Profile
+        </a>
+    </li>
+
+    <!-- Help -->
+    <li>
+        <a href="{{ url_member_help }}"
+           class="nav-link {% if request.path == url_member_help %}active{% endif %}">
+            <i class="bi bi-question-circle"></i>
+            Help
+        </a>
+    </li>
+
+</ul>
       </ul>
     </nav>
     <div class="sidebar-footer">
