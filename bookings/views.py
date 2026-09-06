@@ -1,15 +1,24 @@
 """
-Views for the bookings app.
+FILE: bookings/views.py
+WHAT IT IS: View functions for the bookings app
+WHAT IT DOES: Handles amenity listings, booking requests, and admin management
+WHY IT EXISTS: Each URL needs a view to process the request and return a response.
 
-Handles:
-- Member facility/amenity listings
-- Booking requests
-- My bookings
-- Booking cancellation
-- Admin amenity management
-- Admin booking request management
-- Booking approval/rejection
-- Security deposit returns
+Views defined here:
+  --- Member views ---
+  amenity_list        → browse all available amenities
+  booking_submit      → submit a booking request for an amenity
+  my_bookings         → view your own booking history
+  booking_cancel      → cancel one of your own bookings
+
+  --- Admin views ---
+  admin_amenity_list   → manage all amenities
+  admin_amenity_add    → add a new amenity
+  admin_amenity_edit   → edit an amenity
+  admin_amenity_delete → delete an amenity
+  admin_bookings_list  → all booking requests with filter
+  admin_approve        → approve booking
+  admin_reject         → reject booking
 """
 
 from django.shortcuts import (
@@ -55,30 +64,25 @@ from community.services import (
     notify_user,
 )
 
-
 # ============================================================
 # HELPER — AUTO-CANCEL PAST BOOKINGS
 # ============================================================
 
 def auto_cancel_past_bookings():
     """Finds all PENDING bookings with past dates and automatically cancels them."""
-
     today = timezone.now().date()
-
     Booking.objects.filter(
         booking_date__lt=today,
         status=BookingStatus.PENDING
-    ).update(
-        status=BookingStatus.CANCELLED
-    )
-
+    ).update(status=BookingStatus.CANCELLED)
 
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
 
+
 def admin_required(view_func):
-    """Restrict a view to ADMIN role users only."""
+    """Decorator to restrict a view to ADMIN role users only."""
 
     def wrapper(request, *args, **kwargs):
 
@@ -111,39 +115,21 @@ def admin_required(view_func):
 
 
 # ------------------------------------------------------------
-# MEMBER — AMENITY / FACILITY LIST
+# MEMBER — AMENITY LIST
 # ------------------------------------------------------------
 
 @login_required
 def amenity_list(request):
-    """
-    Shows active facilities or amenities to members.
+    """Shows active amenities and facilities filtered by type to members."""
 
-    ?type=facility
-        → Basketball Court
+    # Retrieve the category type from the URL query string (?type=facility or ?type=equipment)
+    # Defaults to 'facility' if no query parameter is provided
+    item_type = request.GET.get('type', 'facility')
 
-    ?type=equipment
-        → CHAIR and TABLE
-    """
-
-    item_type = request.GET.get(
-        'type',
-        'facility'
-    )
-
-    if item_type not in [
-        'facility',
-        'equipment',
-    ]:
-        item_type = 'facility'
-
-    amenities = (
-        Amenity.objects
-        .filter(
-            is_active=True,
-            category=item_type
-        )
-        .order_by('name')
+    # Filter amenities based on active status and selected category
+    amenities = Amenity.objects.filter(
+        is_active=True,
+        category=item_type
     )
 
     return render(
@@ -155,7 +141,6 @@ def amenity_list(request):
         }
     )
 
-
 # ------------------------------------------------------------
 # MEMBER — SUBMIT BOOKING
 # ------------------------------------------------------------
@@ -163,11 +148,11 @@ def amenity_list(request):
 @login_required
 def booking_submit(request, amenity_id):
     """
-    Opens the booking form only if the member has
-    no overdue unpaid dues.
+    Shows the booking form for a specific amenity
+    and handles submission.
 
-    Members with overdue unpaid dues are blocked
-    immediately when they click Book/Request.
+    GET  → Show form
+    POST → Validate and save booking
     """
 
     amenity = get_object_or_404(
@@ -175,40 +160,6 @@ def booking_submit(request, amenity_id):
         id=amenity_id,
         is_active=True
     )
-
-    # ============================================================
-    # CHECK OVERDUE UNPAID DUES
-    # ============================================================
-
-    today = timezone.now().date()
-
-    has_overdue = Due.objects.filter(
-        member=request.user,
-        is_paid=False,
-        due_date__lt=today
-    ).exists()
-
-    # ============================================================
-    # BLOCK MEMBER IMMEDIATELY
-    # ============================================================
-
-    if has_overdue:
-
-        messages.error(
-            request,
-            "You cannot make a booking because you have "
-            "an overdue unpaid payment. Please settle your "
-            "outstanding balance first."
-        )
-
-        return redirect(
-            f"{reverse('bookings:amenity_list')}"
-            f"?type={amenity.category}"
-        )
-
-    # ============================================================
-    # NORMAL BOOKING PROCESS
-    # ============================================================
 
     if request.method == 'POST':
 
@@ -223,38 +174,33 @@ def booking_submit(request, amenity_id):
                 commit=False
             )
 
-            booking.member = request.user
+            booking.member = (
+                request.user
+            )
 
-            booking.amenity = amenity
+            booking.amenity = (
+                amenity
+            )
 
-            booking.status = BookingStatus.PENDING
+            booking.status = (
+                BookingStatus.PENDING
+            )
 
-            # ====================================================
-            # SECURITY DEPOSIT
-            # ====================================================
-
+            # Security deposit
             if amenity.security_deposit > 0:
 
-                booking.deposit_status = 'PENDING'
+                booking.deposit_status = (
+                    'PENDING'
+                )
 
             booking.save()
 
-            # ====================================================
-            # SUCCESS MESSAGE
-            # ====================================================
-
             messages.success(
                 request,
-                (
-                    f"Your booking request for "
-                    f"'{amenity.name}' has been submitted. "
-                    f"Please wait for admin approval."
-                )
+                f"Your booking request for "
+                f"'{amenity.name}' has been submitted. "
+                f"Please wait for admin approval."
             )
-
-            # ====================================================
-            # NOTIFY ADMINS
-            # ====================================================
 
             notify_admins(
                 "New booking request",
@@ -266,10 +212,6 @@ def booking_submit(request, amenity_id):
                 '/bookings/admin/requests/',
             )
 
-            # ====================================================
-            # REDIRECT TO MY BOOKINGS
-            # ====================================================
-
             return redirect(
                 f"{reverse('bookings:my_bookings')}"
                 f"?payment_for={booking.id}"
@@ -280,10 +222,6 @@ def booking_submit(request, amenity_id):
         form = BookingForm(
             amenity=amenity
         )
-
-    # ============================================================
-    # SHOW BOOKING FORM
-    # ============================================================
 
     return render(
         request,
@@ -300,12 +238,17 @@ def booking_submit(request, amenity_id):
         }
     )
 
+
 # ------------------------------------------------------------
 # MEMBER — BOOKED TIME RANGES
 # ------------------------------------------------------------
 
 @login_required
 def booked_slots(request, amenity_id):
+    """
+    Return approved booked ranges
+    for selected amenity and date.
+    """
 
     amenity = get_object_or_404(
         Amenity,
@@ -313,7 +256,9 @@ def booked_slots(request, amenity_id):
         is_active=True
     )
 
-    booking_date = request.GET.get('date')
+    booking_date = (
+        request.GET.get('date')
+    )
 
     bookings = (
         Booking.objects
@@ -324,7 +269,9 @@ def booked_slots(request, amenity_id):
             start_time__isnull=False,
             end_time__isnull=False,
         )
-        .order_by('start_time')
+        .order_by(
+            'start_time'
+        )
     )
 
     return JsonResponse({
@@ -332,10 +279,14 @@ def booked_slots(request, amenity_id):
 
             {
                 'start':
-                    booking.start_time.strftime('%H:%M'),
+                    booking.start_time.strftime(
+                        '%H:%M'
+                    ),
 
                 'end':
-                    booking.end_time.strftime('%H:%M'),
+                    booking.end_time.strftime(
+                        '%H:%M'
+                    ),
 
                 'label':
                     booking.time_range_display(),
@@ -352,13 +303,14 @@ def booked_slots(request, amenity_id):
 
 @login_required
 def my_bookings(request):
+    """
+    Shows logged-in member's booking history.
+    """
 
     Booking.objects.filter(
         booking_date__lt=timezone.now().date(),
         status=BookingStatus.PENDING
-    ).update(
-        status=BookingStatus.CANCELLED
-    )
+    ).update(status=BookingStatus.CANCELLED)
 
     bookings_qs = (
         Booking.objects
@@ -381,8 +333,10 @@ def my_bookings(request):
 
     payment_booking = None
 
-    payment_booking_id = request.GET.get(
-        'payment_for'
+    payment_booking_id = (
+        request.GET.get(
+            'payment_for'
+        )
     )
 
     if payment_booking_id:
@@ -403,10 +357,17 @@ def my_bookings(request):
         request,
         'bookings/my_bookings.html',
         {
-            'bookings': page_obj,
-            'page_obj': page_obj,
-            'payment_booking': payment_booking,
-            'payment_settings': PaymentSettings.get(),
+            'bookings':
+                page_obj,
+
+            'page_obj':
+                page_obj,
+
+            'payment_booking':
+                payment_booking,
+
+            'payment_settings':
+                PaymentSettings.get(),
         }
     )
 
@@ -417,6 +378,9 @@ def my_bookings(request):
 
 @login_required
 def booking_cancel(request, booking_id):
+    """
+    Member cancels own PENDING or APPROVED booking.
+    """
 
     booking = get_object_or_404(
         Booking,
@@ -495,41 +459,15 @@ def booking_cancel(request, booking_id):
 
 @admin_required
 def admin_amenity_list(request):
-    """
-    Admin manages facilities and amenities separately.
+    """Admin sees all amenities."""
 
-    ?type=facility
-        → Basketball Court
-
-    ?type=equipment
-        → CHAIR and TABLE
-    """
-
-    item_type = request.GET.get(
-        'type',
-        'facility'
-    )
-
-    if item_type not in [
-        'facility',
-        'equipment',
-    ]:
-        item_type = 'facility'
-
-    amenities = (
-        Amenity.objects
-        .filter(
-            category=item_type
-        )
-        .order_by('name')
-    )
+    amenities = Amenity.objects.all()
 
     return render(
         request,
         'bookings/admin_amenity_list.html',
         {
             'amenities': amenities,
-            'current_type': item_type,
         }
     )
 
@@ -540,6 +478,7 @@ def admin_amenity_list(request):
 
 @admin_required
 def admin_amenity_add(request):
+    """Admin adds a new amenity."""
 
     if request.method == 'POST':
 
@@ -584,6 +523,7 @@ def admin_amenity_edit(
     request,
     amenity_id
 ):
+    """Admin edits amenity."""
 
     amenity = get_object_or_404(
         Amenity,
@@ -622,10 +562,15 @@ def admin_amenity_edit(
         request,
         'bookings/admin_amenity_form.html',
         {
-            'form': form,
+            'form':
+                form,
+
             'form_title':
-                f'Edit Amenity: {amenity.name}',
-            'amenity': amenity,
+                f'Edit Amenity: '
+                f'{amenity.name}',
+
+            'amenity':
+                amenity,
         }
     )
 
@@ -639,6 +584,7 @@ def admin_amenity_delete(
     request,
     amenity_id
 ):
+    """Admin deletes amenity."""
 
     amenity = get_object_or_404(
         Amenity,
@@ -668,41 +614,26 @@ def admin_amenity_delete(
 @admin_required
 def admin_bookings_list(request):
     """
-    Admin views booking requests separated by category.
+    Admin views all booking requests.
 
-    facility:
-        Basketball Court
-
-    equipment:
-        CHAIR and TABLE
+    Supported filters:
+      Status: PENDING, APPROVED, REJECTED, CANCELLED, ALL (Default = PENDING)
+      Category: facility, equipment (Default = facility)
     """
 
+    # Automatically cancel any pending bookings that have past dates
     auto_cancel_past_bookings()
 
-    status_filter = request.GET.get(
-        'status',
-        'PENDING'
-    )
+    # Get status and category filters from query parameters
+    status_filter = request.GET.get('status', 'PENDING')
+    category_filter = request.GET.get('category', 'facility')
 
-    category_filter = request.GET.get(
-        'category',
-        'facility'
-    )
-
-    if category_filter not in [
-        'facility',
-        'equipment',
-    ]:
-        category_filter = 'facility'
-
+    # Query all bookings with optimization
     bookings_qs = (
         Booking.objects
         .select_related(
             'member',
             'amenity'
-        )
-        .filter(
-            amenity__category=category_filter
         )
         .order_by(
             '-booking_date',
@@ -710,6 +641,11 @@ def admin_bookings_list(request):
         )
     )
 
+    # Filter by amenity category
+    if category_filter:
+        bookings_qs = bookings_qs.filter(amenity__category=category_filter)
+
+    # Filter by booking status
     valid_statuses = {
         BookingStatus.PENDING,
         BookingStatus.APPROVED,
@@ -719,6 +655,7 @@ def admin_bookings_list(request):
 
     if status_filter != 'ALL':
 
+        # Protect against invalid status values
         if status_filter not in valid_statuses:
             status_filter = 'PENDING'
 
@@ -726,6 +663,7 @@ def admin_bookings_list(request):
             status=status_filter
         )
 
+    # Apply pagination
     paginator = Paginator(
         bookings_qs,
         10
@@ -741,15 +679,11 @@ def admin_bookings_list(request):
         {
             'bookings': page_obj,
             'page_obj': page_obj,
-            'status_choices':
-                BookingStatus.choices,
-            'status_filter':
-                status_filter,
-            'category_filter':
-                category_filter,
+            'status_choices': BookingStatus.choices,
+            'status_filter': status_filter,
+            'category_filter': category_filter,
         }
     )
-
 
 # ============================================================
 # ADMIN — APPROVE BOOKING
@@ -760,6 +694,11 @@ def admin_approve_booking(
     request,
     booking_id
 ):
+    """
+    Admin approves booking.
+
+    Re-checks conflicts before approval.
+    """
 
     booking = get_object_or_404(
         Booking,
@@ -776,9 +715,14 @@ def admin_approve_booking(
 
         if form.is_valid():
 
+            # =================================================
+            # CHECK IF BOOKING HAS VALID TIME
+            # =================================================
+
             if (
                 not booking.start_time
-                or not booking.end_time
+                or
+                not booking.end_time
             ):
 
                 messages.error(
@@ -791,6 +735,11 @@ def admin_approve_booking(
                 return redirect(
                     'bookings:admin_bookings_list'
                 )
+
+
+            # =================================================
+            # RE-CHECK CONFLICT
+            # =================================================
 
             conflict = (
                 Booking.objects
@@ -807,6 +756,7 @@ def admin_approve_booking(
                 .exists()
             )
 
+
             if conflict:
 
                 messages.error(
@@ -820,6 +770,11 @@ def admin_approve_booking(
                     'bookings:admin_bookings_list'
                 )
 
+
+            # =================================================
+            # APPROVE
+            # =================================================
+
             approved = form.save(
                 commit=False
             )
@@ -830,13 +785,20 @@ def admin_approve_booking(
 
             approved.save()
 
+
+            # =================================================
+            # CREATE DUE
+            # =================================================
+
             if approved.total_fee > 0:
 
                 Due.objects.get_or_create(
 
-                    member=approved.member,
+                    member=
+                        approved.member,
 
-                    due_type=DueType.AMENITY,
+                    due_type=
+                        DueType.AMENITY,
 
                     description=(
                         f"Amenity booking: "
@@ -862,6 +824,7 @@ def admin_approve_booking(
                     }
                 )
 
+
             messages.success(
                 request,
                 (
@@ -872,6 +835,7 @@ def admin_approve_booking(
                     f"has been approved."
                 )
             )
+
 
             notify_user(
                 booking.member,
@@ -885,6 +849,7 @@ def admin_approve_booking(
                 ),
                 '/bookings/my-bookings/',
             )
+
 
     return redirect(
         'bookings:admin_bookings_list'
@@ -900,16 +865,25 @@ def admin_return_deposit(
     request,
     booking_id
 ):
+    """
+    Admin marks booking security deposit
+    as returned.
+    """
 
     booking = get_object_or_404(
+
         Booking,
+
         id=booking_id,
+
         status__in=[
             BookingStatus.APPROVED,
             BookingStatus.CANCELLED,
         ],
+
         deposit_status='PENDING',
     )
+
 
     if request.method == 'POST':
 
@@ -919,10 +893,13 @@ def admin_return_deposit(
             instance=booking
         )
 
+
         if form.is_valid():
 
-            returned_booking = form.save(
-                commit=False
+            returned_booking = (
+                form.save(
+                    commit=False
+                )
             )
 
             returned_booking.deposit_status = (
@@ -935,11 +912,13 @@ def admin_return_deposit(
 
             returned_booking.save()
 
+
             messages.success(
                 request,
                 "Booking deposit return "
                 "details saved."
             )
+
 
             notify_user(
                 booking.member,
@@ -961,6 +940,7 @@ def admin_return_deposit(
                 "and valid proof file."
             )
 
+
     return redirect(
         'bookings:admin_bookings_list'
     )
@@ -975,6 +955,7 @@ def admin_reject_booking(
     request,
     booking_id
 ):
+    """Admin rejects booking."""
 
     booking = get_object_or_404(
         Booking,
@@ -982,12 +963,14 @@ def admin_reject_booking(
         status=BookingStatus.PENDING
     )
 
+
     if request.method == 'POST':
 
         form = BookingRejectForm(
             request.POST,
             instance=booking
         )
+
 
         if form.is_valid():
 
@@ -1001,10 +984,12 @@ def admin_reject_booking(
 
             rejected.save()
 
+
             messages.warning(
                 request,
                 "Booking request has been rejected."
             )
+
 
             notify_user(
                 booking.member,
@@ -1018,6 +1003,7 @@ def admin_reject_booking(
                 ),
                 '/bookings/my-bookings/',
             )
+
 
     return redirect(
         'bookings:admin_bookings_list'
