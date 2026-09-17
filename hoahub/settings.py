@@ -115,6 +115,10 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'hoahub.wsgi.application'
 
+# PayMongo Test Mode Configuration
+PAYMONGO_SECRET_KEY = config('PAYMONGO_SECRET_KEY', default='')
+PAYMONGO_PUBLIC_KEY = config('PAYMONGO_PUBLIC_KEY', default='')
+
 
 # --- SECTION: Database ---
 # Purpose: Connect Django to MySQL using credentials stored in .env file.

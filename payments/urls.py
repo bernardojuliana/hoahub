@@ -27,7 +27,12 @@ urlpatterns = [
     # --- Member URLs ---
     path('',                          views.my_payments,     name='my_payments'),
     path('submit/<int:due_id>/',      views.payment_submit,  name='payment_submit'),
+    path('pay/<int:due_id>/', views.paymongo_checkout, name='paymongo_checkout'),
 
+    #--- PayMongo Callback URLs ---
+    path('payment/success/', views.paymongo_success, name='paymongo_success'),
+    path('payment/cancel/', views.paymongo_cancel, name='paymongo_cancel'),
+    path('webhook/paymongo/', views.paymongo_webhook, name='paymongo_webhook'),
     # --- Admin URLs ---
     path('admin/dues/',                         views.admin_dues_list,      name='admin_dues_list'),
     path('admin/dues/generate-monthly/',        views.admin_generate_monthly_dues, name='admin_generate_monthly_dues'),

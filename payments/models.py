@@ -169,6 +169,108 @@ class Payment(models.Model):
     def __str__(self):
         return f"{self.member.username} — PHP {self.amount_paid} — {self.status}"
 
+# --- SECTION: PayMongo Transaction ---
+# Purpose: Tracks payments made through PayMongo Checkout.
+# This is separate from the manual Payment model.
+
+class PayMongoTransactionStatus(models.TextChoices):
+    PENDING = 'PENDING', 'Pending'
+    PAID = 'PAID', 'Paid'
+    FAILED = 'FAILED', 'Failed'
+    CANCELLED = 'CANCELLED', 'Cancelled'
+
+
+class PayMongoTransaction(models.Model):
+    """
+    Records a PayMongo Checkout transaction for a specific Due.
+
+    This is separate from Payment because Payment is used for
+    manual receipt/proof submissions.
+    """
+
+    # The HOA due being paid
+    due = models.ForeignKey(
+        Due,
+        on_delete=models.CASCADE,
+        related_name='paymongo_transactions'
+    )
+
+    # Member who initiated the payment
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='paymongo_transactions'
+    )
+
+    # PayMongo Checkout Session ID
+    checkout_session_id = models.CharField(
+        max_length=150,
+        unique=True
+    )
+
+    # PayMongo Payment ID
+    payment_id = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True
+    )
+
+    # Amount sent to PayMongo
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+
+    # Current payment status
+    status = models.CharField(
+        max_length=20,
+        choices=PayMongoTransactionStatus.choices,
+        default=PayMongoTransactionStatus.PENDING
+    )
+
+    # PayMongo transaction/reference ID if available
+    reference_number = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True
+    )
+
+    # Checkout URL returned by PayMongo
+    checkout_url = models.URLField(
+        max_length=500,
+        blank=True,
+        null=True
+    )
+
+    # PayMongo webhook event ID
+    # Used to help prevent processing the same webhook twice.
+    event_id = models.CharField(
+        max_length=150,
+        blank=True,
+        null=True,
+        unique=True
+    )
+
+    # When this transaction was created
+    date_created = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    # When PayMongo confirmed the payment
+    date_paid = models.DateTimeField(
+        blank=True,
+        null=True
+    )
+
+    class Meta:
+        ordering = ['-date_created']
+
+    def __str__(self):
+        return (
+            f"{self.member.username} — "
+            f"PHP {self.amount} — "
+            f"{self.status}"
+        )
 
 # --- SECTION: Payment Settings (Singleton) ---
 # Purpose: Stores HOA payment channel info (GCash/bank) displayed to members on the payment page.

@@ -20,3 +20,7 @@ gunicorn                # WSGI server for running Django in production
 
 # --- Static File Serving ---
 whitenoise  # Serves CSS, JavaScript, and other static files in production
+
+cryptography==41.0.3  # Required for secure password hashing and other cryptographic operations 
+
+requests==2.32.3  # For making HTTP requests to external APIs (e.g., PayMongo)

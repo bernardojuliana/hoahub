@@ -23,8 +23,17 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.conf import settings
+from django.http import JsonResponse, HttpResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.conf import settings
 
-from .models import Due, DueType, Payment, PaymentStatus, PaymentSettings
+import json
+import hmac
+import hashlib
+import requests
+
+from .models import Due, DueType,PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
@@ -147,6 +156,372 @@ def payment_submit(request, due_id):
         'payment_settings': PaymentSettings.get(),
     })
 
+# ============================================================
+# PAYMONGO VIEWS
+# ============================================================
+
+@login_required
+def paymongo_checkout(request, due_id):
+    """
+    Creates a PayMongo Checkout Session for a member's unpaid due
+    and redirects the member to PayMongo's hosted checkout page.
+
+    IMPORTANT:
+    Payment is NOT marked as paid here.
+    The PayMongo webhook will be the source of truth later.
+    """
+
+    # Make sure this due belongs to the logged-in member
+    due = get_object_or_404(
+        Due,
+        id=due_id,
+        member=request.user,
+        is_paid=False
+    )
+
+    # Make sure the secret key exists
+    if not settings.PAYMONGO_SECRET_KEY:
+        messages.error(
+            request,
+            "PayMongo is not configured. Please contact the administrator."
+        )
+        return redirect('payments:my_payments')
+
+    # Check if there is already a pending PayMongo transaction
+    existing_transaction = PayMongoTransaction.objects.filter(
+        due=due,
+        member=request.user,
+        status=PayMongoTransactionStatus.PENDING
+    ).order_by('-date_created').first()
+
+    # If there is an existing checkout, reuse it
+    if existing_transaction and existing_transaction.checkout_url:
+        return redirect(existing_transaction.checkout_url)
+
+    # Convert PHP amount to centavos
+    amount_in_centavos = int(
+        due.amount * 100
+    )
+
+    # PayMongo Checkout Session request
+    payload = {
+        "data": {
+            "attributes": {
+                "line_items": [
+                    {
+                        "currency": "PHP",
+                        "amount": amount_in_centavos,
+                        "name": due.get_due_type_display(),
+                        "quantity": 1
+                    }
+                ],
+                "payment_method_types": [
+                    "card",
+                    "gcash",
+                    "grab_pay",
+                    "paymaya"
+                ],
+                "description": (
+                    due.description
+                    or f"{due.get_due_type_display()} payment"
+                ),
+                "success_url": request.build_absolute_uri(
+                    "/payments/payment/success/"
+                ),
+                "cancel_url": request.build_absolute_uri(
+                    "/payments/payment/cancel/"
+                ),
+                "metadata": {
+                    "due_id": str(due.id),
+                    "member_id": str(request.user.id)
+                }
+            }
+        }
+    }
+
+    try:
+        response = requests.post(
+            "https://api.paymongo.com/v1/checkout_sessions",
+            auth=(settings.PAYMONGO_SECRET_KEY, ""),
+            json=payload,
+            timeout=30
+        )
+
+        response_data = response.json()
+
+    except requests.RequestException:
+        messages.error(
+            request,
+            "Unable to connect to PayMongo. Please try again."
+        )
+        return redirect('payments:my_payments')
+
+    except ValueError:
+        messages.error(
+            request,
+            "PayMongo returned an invalid response. Please try again."
+        )
+        return redirect('payments:my_payments')
+
+    # PayMongo returned an error
+    if response.status_code >= 400:
+        error_message = (
+            response_data
+            .get("errors", [{}])[0]
+            .get("detail", "PayMongo could not create the checkout.")
+        )
+
+        messages.error(request, error_message)
+
+        return redirect('payments:my_payments')
+
+    # Get the Checkout Session
+    checkout_data = response_data.get("data", {})
+    checkout_id = checkout_data.get("id")
+    checkout_attributes = checkout_data.get("attributes", {})
+    checkout_url = checkout_attributes.get("checkout_url")
+
+    if not checkout_id or not checkout_url:
+        messages.error(
+            request,
+            "PayMongo did not return a checkout URL."
+        )
+        return redirect('payments:my_payments')
+
+    # Save the transaction in our database
+    PayMongoTransaction.objects.create(
+        due=due,
+        member=request.user,
+        checkout_session_id=checkout_id,
+        amount=due.amount,
+        status=PayMongoTransactionStatus.PENDING,
+        checkout_url=checkout_url
+    )
+
+    # Redirect member to PayMongo
+    return redirect(checkout_url)
+
+@login_required
+def paymongo_success(request):
+    """
+    PayMongo redirects the member here after checkout.
+
+    IMPORTANT:
+    This does NOT mark the payment as paid.
+    The webhook will confirm the payment later.
+    """
+
+    messages.info(
+        request,
+        "Payment checkout completed. Your payment is being confirmed."
+    )
+
+    return redirect('payments:my_payments')
+
+
+@login_required
+def paymongo_cancel(request):
+    """
+    Member cancelled the PayMongo checkout.
+    """
+
+    messages.warning(
+        request,
+        "Payment was cancelled."
+    )
+
+    return redirect('payments:my_payments')
+
+@csrf_exempt
+def paymongo_webhook(request):
+    if request.method != "POST":
+        return JsonResponse(
+            {"detail": "Method not allowed"},
+            status=405
+        )
+
+    # Get PayMongo signature
+    signature = request.headers.get("Paymongo-Signature", "")
+
+    # Get webhook secret from Render environment
+    webhook_secret = settings.PAYMONGO_WEBHOOK_SECRET
+
+    if not webhook_secret:
+        return JsonResponse(
+            {"detail": "Webhook secret is not configured"},
+            status=500
+        )
+
+    # Get raw request body
+    payload = request.body
+
+    # ---------------------------------------------------------
+    # VERIFY PAYMONGO WEBHOOK SIGNATURE
+    # ---------------------------------------------------------
+
+    # PayMongo sends the signature in the webhook header.
+    # We verify it before processing the payment.
+    try:
+        signature_parts = {}
+
+        for part in signature.split(","):
+            if "=" in part:
+                key, value = part.split("=", 1)
+                signature_parts[key] = value
+
+        timestamp = signature_parts.get("t")
+        test_signature = signature_parts.get("te")
+        live_signature = signature_parts.get("li")
+
+        if not timestamp:
+            return JsonResponse(
+                {"detail": "Invalid webhook signature"},
+                status=400
+            )
+
+        # Use test signature because we are using TEST mode
+        received_signature = test_signature
+
+        if not received_signature:
+            return JsonResponse(
+                {"detail": "Missing webhook signature"},
+                status=400
+            )
+
+        signed_payload = f"{timestamp}.{payload.decode('utf-8')}"
+
+        expected_signature = hmac.new(
+            webhook_secret.encode("utf-8"),
+            signed_payload.encode("utf-8"),
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(
+            expected_signature,
+            received_signature
+        ):
+            return JsonResponse(
+                {"detail": "Invalid webhook signature"},
+                status=400
+            )
+
+    except Exception:
+        return JsonResponse(
+            {"detail": "Unable to verify webhook"},
+            status=400
+        )
+
+    # ---------------------------------------------------------
+    # READ WEBHOOK DATA
+    # ---------------------------------------------------------
+
+    try:
+        data = json.loads(payload)
+    except (ValueError, json.JSONDecodeError):
+        return JsonResponse(
+            {"detail": "Invalid JSON"},
+            status=400
+        )
+
+    event_data = data.get("data", {})
+    event_id = event_data.get("id")
+
+    attributes = event_data.get("attributes", {})
+    event_type = attributes.get("type")
+
+    print("PAYMONGO WEBHOOK EVENT:", event_type)
+
+    # Only process successful Checkout payments
+    if event_type != "checkout_session.payment.paid":
+        return JsonResponse(
+            {"received": True},
+            status=200
+        )
+
+    # ---------------------------------------------------------
+    # GET CHECKOUT SESSION INFORMATION
+    # ---------------------------------------------------------
+
+    checkout_data = attributes.get("data", {})
+    checkout_id = checkout_data.get("id")
+
+    checkout_attributes = checkout_data.get(
+        "attributes",
+        {}
+    )
+
+    # Get metadata that we added when creating checkout
+    metadata = checkout_attributes.get(
+        "metadata",
+        {}
+    )
+
+    due_id = metadata.get("due_id")
+    member_id = metadata.get("member_id")
+
+    if not due_id:
+        return JsonResponse(
+            {"detail": "Due ID not found"},
+            status=400
+        )
+
+    # ---------------------------------------------------------
+    # FIND OUR TRANSACTION
+    # ---------------------------------------------------------
+
+    transaction = PayMongoTransaction.objects.filter(
+        checkout_session_id=checkout_id
+    ).first()
+
+    if not transaction:
+        return JsonResponse(
+            {"detail": "Transaction not found"},
+            status=404
+        )
+
+    # Prevent duplicate processing
+    if transaction.status == PayMongoTransactionStatus.PAID:
+        return JsonResponse(
+            {"received": True},
+            status=200
+        )
+
+    # ---------------------------------------------------------
+    # MARK PAYMONGO TRANSACTION AS PAID
+    # ---------------------------------------------------------
+
+    transaction.status = PayMongoTransactionStatus.PAID
+    transaction.event_id = event_id
+    transaction.reference_number = checkout_id
+    transaction.date_paid = timezone.now()
+
+    transaction.save()
+
+    # ---------------------------------------------------------
+    # MARK HOA DUE AS PAID
+    # ---------------------------------------------------------
+
+    due = transaction.due
+
+    if not due.is_paid:
+        due.is_paid = True
+        due.save(update_fields=["is_paid"])
+
+        update_member_good_standing(due.member)
+
+        notify_user(
+            due.member,
+            "Payment successful",
+            f"Your payment for "
+            f"{due.get_due_type_display()} "
+            f"has been successfully received.",
+            "/payments/",
+        )
+
+    return JsonResponse(
+        {"received": True},
+        status=200
+    )
 
 # ============================================================
 # ADMIN VIEWS

@@ -3,8 +3,9 @@ from django.conf import settings
 from decimal import Decimal
 
 
-# --- SECTION: Booking Status Choices ---
-# Purpose: Track the lifecycle of a booking request.
+# ============================================================
+# BOOKING STATUS
+# ============================================================
 
 class BookingStatus(models.TextChoices):
     PENDING = 'PENDING', 'Pending Approval'
@@ -13,40 +14,43 @@ class BookingStatus(models.TextChoices):
     CANCELLED = 'CANCELLED', 'Cancelled'
 
 
-# --- SECTION: Amenity Model ---
-# Purpose: Represents a bookable HOA facility or equipment item.
+# ============================================================
+# AMENITY MODEL
+# ============================================================
+# Facilities that can be booked through the Booking system.
+# Borrowable assets such as Chair, Table, and Tent are handled
+# by the Assets app instead.
 
 class Amenity(models.Model):
     """
-    A facility, venue, or equipment owned by the HOA that members can reserve.
-    Examples: Clubhouse, Basketball Court, Sound System, Tables & Chairs.
+    Represents a bookable HOA facility.
+
+    Examples:
+    - Clubhouse
+    - Basketball Court
+    - Function Room
+
+    Borrowable assets such as Chair, Table, and Tent should
+    NOT be stored as Amenities. They are handled by the Assets
+    and BorrowRequest models.
     """
 
     CATEGORY_CHOICES = [
         ('facility', 'Facility'),
-        ('equipment', 'Equipment'),
     ]
 
     name = models.CharField(
         max_length=100,
-        help_text="Name of the amenity (e.g., Clubhouse, Sound System)"
+        help_text="Name of the facility (e.g., Clubhouse, Basketball Court)"
     )
 
     category = models.CharField(
         max_length=20,
         choices=CATEGORY_CHOICES,
         default='facility',
-        help_text="Specify whether this is a facility/venue or equipment item"
+        help_text="Category of the bookable facility"
     )
-    category = models.CharField(
-    max_length=20,
-    choices=[
-        ('facility', 'Facility'),
-        ('equipment', 'Equipment'),
-    ],
-    default='facility',
-    help_text="Category of the bookable item"
-    )
+
     location = models.CharField(
         max_length=255,
         blank=True,
@@ -55,12 +59,12 @@ class Amenity(models.Model):
 
     description = models.TextField(
         blank=True,
-        help_text="Description of the amenity and its features"
+        help_text="Description of the facility and its features"
     )
 
     capacity = models.PositiveIntegerField(
         default=50,
-        help_text="Maximum number of people allowed or available quantity"
+        help_text="Maximum number of people allowed"
     )
 
     rate_member = models.DecimalField(
@@ -98,7 +102,7 @@ class Amenity(models.Model):
 
     policies = models.TextField(
         blank=True,
-        help_text="Facility or equipment specific guidelines shown before booking"
+        help_text="Facility specific guidelines shown before booking"
     )
 
     rate_non_member = models.DecimalField(
@@ -110,7 +114,7 @@ class Amenity(models.Model):
 
     is_active = models.BooleanField(
         default=True,
-        help_text="Uncheck to temporarily disable bookings for this item"
+        help_text="Uncheck to temporarily disable bookings for this facility"
     )
 
     photo = models.ImageField(
@@ -127,8 +131,9 @@ class Amenity(models.Model):
         return f"{self.name} ({self.get_category_display()})"
 
 
-# --- SECTION: Time Slot Choices ---
-# Purpose: Define available booking time slots during the day.
+# ============================================================
+# TIME SLOT CHOICES
+# ============================================================
 
 class TimeSlot(models.TextChoices):
     MORNING = 'MORNING', 'Morning (6:00 AM – 12:00 PM)'
@@ -137,12 +142,16 @@ class TimeSlot(models.TextChoices):
     FULL_DAY = 'FULL_DAY', 'Full Day (6:00 AM – 10:00 PM)'
 
 
-# --- SECTION: Booking Model ---
-# Purpose: A member's reservation of an amenity/equipment for a specific date and time.
+# ============================================================
+# BOOKING MODEL
+# ============================================================
 
 class Booking(models.Model):
     """
-    A reservation request for an HOA amenity or equipment.
+    A member's reservation request for an HOA facility.
+
+    Chair, Table, Tent, and other borrowable assets are NOT
+    handled by this model. They use the Assets app instead.
     """
 
     member = models.ForeignKey(
@@ -186,7 +195,7 @@ class Booking(models.Model):
 
     number_of_guests = models.PositiveIntegerField(
         default=1,
-        help_text="Estimated number of people who will use the amenity"
+        help_text="Estimated number of people who will use the facility"
     )
 
     status = models.CharField(
@@ -255,6 +264,10 @@ class Booking(models.Model):
     class Meta:
         ordering = ['-booking_date', '-date_requested']
 
+    # ========================================================
+    # TOTAL FEE
+    # ========================================================
+
     @property
     def total_fee(self):
         """
@@ -262,10 +275,17 @@ class Booking(models.Model):
 
         HOMEOWNER = member rate
         TENANT / non-homeowner = non-member rate
+
+        The security deposit is added separately to the
+        booking fee.
         """
 
         fee = Decimal('0.00')
         free_all = False
+
+        # ----------------------------------------------------
+        # MEMBER / NON-MEMBER RATE
+        # ----------------------------------------------------
 
         if self.member.role == 'HOMEOWNER':
             base_rate = (
@@ -278,7 +298,12 @@ class Booking(models.Model):
                 or Decimal('0.00')
             )
 
+        # ----------------------------------------------------
+        # TIME-BASED CALCULATION
+        # ----------------------------------------------------
+
         if self.start_time and self.end_time:
+
             start_minutes = (
                 self.start_time.hour * 60
                 + self.start_time.minute
@@ -294,10 +319,15 @@ class Booking(models.Model):
                 0
             )
 
+            # ------------------------------------------------
+            # FREE USE PERIOD
+            # ------------------------------------------------
+
             if (
                 self.amenity.free_start_time
                 and self.amenity.free_end_time
             ):
+
                 free_start = (
                     self.amenity.free_start_time.hour * 60
                     + self.amenity.free_start_time.minute
@@ -321,10 +351,19 @@ class Booking(models.Model):
 
                 free_all = chargeable_minutes == 0
 
+            # ------------------------------------------------
+            # BASE BOOKING RATE
+            # ------------------------------------------------
+
             if not free_all:
                 fee += base_rate
 
+            # ------------------------------------------------
+            # HOURLY RATE
+            # ------------------------------------------------
+
             if self.amenity.hourly_rate:
+
                 hours = (
                     Decimal(chargeable_minutes)
                     / Decimal('60')
@@ -338,12 +377,21 @@ class Booking(models.Model):
         else:
             fee += base_rate
 
+        # ----------------------------------------------------
+        # SECURITY DEPOSIT
+        # ----------------------------------------------------
+
         return fee + (
             self.amenity.security_deposit
             or Decimal('0.00')
         )
 
+    # ========================================================
+    # TIME RANGE DISPLAY
+    # ========================================================
+
     def time_range_display(self):
+
         if self.start_time and self.end_time:
             return (
                 f"{self.start_time.strftime('%I:%M %p')} - "
@@ -351,6 +399,10 @@ class Booking(models.Model):
             )
 
         return self.get_time_slot_display()
+
+    # ========================================================
+    # BOOKING FEE ONLY
+    # ========================================================
 
     @property
     def booking_fee_amount(self):
@@ -362,12 +414,20 @@ class Booking(models.Model):
             )
         )
 
+    # ========================================================
+    # RETURNED DEPOSIT
+    # ========================================================
+
     @property
     def has_returned_deposit(self):
         return (
             self.deposit_status == 'RETURNED'
             and self.deposit_returned_at is not None
         )
+
+    # ========================================================
+    # STRING REPRESENTATION
+    # ========================================================
 
     def __str__(self):
         return (
