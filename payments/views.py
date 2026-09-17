@@ -26,7 +26,6 @@ from django.core.paginator import Paginator
 from django.conf import settings
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.conf import settings
 
 import json
 import hmac
@@ -37,6 +36,7 @@ from .models import Due, DueType,PayMongoTransaction, PayMongoTransactionStatus,
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
+from assets.models import BorrowRequest, FeeStatus
 from community.services import notify_admins, notify_user
 
 
@@ -494,78 +494,71 @@ def paymongo_webhook(request):
     transaction.save()
 
     # ---------------------------------------------------------
-    # CREATE PAYMENT SUBMISSION RECORD
-    # ---------------------------------------------------------
-
+    # # CREATE PAYMENT SUBMISSION RECORD
+    # # ---------------------------------------------------------
     existing_payment = Payment.objects.filter(
-        due=transaction.due,
-        member=transaction.member,
-        reference_number=checkout_id[:100]
+    due=transaction.due,
+    member=transaction.member,
+    reference_number=checkout_id[:100]
     ).first()
 
     if not existing_payment:
         Payment.objects.create(
-            due=transaction.due,
-            member=transaction.member,
-            amount_paid=transaction.amount,
-            reference_number=checkout_id[:100],
-            status=PaymentStatus.VERIFIED,
-            date_reviewed=timezone.now(),
-        )
-
-            # ---------------------------------------------------------
-    # MARK PAYMONGO TRANSACTION AS PAID
-    # ---------------------------------------------------------
-
-    transaction.status = PayMongoTransactionStatus.PAID
-    transaction.event_id = event_id
-    transaction.reference_number = checkout_id
-    transaction.date_paid = timezone.now()
-
-    transaction.save()
-
-    # ---------------------------------------------------------
-    # CREATE PAYMENT SUBMISSION RECORD
-    # ---------------------------------------------------------
-
-    existing_payment = Payment.objects.filter(
         due=transaction.due,
         member=transaction.member,
-        reference_number=checkout_id[:100]
-    ).first()
+        amount_paid=transaction.amount,
+        reference_number=checkout_id[:100],
+        status=PaymentStatus.VERIFIED,
+        date_reviewed=timezone.now(),
+    )
 
-    if not existing_payment:
-        Payment.objects.create(
-            due=transaction.due,
-            member=transaction.member,
-            amount_paid=transaction.amount,
-            reference_number=checkout_id[:100],
-            status=PaymentStatus.VERIFIED,
-            date_reviewed=timezone.now(),
-        )
 
     # ---------------------------------------------------------
     # MARK HOA DUE AS PAID
-    # ---------------------------------------------------------
+    # # ---------------------------------------------------------
 
     if not transaction.due.is_paid:
         transaction.due.is_paid = True
         transaction.due.save(update_fields=["is_paid"])
 
-        update_member_good_standing(transaction.due.member)
 
-        notify_user(
-            transaction.due.member,
-            "Payment successful",
-            f"Your payment for {transaction.due.get_due_type_display()} has been successfully received.",
-            "/payments/",
-        )
+    # ---------------------------------------------------------
+    # # MARK BORROW REQUEST FEE AS PAID
+    # # ---------------------------------------------------------
+    borrow_request = BorrowRequest.objects.filter(
+        member=transaction.member,
+        fee_amount=transaction.amount,
+        fee_status=FeeStatus.PENDING
+        ).order_by('-date_requested').first()
+    
+    if borrow_request:
+        borrow_request.fee_status = FeeStatus.PAID
+        borrow_request.save(update_fields=["fee_status"])
 
-    return JsonResponse(
-        {"received": True},
-        status=200
+
+        # ---------------------------------------------------------
+        # UPDATE MEMBER GOOD STANDING
+        # ---------------------------------------------------------
+
+    update_member_good_standing(transaction.due.member)
+
+
+    # ---------------------------------------------------------
+    # NOTIFY MEMBER
+    # ---------------------------------------------------------
+
+    notify_user(
+    transaction.due.member,
+    "Payment successful",
+    f"Your payment for {transaction.due.get_due_type_display()} has been successfully received.",
+    "/payments/",
     )
 
+
+    return JsonResponse(
+    {"received": True},
+    status=200
+    )
 # ============================================================
 # ADMIN VIEWS
 # ============================================================
