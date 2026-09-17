@@ -68,10 +68,18 @@
             <td class="text-muted small">{{ payment.reference_number|default:"—" }}</td>
             <td class="text-muted small">{{ payment.date_submitted|date:"M d, Y" }}</td>
             <td>
-              <a href="{{ payment.proof_image.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-eye me-1"></i>View
-              </a>
-            </td>
+              {% if payment.proof_image %}
+              <a href="{{ payment.proof_image.url }}"
+              target="_blank"
+              class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-eye"></i>
+            </a>
+            {% else %}
+            <span class="badge bg-primary">
+            PayMongo
+          </span>
+          {% endif %}
+          </td>
             <td>
               {% if payment.status == 'PENDING' %}
                 <span class="badge bg-warning text-dark">Pending</span>
