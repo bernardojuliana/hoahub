@@ -516,7 +516,6 @@ def admin_borrow_requests(request):
 
 
 # Approve Borrow Request
-# Approve Borrow Request
 @admin_required
 def admin_approve_request(
     request,

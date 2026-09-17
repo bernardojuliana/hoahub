@@ -132,8 +132,10 @@ class Payment(models.Model):
     # Proof of payment — GCash screenshot, bank receipt, etc.
     # IMPORTANT: File type validation is handled in forms.py
     proof_image = models.ImageField(
-        upload_to='payments/proofs/',
-        help_text="Upload a screenshot or photo of your payment receipt"
+    upload_to='payments/proofs/',
+    blank=True,
+    null=True,
+    help_text="Upload a screenshot or photo of your payment receipt"
     )
 
     reference_number = models.CharField(

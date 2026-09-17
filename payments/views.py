@@ -498,23 +498,70 @@ def paymongo_webhook(request):
     transaction.save()
 
     # ---------------------------------------------------------
+    # CREATE PAYMENT SUBMISSION RECORD
+    # ---------------------------------------------------------
+
+    existing_payment = Payment.objects.filter(
+        due=due,
+        member=transaction.member,
+        reference_number=checkout_id[:100]
+    ).first()
+
+    if not existing_payment:
+        Payment.objects.create(
+            due=due,
+            member=transaction.member,
+            amount_paid=transaction.amount,
+            reference_number=checkout_id[:100],
+            status=PaymentStatus.VERIFIED,
+            date_reviewed=timezone.now(),
+        )
+
+            # ---------------------------------------------------------
+    # MARK PAYMONGO TRANSACTION AS PAID
+    # ---------------------------------------------------------
+
+    transaction.status = PayMongoTransactionStatus.PAID
+    transaction.event_id = event_id
+    transaction.reference_number = checkout_id
+    transaction.date_paid = timezone.now()
+
+    transaction.save()
+
+    # ---------------------------------------------------------
+    # CREATE PAYMENT SUBMISSION RECORD
+    # ---------------------------------------------------------
+
+    existing_payment = Payment.objects.filter(
+        due=transaction.due,
+        member=transaction.member,
+        reference_number=checkout_id[:100]
+    ).first()
+
+    if not existing_payment:
+        Payment.objects.create(
+            due=transaction.due,
+            member=transaction.member,
+            amount_paid=transaction.amount,
+            reference_number=checkout_id[:100],
+            status=PaymentStatus.VERIFIED,
+            date_reviewed=timezone.now(),
+        )
+
+    # ---------------------------------------------------------
     # MARK HOA DUE AS PAID
     # ---------------------------------------------------------
 
-    due = transaction.due
+    if not transaction.due.is_paid:
+        transaction.due.is_paid = True
+        transaction.due.save(update_fields=["is_paid"])
 
-    if not due.is_paid:
-        due.is_paid = True
-        due.save(update_fields=["is_paid"])
-
-        update_member_good_standing(due.member)
+        update_member_good_standing(transaction.due.member)
 
         notify_user(
-            due.member,
+            transaction.due.member,
             "Payment successful",
-            f"Your payment for "
-            f"{due.get_due_type_display()} "
-            f"has been successfully received.",
+            f"Your payment for {transaction.due.get_due_type_display()} has been successfully received.",
             "/payments/",
         )
 
