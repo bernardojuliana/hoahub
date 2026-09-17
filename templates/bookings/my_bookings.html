@@ -19,48 +19,58 @@
   </a>
 </div>
 
-{% if payment_booking and payment_booking.total_fee %}
-<div class="card border-success shadow-sm mb-4" id="booking-payment-qr">
-  <div class="card-header bg-success bg-opacity-10 border-success py-2">
-    <span class="fw-semibold text-success">
-      <i class="bi bi-qr-code me-1"></i>Payment QR for {{ payment_booking.amenity.name }}
+{% if payment_booking and payment_due and not payment_due.is_paid %}
+<div class="card border-primary shadow-sm mb-4">
+  <div class="card-header bg-primary bg-opacity-10 border-primary py-2">
+    <span class="fw-semibold text-primary">
+      <i class="bi bi-credit-card me-1"></i>
+      Payment for {{ payment_booking.amenity.name }}
     </span>
   </div>
+
   <div class="card-body">
     <div class="row g-3 align-items-center">
-      <div class="col-md-4 text-center">
-        {% if payment_settings.gcash_qr_image %}
-          <img src="{{ payment_settings.gcash_qr_image.url }}" alt="GCash QR code" class="img-fluid border rounded" style="max-width: 220px;">
-        {% elif payment_settings.gcash_number %}
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=GCash%20{{ payment_settings.gcash_number|urlencode }}" alt="GCash QR code" class="img-fluid border rounded" width="220" height="220">
-        {% else %}
-          <div class="alert alert-warning mb-0 small">GCash QR is not configured yet.</div>
-        {% endif %}
-      </div>
+
       <div class="col-md-8">
+        <div class="text-muted small">Booking</div>
+        <div class="fw-semibold mb-2">
+          {{ payment_booking.amenity.name }}
+        </div>
+
+        <div class="text-muted small">Date</div>
+        <div class="mb-2">
+          {{ payment_booking.booking_date|date:"M d, Y" }}
+        </div>
+
+        <div class="text-muted small">Time</div>
+        <div class="mb-2">
+          {{ payment_booking.time_range_display }}
+        </div>
+
         <div class="text-muted small">Amount to Pay</div>
-        <div class="fw-bold fs-4 text-danger mb-2">PHP {{ payment_booking.total_fee|floatformat:2 }}</div>
-        {% if payment_settings.gcash_name %}
-          <div><span class="text-muted small">GCash Name:</span> <span class="fw-semibold">{{ payment_settings.gcash_name }}</span></div>
-        {% endif %}
-        {% if payment_settings.gcash_number %}
-          <div><span class="text-muted small">GCash Number:</span> <span class="fw-semibold">{{ payment_settings.gcash_number }}</span></div>
-        {% endif %}
-        {% if payment_settings.bank_account_number %}
-          <div class="mt-2"><span class="text-muted small">Bank:</span> <span class="fw-semibold">{{ payment_settings.bank_name }} {{ payment_settings.bank_account_number }}</span></div>
-        {% endif %}
-        {% if payment_settings.additional_instructions %}
-          <div class="small text-muted mt-2">{{ payment_settings.additional_instructions }}</div>
-        {% endif %}
-        <div class="small text-muted mt-3">
-          Your booking is still pending admin approval. Keep your receipt after paying.
+        <div class="fw-bold fs-4 text-danger">
+          PHP {{ payment_due.amount|floatformat:2 }}
         </div>
       </div>
+
+      <div class="col-md-4 text-md-end">
+        <a
+          href="{% url 'payments:paymongo_checkout' payment_due.id %}"
+          class="btn btn-primary btn-lg"
+        >
+          <i class="bi bi-credit-card me-1"></i>
+          Pay with PayMongo
+        </a>
+
+        <div class="small text-muted mt-2">
+          Secure payment via PayMongo
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
 {% endif %}
-
 {% if bookings %}
 <div class="card border-0 shadow-sm">
   <div class="card-body p-0">

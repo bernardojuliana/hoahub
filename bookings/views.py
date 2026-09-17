@@ -56,7 +56,6 @@ from accounts.models import UserRole
 from payments.models import (
     Due,
     DueType,
-    PaymentSettings,
 )
 
 from community.services import (
@@ -332,12 +331,9 @@ def my_bookings(request):
     )
 
     payment_booking = None
+    payment_due = None
 
-    payment_booking_id = (
-        request.GET.get(
-            'payment_for'
-        )
-    )
+    payment_booking_id = request.GET.get('payment_for')
 
     if payment_booking_id:
 
@@ -353,25 +349,34 @@ def my_bookings(request):
             .first()
         )
 
+        if payment_booking and payment_booking.total_fee > 0:
+
+            payment_due = (
+                Due.objects
+                .filter(
+                    member=request.user,
+                    due_type=DueType.AMENITY,
+                    amount=payment_booking.total_fee,
+                    is_paid=False,
+                    description__startswith=(
+                        f"Amenity booking: "
+                        f"{payment_booking.amenity.name}"
+                    ),
+                )
+                .order_by('-date_created')
+                .first()
+            )
+
     return render(
         request,
         'bookings/my_bookings.html',
         {
-            'bookings':
-                page_obj,
-
-            'page_obj':
-                page_obj,
-
-            'payment_booking':
-                payment_booking,
-
-            'payment_settings':
-                PaymentSettings.get(),
+            'bookings': page_obj,
+            'page_obj': page_obj,
+            'payment_booking': payment_booking,
+            'payment_due': payment_due,
         }
     )
-
-
 # ------------------------------------------------------------
 # MEMBER — CANCEL BOOKING
 # ------------------------------------------------------------
