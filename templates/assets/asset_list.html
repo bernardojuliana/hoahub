@@ -12,13 +12,14 @@
 
 <!-- Page Header -->
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h3 class="fw-bold mb-0">
-      <i class="bi bi-box-seam me-2 text-primary"></i>HOA Assets
-    </h3>
-    <p class="text-muted small mb-0">Browse available assets for borrowing</p>
-  </div>
-  {% if user.role == 'ADMIN' %}
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-box-seam me-2 text-primary"></i>HOA Assets
+  </h3>
+
+  <a href="{% url 'assets:my_borrow_requests' %}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-clock-history me-1"></i>Borrowed Assets
+  </a>
+</div>  {% if user.role == 'ADMIN' %}
   <a href="{% url 'assets:admin_asset_list' %}" class="btn btn-primary">
     <i class="bi bi-gear me-1"></i> Manage Inventory
   </a>
