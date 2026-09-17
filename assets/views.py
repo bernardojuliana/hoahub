@@ -9,6 +9,7 @@ WHY IT EXISTS: Controls the asset borrowing process for members and admins
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+
 from django.core.paginator import Paginator
 from django.utils import timezone
 
@@ -32,7 +33,7 @@ from .forms import (
 )
 
 from accounts.models import UserRole
-from payments.models import Due
+from payments.models import Due, DueType
 from community.services import notify_admins, notify_user
 
 
@@ -252,6 +253,18 @@ def my_borrow_requests(request):
         request.GET.get('page')
     )
 
+    for req in page_obj:
+        req.payment_due = Due.objects.filter(
+            member=request.user,
+            due_type=DueType.OTHER,
+            description=(
+                f"Asset borrowing payment - "
+                f"{req.asset.name} - "
+                f"Borrow Request #{req.id}"
+            ),
+            is_paid=False,
+        ).first()
+
     return render(
         request,
         'assets/my_borrow_requests.html',
@@ -260,7 +273,6 @@ def my_borrow_requests(request):
             'page_obj': page_obj,
         }
     )
-
 
 # Damage Report
 @login_required
@@ -549,6 +561,25 @@ def admin_approve_request(
             # Approve request
             updated.status = BorrowStatus.APPROVED
             updated.save()
+            # Create payment due for asset borrowing
+            if (
+                borrow_request.fee_amount > 0
+                and borrow_request.fee_status == FeeStatus.PENDING
+            ):
+                Due.objects.get_or_create(
+                    member=borrow_request.member,
+                    due_type=DueType.OTHER,
+                    description=(
+                        f"Asset borrowing payment - "
+                        f"{borrow_request.asset.name} - "
+                        f"Borrow Request #{borrow_request.id}"
+                        ),
+                        defaults={
+                            'amount': borrow_request.fee_amount,
+                            'due_date': borrow_request.borrow_date,
+                            'is_paid': False,
+                        }
+                    )
 
             # Reduce available quantity
             asset.quantity_available -= borrow_request.quantity_requested
