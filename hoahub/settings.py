@@ -118,6 +118,7 @@ WSGI_APPLICATION = 'hoahub.wsgi.application'
 # PayMongo Test Mode Configuration
 PAYMONGO_SECRET_KEY = config('PAYMONGO_SECRET_KEY', default='')
 PAYMONGO_PUBLIC_KEY = config('PAYMONGO_PUBLIC_KEY', default='')
+PAYMONGO_WEBHOOK_SECRET = config('PAYMONGO_WEBHOOK_SECRET', default='')
 
 
 # --- SECTION: Database ---
