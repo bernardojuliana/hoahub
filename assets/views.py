@@ -516,6 +516,7 @@ def admin_borrow_requests(request):
 
 
 # Approve Borrow Request
+# Approve Borrow Request
 @admin_required
 def admin_approve_request(
     request,
@@ -528,7 +529,7 @@ def admin_approve_request(
     )
 
     if request.method == 'POST':
-        form = AdminRejectRemarksForm(
+        form = AdminRemarksForm(
             request.POST,
             instance=borrow_request
         )
@@ -536,39 +537,25 @@ def admin_approve_request(
         if form.is_valid():
             asset = borrow_request.asset
 
-            # Available Quantity
-            if (
-                borrow_request.quantity_requested
-                > asset.quantity_available
-            ):
+            # Check available quantity
+            if borrow_request.quantity_requested > asset.quantity_available:
                 messages.error(
                     request,
                     "Not enough units available to approve this request."
                 )
+                return redirect('assets:admin_borrow_requests')
 
-                return redirect(
-                    'assets:admin_borrow_requests'
-                )
+            updated = form.save(commit=False)
 
-            updated = form.save(
-                commit=False
-            )
-
-            updated.status = (
-                BorrowStatus.APPROVED
-            )
-
+            # Approve request
+            updated.status = BorrowStatus.APPROVED
             updated.save()
 
-            # Reduce Available Quantity
-            asset.quantity_available -= (
-                borrow_request.quantity_requested
-            )
+            # Reduce available quantity
+            asset.quantity_available -= borrow_request.quantity_requested
 
             if asset.quantity_available == 0:
-                asset.status = (
-                    AssetStatus.BORROWED
-                )
+                asset.status = AssetStatus.BORROWED
 
             asset.save()
 
@@ -578,7 +565,7 @@ def admin_approve_request(
                 f"{borrow_request.member.get_full_name() or borrow_request.member.username}."
             )
 
-            # Member Notification
+            # Notify member
             notify_user(
                 borrow_request.member,
                 "Borrow request approved",
@@ -587,10 +574,7 @@ def admin_approve_request(
                 '/assets/my-requests/',
             )
 
-    return redirect(
-        'assets:admin_borrow_requests'
-    )
-
+    return redirect('assets:admin_borrow_requests')
 
 # Reject Borrow Request
 @admin_required
