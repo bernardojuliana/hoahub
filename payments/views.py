@@ -32,7 +32,8 @@ import hmac
 import hashlib
 import requests
 
-from .models import Due, DueType,PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
+from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
+from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
@@ -514,13 +515,26 @@ def paymongo_webhook(request):
 
 
     # ---------------------------------------------------------
-    # MARK HOA DUE AS PAID
-    # # ---------------------------------------------------------
+    # MARK BORROW REQUEST FEE AS PAID
+    # ---------------------------------------------------------
 
-    if not transaction.due.is_paid:
-        transaction.due.is_paid = True
-        transaction.due.save(update_fields=["is_paid"])
+        borrow_request = BorrowRequest.objects.filter(
+         member=transaction.member,
+        fee_status=FeeStatus.PENDING,
+        fee_amount=transaction.amount,
+        asset__name__icontains=transaction.due.description
+            ).order_by('-id').first()
+        
+        if not borrow_request:
+            borrow_request = BorrowRequest.objects.filter(
+            member=transaction.member,
+            fee_status=FeeStatus.PENDING,
+            fee_amount=transaction.amount,
+            ).order_by('-id').first()
 
+        if borrow_request:
+            borrow_request.fee_status = FeeStatus.PAID
+            borrow_request.save(update_fields=["fee_status"])
 
     # ---------------------------------------------------------
     # # MARK BORROW REQUEST FEE AS PAID
