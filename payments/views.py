@@ -225,12 +225,8 @@ def paymongo_checkout(request, due_id):
                     due.description
                     or f"{due.get_due_type_display()} payment"
                 ),
-                "success_url": request.build_absolute_uri(
-                    "/payments/payment/success/"
-                ),
-                "cancel_url": request.build_absolute_uri(
-                    "/payments/payment/cancel/"
-                ),
+                "success_url": "https://hoahub.onrender.com/payments/payment/success/",
+                "cancel_url": "https://hoahub.onrender.com/payments/payment/cancel/",
                 "metadata": {
                     "due_id": str(due.id),
                     "member_id": str(request.user.id)
@@ -502,14 +498,14 @@ def paymongo_webhook(request):
     # ---------------------------------------------------------
 
     existing_payment = Payment.objects.filter(
-        due=due,
+        due=transaction.due,
         member=transaction.member,
         reference_number=checkout_id[:100]
     ).first()
 
     if not existing_payment:
         Payment.objects.create(
-            due=due,
+            due=transaction.due,
             member=transaction.member,
             amount_paid=transaction.amount,
             reference_number=checkout_id[:100],
