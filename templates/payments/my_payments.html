@@ -158,9 +158,18 @@
             </td>
             <td class="text-muted small">{{ payment.admin_remarks|default:"—" }}</td>
             <td>
-              <a href="{{ payment.proof_image.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-eye"></i>
-              </a>
+              {% if payment.proof_image %}
+              <a href="{{ payment.proof_image.url }}"
+              target="_blank"
+              class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-eye"></i>
+            </a>
+            {% else %}
+            <span class="badge bg-primary">
+              PayMongo
+            </span>
+            {% endif %}
+
             </td>
           </tr>
           {% endfor %}
