@@ -530,6 +530,91 @@ def paymongo_webhook(request):
         # ---------------------------------------------------------
 
         due = paymongo_transaction.due
+        # ---------------------------------------------------------
+        # ASSET SECURITY DEPOSIT REFUND
+        # ---------------------------------------------------------
+        # Match the PayMongo refund to the original asset borrowing
+        # payment using the Borrow Request ID in the Due description.
+
+        asset_borrow_request = None
+
+        borrow_match = re.search(
+            r"Borrow Request #(\d+)$",
+            due.description or ""
+        )
+
+        if borrow_match:
+            borrow_request_id = borrow_match.group(1)
+
+            asset_borrow_request = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_request_id,
+                    member=paymongo_transaction.member,
+                    fee_type="SECURITY_DEPOSIT",
+                    fee_amount=paymongo_transaction.amount,
+                    status="RETURNED",
+                    fee_status=FeeStatus.PAID,
+                )
+                .select_related("member", "asset")
+                .first()
+            )
+
+        if asset_borrow_request:
+            # Prevent duplicate processing.
+            if (
+                asset_borrow_request.fee_status
+                in [FeeStatus.RETURNED, FeeStatus.REFUNDED]
+                and asset_borrow_request.deposit_returned_at
+            ):
+                return JsonResponse(
+                    {"received": True},
+                    status=200
+                )
+
+            asset_borrow_request.deposit_return_reference = refund_id
+            asset_borrow_request.deposit_return_method = "PayMongo"
+            asset_borrow_request.deposit_returned_at = timezone.now()
+            asset_borrow_request.fee_status = FeeStatus.RETURNED
+            asset_borrow_request.deposit_return_remarks = (
+                f"PayMongo refund successful. Refund ID: {refund_id}."
+            )
+
+            asset_borrow_request.save(
+                update_fields=[
+                    "deposit_return_reference",
+                    "deposit_return_method",
+                    "deposit_returned_at",
+                    "fee_status",
+                    "deposit_return_remarks",
+                ]
+            )
+
+            notify_user(
+                asset_borrow_request.member,
+                "Security deposit returned",
+                (
+                    f"Your security deposit for "
+                    f"{asset_borrow_request.asset.name} "
+                    f"has been successfully refunded through PayMongo."
+                ),
+                "/assets/my-requests/",
+            )
+
+            notify_admins(
+                "Asset security deposit refunded",
+                (
+                    f"{asset_borrow_request.member.get_full_name() or asset_borrow_request.member.username}'s "
+                    f"security deposit for {asset_borrow_request.asset.name} "
+                    f"was successfully refunded through PayMongo."
+                ),
+                "/assets/admin/borrow-requests/",
+            )
+
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
 
         candidate_bookings = (
             Booking.objects
@@ -584,143 +669,7 @@ def paymongo_webhook(request):
                 status=200
             )
 
-        # ---------------------------------------------------------
-        # ASSET SECURITY DEPOSIT REFUND
-        # ---------------------------------------------------------
-        # Asset deposits use the same PayMongoTransaction payment ID.
-        # Match the original Due description to the BorrowRequest.
-        asset_borrow_request = None
-
-        borrow_match = re.search(
-            r"Borrow Request #(\d+)$",
-            due.description or ""
-        )
-
-        if borrow_match:
-            borrow_request_id = borrow_match.group(1)
-            asset_borrow_request = (
-                BorrowRequest.objects
-                .filter(
-                    id=borrow_request_id,
-                    member=paymongo_transaction.member,
-                    fee_type="SECURITY_DEPOSIT",
-                    fee_amount=paymongo_transaction.amount,
-                )
-                .select_related("member", "asset")
-                .first()
-            )
-
-        if asset_borrow_request:
-            # Prevent duplicate processing when PayMongo sends more than
-            # one successful refund event for the same refund.
-            if asset_borrow_request.fee_status in [
-                FeeStatus.RETURNED,
-                FeeStatus.REFUNDED,
-            ] and asset_borrow_request.deposit_returned_at:
-                return JsonResponse(
-                    {"received": True},
-                    status=200
-                )
-
-            asset_borrow_request.deposit_return_reference = refund_id
-            asset_borrow_request.deposit_return_method = "PayMongo"
-            asset_borrow_request.deposit_returned_at = timezone.now()
-            asset_borrow_request.fee_status = FeeStatus.RETURNED
-            asset_borrow_request.deposit_return_remarks = (
-                f"PayMongo refund successful. Refund ID: {refund_id}."
-            )
-            asset_borrow_request.save(
-                update_fields=[
-                    "deposit_return_reference",
-                    "deposit_return_method",
-                    "deposit_returned_at",
-                    "fee_status",
-                    "deposit_return_remarks",
-                ]
-            )
-
-            notify_user(
-                asset_borrow_request.member,
-                "Security deposit returned",
-                (
-                    f"Your security deposit for "
-                    f"{asset_borrow_request.asset.name} "
-                    f"has been successfully refunded through PayMongo."
-                ),
-                "/assets/my-requests/",
-            )
-
-            notify_admins(
-                "Asset security deposit refunded",
-                (
-                    f"{asset_borrow_request.member.get_full_name() or asset_borrow_request.member.username}'s "
-                    f"security deposit for {asset_borrow_request.asset.name} "
-                    f"was successfully refunded through PayMongo."
-                ),
-                "/assets/admin/borrow-requests/",
-            )
-
-            return JsonResponse(
-                {"received": True},
-                status=200
-            )
-
-        # Prevent duplicate notifications if PayMongo sends both
-        # payment.refund.updated and payment.refunded.
-        if booking.deposit_status == "RETURNED":
-            return JsonResponse(
-                {"received": True},
-                status=200
-            )
-
-        # Save the refund ID even when the refund was initiated
-        # directly from the PayMongo dashboard.
-        booking.deposit_return_reference = refund_id
-        booking.deposit_status = "RETURNED"
-        booking.deposit_returned_at = timezone.now()
-        booking.deposit_return_method = "PayMongo"
-        booking.deposit_return_remarks = (
-            f"PayMongo refund successful. "
-            f"Refund ID: {refund_id}."
-        )
-
-        booking.save(
-            update_fields=[
-                "deposit_return_reference",
-                "deposit_status",
-                "deposit_returned_at",
-                "deposit_return_method",
-                "deposit_return_remarks",
-            ]
-        )
-
-        # Notify the member.
-        notify_user(
-            booking.member,
-            "Booking deposit returned",
-            (
-                f"Your deposit for {booking.amenity.name} "
-                f"has been successfully refunded through PayMongo."
-            ),
-            "/bookings/my-bookings/",
-        )
-
-        # Notify admins.
-        notify_admins(
-            "Deposit refunded",
-            (
-                f"{booking.member.get_full_name() or booking.member.username}'s "
-                f"deposit for {booking.amenity.name} "
-                f"was successfully refunded through PayMongo."
-            ),
-            "/bookings/admin/requests/?category=facility&status=APPROVED",
-        )
-
-        return JsonResponse(
-            {"received": True},
-            status=200
-        )
-
+    
     # =========================================================
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
     # =========================================================
