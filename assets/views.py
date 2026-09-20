@@ -710,6 +710,9 @@ def admin_mark_returned(
             f"Quantity: {borrow_request.quantity_requested}.",
             '/assets/admin/borrow-requests/',
         )
+        return redirect(
+            'assets:admin_borrow_requests'
+        )
 
 
 # Mark Fee Paid
