@@ -446,7 +446,7 @@ def paymongo_webhook(request):
     # PayMongo uses payment.refunded and payment.refund.updated
     # =========================================================
 
-    if event_type in ["payment.refunded", "payment.refund.updated"]:
+    if event_type in ["payment.refunded", "payment.refund.updated", "refund.succeeded"]:
 
         refund_data = attributes.get(
             "data",
@@ -480,8 +480,8 @@ def paymongo_webhook(request):
                     status=200
                 )
 
-        # payment.refunded is already a successful refund event.
-        if event_type == "payment.refunded":
+        # payment.refunded and refund.succeeded are successful refund events.
+        if event_type in ["payment.refunded", "refund.succeeded"]:
             if refund_status and refund_status != "succeeded":
                 return JsonResponse(
                     {"received": True},
@@ -577,6 +577,87 @@ def paymongo_webhook(request):
                 payment_id,
                 due.description,
                 paymongo_transaction.amount,
+            )
+
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        # ---------------------------------------------------------
+        # ASSET SECURITY DEPOSIT REFUND
+        # ---------------------------------------------------------
+        # Asset deposits use the same PayMongoTransaction payment ID.
+        # Match the original Due description to the BorrowRequest.
+        asset_borrow_request = None
+
+        borrow_match = re.search(
+            r"Borrow Request #(\d+)$",
+            due.description or ""
+        )
+
+        if borrow_match:
+            borrow_request_id = borrow_match.group(1)
+            asset_borrow_request = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_request_id,
+                    member=paymongo_transaction.member,
+                    fee_type="SECURITY_DEPOSIT",
+                    fee_amount=paymongo_transaction.amount,
+                )
+                .select_related("member", "asset")
+                .first()
+            )
+
+        if asset_borrow_request:
+            # Prevent duplicate processing when PayMongo sends more than
+            # one successful refund event for the same refund.
+            if asset_borrow_request.fee_status in [
+                FeeStatus.RETURNED,
+                FeeStatus.REFUNDED,
+            ] and asset_borrow_request.deposit_returned_at:
+                return JsonResponse(
+                    {"received": True},
+                    status=200
+                )
+
+            asset_borrow_request.deposit_return_reference = refund_id
+            asset_borrow_request.deposit_return_method = "PayMongo"
+            asset_borrow_request.deposit_returned_at = timezone.now()
+            asset_borrow_request.fee_status = FeeStatus.RETURNED
+            asset_borrow_request.deposit_return_remarks = (
+                f"PayMongo refund successful. Refund ID: {refund_id}."
+            )
+            asset_borrow_request.save(
+                update_fields=[
+                    "deposit_return_reference",
+                    "deposit_return_method",
+                    "deposit_returned_at",
+                    "fee_status",
+                    "deposit_return_remarks",
+                ]
+            )
+
+            notify_user(
+                asset_borrow_request.member,
+                "Security deposit returned",
+                (
+                    f"Your security deposit for "
+                    f"{asset_borrow_request.asset.name} "
+                    f"has been successfully refunded through PayMongo."
+                ),
+                "/assets/my-requests/",
+            )
+
+            notify_admins(
+                "Asset security deposit refunded",
+                (
+                    f"{asset_borrow_request.member.get_full_name() or asset_borrow_request.member.username}'s "
+                    f"security deposit for {asset_borrow_request.asset.name} "
+                    f"was successfully refunded through PayMongo."
+                ),
+                "/assets/admin/borrow-requests/",
             )
 
             return JsonResponse(
@@ -967,8 +1048,8 @@ def admin_verify_payment(request, payment_id):
             notify_admins(
                 "Payment received",
                 (
-                    f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
-                    f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+                    f"{payment.member.get_full_name() or payment.member.username} "
+                    f"successfully paid ₱{payment.amount_paid:.2f}."
                 ),
                 "/payments/admin/submissions/",
             )
