@@ -1026,7 +1026,138 @@
     validateTimes;
 
 })();
+document.addEventListener('DOMContentLoaded', function () {
 
+    const policyCheckbox =
+        document.getElementById('policy_ack');
+
+    const termsModalElement =
+        document.getElementById('termsModal');
+
+    const termsContent =
+        document.getElementById('terms-content');
+
+    const agreeButton =
+        document.getElementById('agree-terms-btn');
+
+    const scrollMessage =
+        document.getElementById('terms-scroll-message');
+
+
+    if (
+        !policyCheckbox ||
+        !termsModalElement ||
+        !termsContent ||
+        !agreeButton
+    ) {
+        return;
+    }
+
+
+    const termsModal =
+        new bootstrap.Modal(termsModalElement);
+
+
+    let hasReadTerms = false;
+
+
+    /*
+     * When the checkbox is clicked,
+     * don't check it immediately.
+     * Open the Terms and Conditions first.
+     */
+    policyCheckbox.addEventListener('click', function (event) {
+
+        if (!hasReadTerms) {
+
+            event.preventDefault();
+
+            policyCheckbox.checked = false;
+
+            termsModal.show();
+
+        }
+
+    });
+
+
+    /*
+     * Check whether the user has scrolled
+     * to the bottom of the Terms and Conditions.
+     */
+    termsContent.addEventListener('scroll', function () {
+
+        const reachedBottom =
+            termsContent.scrollTop +
+            termsContent.clientHeight >=
+            termsContent.scrollHeight - 10;
+
+
+        if (reachedBottom) {
+
+            hasReadTerms = true;
+
+            agreeButton.disabled = false;
+
+            scrollMessage.textContent =
+                'You have reached the end of the Terms and Conditions.';
+
+        }
+
+    });
+
+
+    /*
+     * I Agree button.
+     */
+    agreeButton.addEventListener('click', function () {
+
+        if (!hasReadTerms) {
+            return;
+        }
+
+        policyCheckbox.checked = true;
+
+        termsModal.hide();
+
+    });
+
+
+    /*
+     * Reset the modal scroll position
+     * whenever it is opened.
+     */
+    termsModalElement.addEventListener(
+        'show.bs.modal',
+        function () {
+
+            termsContent.scrollTop = 0;
+
+            agreeButton.disabled = true;
+
+            scrollMessage.textContent =
+                'Please scroll to the bottom to continue.';
+
+        }
+    );
+
+
+    /*
+     * If the user closes the modal without
+     * agreeing, the checkbox stays unchecked.
+     */
+    termsModalElement.addEventListener(
+        'hidden.bs.modal',
+        function () {
+
+            if (!hasReadTerms) {
+                policyCheckbox.checked = false;
+            }
+
+        }
+    );
+
+});
 
 /*
  * Final validation before submission.
