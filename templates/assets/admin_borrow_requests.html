@@ -9,30 +9,45 @@
     <h3 class="fw-bold mb-0">
       <i class="bi bi-list-check me-2 text-primary"></i>Borrow Requests
     </h3>
-    <p class="text-muted small mb-0">Review and manage all member borrow requests</p>
+    <p class="text-muted small mb-0">
+      Review and manage all member borrow requests
+    </p>
   </div>
-  <a href="{% url 'assets:admin_asset_list' %}" class="btn btn-outline-secondary btn-sm">
+
+  <a href="{% url 'assets:admin_asset_list' %}"
+     class="btn btn-outline-secondary btn-sm">
     <i class="bi bi-arrow-left me-1"></i>Back to Inventory
   </a>
 </div>
 
+
 <!-- Status Filter -->
 <div class="d-flex gap-2 mb-4 flex-wrap">
+
   <a href="{% url 'assets:admin_borrow_requests' %}"
-     class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
-  {% for value, label in status_choices %}
-  <a href="?status={{ value }}"
-     class="btn btn-sm {% if selected_status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    {{ label }}
+     class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+    All
   </a>
+
+  {% for value, label in status_choices %}
+    <a href="?status={{ value }}"
+       class="btn btn-sm {% if selected_status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      {{ label }}
+    </a>
   {% endfor %}
+
 </div>
 
+
 {% if borrow_requests %}
+
 <div class="card border-0 shadow-sm">
   <div class="card-body p-0">
+
     <div class="table-responsive">
+
       <table class="table table-hover align-middle mb-0">
+
         <thead class="table-light">
           <tr>
             <th>Member</th>
@@ -46,165 +61,513 @@
             <th class="text-center">Actions</th>
           </tr>
         </thead>
+
+
         <tbody>
+
           {% for req in borrow_requests %}
+
           <tr>
+
+            <!-- MEMBER -->
             <td class="fw-semibold">
               {{ req.member.get_full_name|default:req.member.username }}
-              <br><span class="badge bg-light text-dark border small">{{ req.member.get_role_display }}</span>
+              <br>
+              <span class="badge bg-light text-dark border small">
+                {{ req.member.get_role_display }}
+              </span>
             </td>
-            <td>{{ req.asset.name }}</td>
-            <td>{{ req.quantity_requested }}</td>
-            <td>{{ req.borrow_date|date:"M d, Y" }}</td>
-            <td>{{ req.return_date|date:"M d, Y" }}</td>
-            <td class="text-muted small">{{ req.purpose|truncatechars:40 }}</td>
+
+
+            <!-- ASSET -->
             <td>
+              {{ req.asset.name }}
+            </td>
+
+
+            <!-- UNITS -->
+            <td>
+              {{ req.quantity_requested }}
+            </td>
+
+
+            <!-- BORROW DATE -->
+            <td>
+              {{ req.borrow_date|date:"M d, Y" }}
+            </td>
+
+
+            <!-- RETURN DATE -->
+            <td>
+              {{ req.return_date|date:"M d, Y" }}
+            </td>
+
+
+            <!-- PURPOSE -->
+            <td class="text-muted small">
+              {{ req.purpose|truncatechars:40 }}
+            </td>
+
+
+            <!-- STATUS -->
+            <td>
+
               {% if req.status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending</span>
+
+                <span class="badge bg-warning text-dark">
+                  Pending
+                </span>
+
               {% elif req.status == 'APPROVED' %}
-                <span class="badge bg-success">Approved</span>
+
+                <span class="badge bg-success">
+                  Approved
+                </span>
+
               {% elif req.status == 'REJECTED' %}
-                <span class="badge bg-danger">Rejected</span>
+
+                <span class="badge bg-danger">
+                  Rejected
+                </span>
+
               {% else %}
-                <span class="badge bg-secondary">Returned</span>
+
+                <span class="badge bg-secondary">
+                  Returned
+                </span>
+
               {% endif %}
+
             </td>
 
-            <!-- Fee / Deposit column -->
+
+            <!-- FEE / DEPOSIT -->
             <td>
+
               {% if req.fee_status == 'NOT_APPLICABLE' or not req.fee_type %}
-                <span class="text-muted small">—</span>
+
+                <span class="text-muted small">
+                  —
+                </span>
+
               {% else %}
+
                 <div class="small">
+
                   {% if req.fee_type == 'SECURITY_DEPOSIT' %}
-                    <span class="text-info fw-semibold">Deposit</span>
+
+                    <span class="text-info fw-semibold">
+                      Deposit
+                    </span>
+
                   {% else %}
-                    <span class="text-warning fw-semibold">Rental</span>
+
+                    <span class="text-warning fw-semibold">
+                      Rental
+                    </span>
+
                   {% endif %}
-                  <span class="ms-1">₱{{ req.fee_amount }}</span>
+
+                  <span class="ms-1">
+                    ₱{{ req.fee_amount }}
+                  </span>
+
                 </div>
+
+
                 <div class="mt-1">
+
+                  <!-- UNPAID -->
                   {% if req.fee_status == 'PENDING' %}
-                    <span class="badge bg-warning text-dark">Unpaid</span>
-                    <form method="post" action="{% url 'assets:admin_mark_fee_paid' req.id %}" class="d-inline">
+
+                    <span class="badge bg-warning text-dark">
+                      Unpaid
+                    </span>
+
+                    <form method="post"
+                          action="{% url 'assets:admin_mark_fee_paid' req.id %}"
+                          class="d-inline">
+
                       {% csrf_token %}
-                      <button type="submit" class="btn btn-outline-success btn-sm py-0 px-1 ms-1"
-                        onclick="return confirm('Mark fee as paid?')" title="Mark Paid">
+
+                      <button type="submit"
+                              class="btn btn-outline-success btn-sm py-0 px-1 ms-1"
+                              onclick="return confirm('Mark fee as paid?')"
+                              title="Mark Paid">
+
                         <i class="bi bi-check-circle"></i>
+
                       </button>
+
                     </form>
+
+
+                  <!-- PAID -->
                   {% elif req.fee_status == 'PAID' %}
-                  <span class="badge bg-success">Paid</span>
+
+                    <span class="badge bg-success">
+                      Paid
+                    </span>
+
+
+                    <!-- REFUND BUTTON -->
                     {% if req.fee_type == 'SECURITY_DEPOSIT' and req.status == 'RETURNED' %}
-                      <details class="mt-2">
-                        <summary class="btn btn-outline-info btn-sm py-0 px-1">
-                          Return Deposit
-                        </summary>
 
-                        <form method="post"
-                              action="{% url 'assets:admin_refund_deposit' req.id %}"
-                              class="border rounded p-2 mt-2"
-                              style="min-width: 230px;">
+                      <button type="button"
+                              class="btn btn-outline-info btn-sm mt-1"
+                              data-bs-toggle="modal"
+                              data-bs-target="#refundModal{{ req.id }}">
 
-                          {% csrf_token %}
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                        Return Deposit
 
-                          <div class="small text-muted mb-2">
-                            Security deposit will be refunded through PayMongo.
-                          </div>
+                      </button>
 
-                          <button type="submit"
-                                  class="btn btn-info btn-sm w-100"
-                                  onclick="return confirm('Refund this security deposit through PayMongo?')">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i>
-                            Refund via PayMongo
-                          </button>
-
-                        </form>
-                      </details>
                     {% endif %}
+
+
+                  <!-- RETURNED -->
                   {% elif req.fee_status == 'RETURNED' %}
-                    <span class="badge bg-info text-dark">Returned</span>
+
+                    <span class="badge bg-info text-dark">
+                      Returned
+                    </span>
+
                     {% if req.deposit_return_method %}
-                      <div class="small text-muted mt-1">{{ req.deposit_return_method }}</div>
+
+                      <div class="small text-muted mt-1">
+                        {{ req.deposit_return_method }}
+                      </div>
+
                     {% endif %}
+
+
                     {% if req.deposit_return_reference %}
-                      <div class="small text-muted">Ref: {{ req.deposit_return_reference }}</div>
+
+                      <div class="small text-muted">
+                        Ref: {{ req.deposit_return_reference }}
+                      </div>
+
                     {% endif %}
+
+
+                  <!-- DEDUCTED -->
                   {% elif req.fee_status == 'DEDUCTED' %}
-                    <span class="badge bg-danger">Deducted</span>
+
+                    <span class="badge bg-danger">
+                      Deducted
+                    </span>
+
+
+                  <!-- FORFEITED -->
                   {% elif req.fee_status == 'FORFEITED' %}
-                    <span class="badge bg-dark">Forfeited</span>
+
+                    <span class="badge bg-dark">
+                      Forfeited
+                    </span>
+
+
+                  <!-- REFUNDED -->
                   {% elif req.fee_status == 'REFUNDED' %}
-                    <span class="badge bg-info text-dark">Refunded</span>
+
+                    <span class="badge bg-info text-dark">
+                      Refunded
+                    </span>
+
                   {% endif %}
+
                 </div>
+
               {% endif %}
+
             </td>
 
+
+            <!-- ACTIONS -->
             <td class="text-center">
+
               {% if req.status == 'PENDING' %}
-              <div class="d-flex gap-1 justify-content-center">
-                <!-- Approve -->
-                <form method="post" action="{% url 'assets:admin_approve_request' req.id %}">
+
+                <div class="d-flex gap-1 justify-content-center">
+
+                  <!-- APPROVE -->
+                  <form method="post"
+                        action="{% url 'assets:admin_approve_request' req.id %}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="admin_remarks"
+                           value="">
+
+                    <button type="submit"
+                            class="btn btn-success btn-sm"
+                            onclick="return confirm('Approve this borrow request?')">
+
+                      <i class="bi bi-check-lg"></i>
+
+                    </button>
+
+                  </form>
+
+
+                  <!-- REJECT -->
+                  <form method="post"
+                        action="{% url 'assets:admin_reject_request' req.id %}"
+                        onsubmit="return addRejectReason(this, 'borrow')">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="admin_remarks"
+                           value="">
+
+                    <button type="submit"
+                            class="btn btn-danger btn-sm"
+                            onclick="return confirm('Reject this borrow request?')">
+
+                      <i class="bi bi-x-lg"></i>
+
+                    </button>
+
+                  </form>
+
+                </div>
+
+
+              {% elif req.status == 'APPROVED' %}
+
+                <!-- MARK AS RETURNED -->
+                <form method="post"
+                      action="{% url 'assets:admin_mark_returned' req.id %}">
+
                   {% csrf_token %}
-                  <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-success btn-sm"
-                    onclick="return confirm('Approve this borrow request?')">
-                    <i class="bi bi-check-lg"></i>
+
+                  <button type="submit"
+                          class="btn btn-secondary btn-sm"
+                          onclick="return confirm('Mark this asset as returned?')">
+
+                    <i class="bi bi-box-arrow-in-left me-1"></i>
+                    Returned
+
                   </button>
+
                 </form>
-                <!-- Reject -->
-                <form method="post" action="{% url 'assets:admin_reject_request' req.id %}" onsubmit="return addRejectReason(this, 'borrow')">
-                  {% csrf_token %}
-                  <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-danger btn-sm"
-                    onclick="return confirm('Reject this borrow request?')">
-                    <i class="bi bi-x-lg"></i>
-                  </button>
-                </form>
+
+
+              {% else %}
+
+                <span class="text-muted small">
+                  —
+                </span>
+
+              {% endif %}
+
+            </td>
+
+          </tr>
+
+          {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ========================================================= -->
+<!-- REFUND MODALS -->
+<!-- OUTSIDE THE TABLE -->
+<!-- ========================================================= -->
+
+{% for req in borrow_requests %}
+
+  {% if req.fee_type == 'SECURITY_DEPOSIT' and req.status == 'RETURNED' and req.fee_status == 'PAID' %}
+
+    <div class="modal fade"
+         id="refundModal{{ req.id }}"
+         tabindex="-1"
+         aria-labelledby="refundModalLabel{{ req.id }}"
+         aria-hidden="true">
+
+      <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+
+          <!-- MODAL HEADER -->
+          <div class="modal-header">
+
+            <h5 class="modal-title"
+                id="refundModalLabel{{ req.id }}">
+
+              <i class="bi bi-arrow-counterclockwise me-2 text-info"></i>
+              Return Security Deposit
+
+            </h5>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close">
+            </button>
+
+          </div>
+
+
+          <!-- MODAL BODY -->
+          <div class="modal-body">
+
+            <div class="mb-3">
+
+              <div class="text-muted small">
+                Member
               </div>
 
-              {% elif req.status == 'APPROVED' %}
-              <!-- Mark as Returned -->
-              <form method="post" action="{% url 'assets:admin_mark_returned' req.id %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-secondary btn-sm"
-                  onclick="return confirm('Mark this asset as returned?')">
-                  <i class="bi bi-box-arrow-in-left me-1"></i>Returned
-                </button>
-              </form>
+              <div class="fw-semibold">
+                {{ req.member.get_full_name|default:req.member.username }}
+              </div>
 
-              {% else %}
-              <span class="text-muted small">—</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+            </div>
+
+
+            <div class="mb-3">
+
+              <div class="text-muted small">
+                Asset
+              </div>
+
+              <div class="fw-semibold">
+                {{ req.asset.name }}
+              </div>
+
+            </div>
+
+
+            <div class="mb-3">
+
+              <div class="text-muted small">
+                Security Deposit
+              </div>
+
+              <div class="fs-5 fw-bold">
+                ₱{{ req.fee_amount }}
+              </div>
+
+            </div>
+
+
+            <div class="alert alert-info mb-0">
+
+              <i class="bi bi-info-circle me-1"></i>
+
+              This security deposit will be refunded
+              through PayMongo.
+
+            </div>
+
+          </div>
+
+
+          <!-- MODAL FOOTER -->
+          <div class="modal-footer">
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+
+              Cancel
+
+            </button>
+
+
+            <form method="post"
+                  action="{% url 'assets:admin_refund_deposit' req.id %}">
+
+              {% csrf_token %}
+
+              <button type="submit"
+                      class="btn btn-info"
+                      onclick="return confirm('Refund this security deposit through PayMongo?')">
+
+                <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                Refund via PayMongo
+
+              </button>
+
+            </form>
+
+          </div>
+
+
+        </div>
+
+      </div>
+
     </div>
-  </div>
-</div>
+
+  {% endif %}
+
+{% endfor %}
+
 
 {% else %}
+
+<!-- NO REQUESTS -->
 <div class="card border-0 shadow-sm">
+
   <div class="card-body text-center py-5">
-    <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No requests found</h5>
-    <p class="text-muted">No borrow requests match the current filter.</p>
+
+    <i class="bi bi-inbox text-muted"
+       style="font-size:3rem;">
+    </i>
+
+    <h5 class="mt-3">
+      No requests found
+    </h5>
+
+    <p class="text-muted">
+      No borrow requests match the current filter.
+    </p>
+
   </div>
+
 </div>
+
 {% endif %}
 
+
+<!-- PAGINATION -->
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
+
 <script>
+
   function addRejectReason(form, label) {
-    const reason = prompt(`Why reject this ${label} request?`);
-    if (!reason || !reason.trim()) return false;
-    form.querySelector('[name="admin_remarks"]').value = reason.trim();
-    return confirm(`Reject this ${label} request?`);
+
+    const reason = prompt(
+      `Why reject this ${label} request?`
+    );
+
+    if (!reason || !reason.trim()) {
+      return false;
+    }
+
+    form.querySelector(
+      '[name="admin_remarks"]'
+    ).value = reason.trim();
+
+    return confirm(
+      `Reject this ${label} request?`
+    );
+
   }
+
 </script>
 
 {% endblock %}
