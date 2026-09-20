@@ -471,121 +471,121 @@ def paymongo_webhook(request):
             refund_status
         )
 
-    # If this is payment.refunded, PayMongo has confirmed
-    # that the payment was successfully refunded.
-    #
-    # For payment.refund.updated, only continue when the
-    # refund status is actually succeeded.
-    if event_type == "payment.refund.updated":
-        if refund_status != "succeeded":
+        # If this is payment.refunded, PayMongo has confirmed
+        # that the payment was successfully refunded.
+        #
+        # For payment.refund.updated, only continue when the
+        # refund status is actually succeeded.
+        if event_type == "payment.refund.updated":
+            if refund_status != "succeeded":
+                return JsonResponse(
+                    {"received": True},
+                    status=200
+                )
+
+        if event_type == "payment.refunded":
+            if refund_status and refund_status != "succeeded":
+                return JsonResponse(
+                    {"received": True},
+                    status=200
+                )
+
+        if not refund_id:
             return JsonResponse(
                 {"received": True},
                 status=200
             )
 
-    if event_type == "payment.refunded":
-        if refund_status and refund_status != "succeeded":
-            return JsonResponse(
-                {"received": True},
-                status=200
+        # If PayMongo includes the payment ID, use it to identify
+        # the original transaction.
+        paymongo_transaction = None
+
+        if payment_id:
+            paymongo_transaction = (
+                PayMongoTransaction.objects
+                .filter(
+                    payment_id=payment_id
+                )
+                .select_related(
+                    "due",
+                    "member",
+                )
+                .first()
             )
 
-    if not refund_id:
-        return JsonResponse(
-            {"received": True},
-            status=200
-        )
-
-    # If PayMongo includes the payment ID, use it to identify
-    # the original transaction.
-    paymongo_transaction = None
-
-    if payment_id:
-        paymongo_transaction = (
-            PayMongoTransaction.objects
+        # Find the booking using the refund ID saved when the
+        # refund request was created.
+        booking = (
+            Booking.objects
             .filter(
-                payment_id=payment_id
+                deposit_return_reference=refund_id,
+                deposit_status="PENDING",
             )
             .select_related(
-                "due",
                 "member",
+                "amenity",
             )
             .first()
         )
 
-    # Find the booking using the refund ID saved when the
-    # refund request was created.
-    booking = (
-        Booking.objects
-        .filter(
-            deposit_return_reference=refund_id,
-            deposit_status="PENDING",
-        )
-        .select_related(
-            "member",
-            "amenity",
-        )
-        .first()
-    )
-
-    if not booking:
-        return JsonResponse(
-            {"received": True},
-            status=200
-        )
-
-    # Make sure the refund belongs to the booking's
-    # PayMongo payment when the payment ID is available.
-    if paymongo_transaction:
-        if paymongo_transaction.member_id != booking.member_id:
+        if not booking:
             return JsonResponse(
                 {"received": True},
                 status=200
             )
 
-    # Mark the deposit as returned only after PayMongo
-    # confirms that the refund succeeded.
-    booking.deposit_status = "RETURNED"
-    booking.deposit_returned_at = timezone.now()
-    booking.deposit_return_method = "PayMongo"
-    booking.deposit_return_remarks = (
-        f"PayMongo refund successful. "
-        f"Refund ID: {refund_id}."
-    )
+        # Make sure the refund belongs to the booking's
+        # PayMongo payment when the payment ID is available.
+        if paymongo_transaction:
+            if paymongo_transaction.member_id != booking.member_id:
+                return JsonResponse(
+                    {"received": True},
+                    status=200
+                )
 
-    booking.save(
-        update_fields=[
-            "deposit_status",
-            "deposit_returned_at",
-            "deposit_return_method",
-            "deposit_return_remarks",
-        ]
-    )
+        # Mark the deposit as returned only after PayMongo
+        # confirms that the refund succeeded.
+        booking.deposit_status = "RETURNED"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_return_method = "PayMongo"
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. "
+            f"Refund ID: {refund_id}."
+        )
 
-    notify_user(
-        booking.member,
-        "Booking deposit returned",
-        (
-            f"Your deposit for {booking.amenity.name} "
-            f"has been successfully refunded through PayMongo."
-        ),
-        "/bookings/my-bookings/",
-    )
+        booking.save(
+            update_fields=[
+                "deposit_status",
+                "deposit_returned_at",
+                "deposit_return_method",
+                "deposit_return_remarks",
+            ]
+        )
+
+        notify_user(
+            booking.member,
+            "Booking deposit returned",
+            (
+                f"Your deposit for {booking.amenity.name} "
+                f"has been successfully refunded through PayMongo."
+            ),
+            "/bookings/my-bookings/",
+        )
     
-    notify_admins(
-        "Deposit refunded",
-        (
-            f"{booking.member.get_full_name() or booking.member.username}'s "
-            f"deposit for {booking.amenity.name} "
-            f"was successfully refunded through PayMongo."
-        ),
-        "/bookings/admin/requests/?category=facility&status=APPROVED",
-    )
+        notify_admins(
+            "Deposit refunded",
+            (
+                f"{booking.member.get_full_name() or booking.member.username}'s "
+                f"deposit for {booking.amenity.name} "
+                f"was successfully refunded through PayMongo."
+            ),
+            "/bookings/admin/requests/?category=facility&status=APPROVED",
+        )
 
-    return JsonResponse(
-        {"received": True},
-        status=200
-    )
+        return JsonResponse(
+            {"received": True},
+            status=200
+        )
     # =========================================================
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
     # =========================================================
@@ -763,6 +763,15 @@ def paymongo_webhook(request):
         "/payments/",
     )
 
+    notify_admins(
+        "Payment received",
+        (
+            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
+            f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+        ),
+        "/payments/admin/submissions/",
+    )
+
     return JsonResponse(
         {"received": True},
         status=200
@@ -910,15 +919,6 @@ def admin_verify_payment(request, payment_id):
                 f"Your payment for {due.get_due_type_display()} has been verified.",
                 '/payments/',
             )
-            notify_admins(
-                "Payment received",
-                (
-                    f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
-                    f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
-                ),
-                "/payments/admin/submissions/",
-            )
-
     return redirect('payments:admin_payments_list')
 
 
