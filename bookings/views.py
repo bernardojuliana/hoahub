@@ -30,7 +30,7 @@ from django.shortcuts import (
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import JsonResponse
+from django.http import JsonResponse, request
 from django.urls import reverse
 from django.utils import timezone
 
@@ -184,16 +184,15 @@ def booking_submit(request, amenity_id):
             booking.status = (
                 BookingStatus.PENDING
             )
-
-            # Security deposit
-            if amenity.security_deposit > 0:
-
-                booking.deposit_status = (
-                    'PENDING'
-                )
-
+            
+        # Refundable booking fee for homeowners
+        if (
+            request.user.role == UserRole.HOMEOWNER
+            and amenity.rate_member > 0
+            ):
+            booking.deposit_status = 'PENDING'
             booking.save()
-
+           
             messages.success(
                 request,
                 f"Your booking request for "

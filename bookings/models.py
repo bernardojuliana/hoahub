@@ -263,6 +263,49 @@ class Booking(models.Model):
 
     class Meta:
         ordering = ['-booking_date', '-date_requested']
+    
+        # ========================================================
+    # LIGHTS CHARGE
+    # ========================================================
+
+    LIGHTS_RATE = Decimal('100.00')
+
+    @property
+    def lights_fee(self):
+        """
+        Lights charge is ₱100 per started hour
+        for usage after 6:00 PM.
+        """
+
+        if not self.start_time or not self.end_time:
+            return Decimal('0.00')
+
+        start_minutes = (
+            self.start_time.hour * 60
+            + self.start_time.minute
+        )
+
+        end_minutes = (
+            self.end_time.hour * 60
+            + self.end_time.minute
+        )
+
+        # 6:00 PM = 1080 minutes
+        lights_start = 18 * 60
+
+        # Only count time after 6:00 PM
+        lights_minutes = max(
+            end_minutes - max(start_minutes, lights_start),
+            0
+        )
+
+        if lights_minutes <= 0:
+            return Decimal('0.00')
+
+        # Round UP to the next whole hour
+        lights_hours = (lights_minutes + 59) // 60
+
+        return self.LIGHTS_RATE * Decimal(lights_hours)
 
     # ========================================================
     # TOTAL FEE
@@ -288,15 +331,12 @@ class Booking(models.Model):
         # ----------------------------------------------------
 
         if self.member.role == 'HOMEOWNER':
-            base_rate = (
-                self.amenity.rate_member
-                or Decimal('0.00')
-            )
+            base_rate = Decimal('0.00')
         else:
             base_rate = (
                 self.amenity.rate_non_member
                 or Decimal('0.00')
-            )
+    )
 
         # ----------------------------------------------------
         # TIME-BASED CALCULATION
@@ -378,14 +418,24 @@ class Booking(models.Model):
             fee += base_rate
 
         # ----------------------------------------------------
+        # LIGHTS CHARGE AFTER 6:00 PM
+        # ----------------------------------------------------
+
+        fee += self.lights_fee
+
+        # ----------------------------------------------------
         # SECURITY DEPOSIT
         # ----------------------------------------------------
 
-        return fee + (
-            self.amenity.security_deposit
-            or Decimal('0.00')
-        )
-
+        if self.member.role == 'HOMEOWNER':
+            deposit = (
+                self.amenity.rate_member
+                or Decimal('0.00')
+                )
+        else:
+            deposit = Decimal('0.00')
+        
+        return fee + deposit
     # ========================================================
     # TIME RANGE DISPLAY
     # ========================================================
@@ -406,14 +456,15 @@ class Booking(models.Model):
 
     @property
     def booking_fee_amount(self):
-        return (
-            self.total_fee
-            - (
-                self.amenity.security_deposit
+        if self.member.role == 'HOMEOWNER':
+            deposit = (
+                self.amenity.rate_member
                 or Decimal('0.00')
             )
-        )
+        else:
+            deposit = Decimal('0.00')
 
+        return self.total_fee - deposit
     # ========================================================
     # RETURNED DEPOSIT
     # ========================================================
