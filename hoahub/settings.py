@@ -45,13 +45,16 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=True, cast=_cast_debug)
 
 # IMPORTANT: In production, list your domain here (e.g., ['yourdomain.com'])
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,hoahub.onrender.com').split(',')
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,hoahub.onrender.com, www.delnaciavillage.com').split(',')
 
 # Trust the ngrok domain for CSRF so POST forms work over the tunnel
 CSRF_TRUSTED_ORIGINS = [
-    'https://capacity-strung-retrial.ngrok-free.dev',
     'https://hoahub.cgtechnprints.app',
+    "https://delnaciavillage.com",
+    "https://www.delnaciavillage.com",
+    "https://hoahub.onrender.com",
 ]
+
 
 
 # --- SECTION: Installed Applications ---
