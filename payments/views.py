@@ -442,10 +442,7 @@ def paymongo_webhook(request):
     )
 
     # =========================================================
-    # REFUND EVENTS
-    # =========================================================
-    # PayMongo uses payment.refunded, payment.refund.updated,
-    # and refund.succeeded for successful refunds.
+    # REFUND EVENTS ONLY
     # =========================================================
 
     if event_type in [
@@ -477,8 +474,7 @@ def paymongo_webhook(request):
             refund_status
         )
 
-        # payment.refund.updated is only processed when
-        # the refund has actually succeeded.
+        # Only continue when the refund actually succeeded.
         if event_type == "payment.refund.updated":
             if refund_status != "succeeded":
                 return JsonResponse(
@@ -486,8 +482,6 @@ def paymongo_webhook(request):
                     status=200
                 )
 
-        # payment.refunded and refund.succeeded are
-        # successful refund events.
         if event_type in [
             "payment.refunded",
             "refund.succeeded",
@@ -504,8 +498,10 @@ def paymongo_webhook(request):
                 status=200
             )
 
-        # Find the original PayMongo transaction
-        # using the payment ID from the refund event.
+        # -----------------------------------------------------
+        # Find original PayMongo transaction
+        # -----------------------------------------------------
+
         paymongo_transaction = None
 
         if payment_id:
@@ -522,6 +518,11 @@ def paymongo_webhook(request):
             )
 
         if not paymongo_transaction:
+            print(
+                "PAYMONGO REFUND: Original transaction not found",
+                payment_id
+            )
+
             return JsonResponse(
                 {"received": True},
                 status=200
@@ -609,7 +610,8 @@ def paymongo_webhook(request):
                 "Asset security deposit refunded",
                 (
                     f"{asset_borrow_request.member.get_full_name() or asset_borrow_request.member.username}'s "
-                    f"security deposit for {asset_borrow_request.asset.name} "
+                    f"security deposit for "
+                    f"{asset_borrow_request.asset.name} "
                     f"was successfully refunded through PayMongo."
                 ),
                 "/assets/admin/borrow-requests/",
@@ -675,7 +677,7 @@ def paymongo_webhook(request):
             {"received": True},
             status=200
         )
-    
+
     # =========================================================
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
     # =========================================================
@@ -714,6 +716,12 @@ def paymongo_webhook(request):
         else None
     )
 
+    print(
+        "PAYMONGO PAYMENT:",
+        checkout_id,
+        payment_id
+    )
+
     # Get metadata that was added when creating checkout.
     metadata = checkout_attributes.get(
         "metadata",
@@ -742,6 +750,11 @@ def paymongo_webhook(request):
     )
 
     if not transaction:
+        print(
+            "PAYMONGO PAYMENT: Transaction not found",
+            checkout_id
+        )
+
         return JsonResponse(
             {"detail": "Transaction not found"},
             status=404
@@ -749,6 +762,15 @@ def paymongo_webhook(request):
 
     # Prevent duplicate processing.
     if transaction.status == PayMongoTransactionStatus.PAID:
+
+        # Still save payment_id if an older transaction
+        # somehow became PAID without it.
+        if not transaction.payment_id and payment_id:
+            transaction.payment_id = payment_id
+            transaction.save(
+                update_fields=["payment_id"]
+            )
+
         return JsonResponse(
             {"received": True},
             status=200
@@ -763,7 +785,15 @@ def paymongo_webhook(request):
     transaction.reference_number = checkout_id
     transaction.payment_id = payment_id
     transaction.date_paid = timezone.now()
+
     transaction.save()
+
+    print(
+        "PAYMONGO PAYMENT SAVED:",
+        transaction.id,
+        transaction.status,
+        transaction.payment_id
+    )
 
     # =========================================================
     # CREATE PAYMENT SUBMISSION RECORD
@@ -795,6 +825,7 @@ def paymongo_webhook(request):
 
     if not transaction.due.is_paid:
         transaction.due.is_paid = True
+
         transaction.due.save(
             update_fields=["is_paid"]
         )
@@ -826,6 +857,7 @@ def paymongo_webhook(request):
 
     if borrow_request:
         borrow_request.fee_status = FeeStatus.PAID
+
         borrow_request.save(
             update_fields=["fee_status"]
         )
@@ -857,7 +889,6 @@ def paymongo_webhook(request):
         {"received": True},
         status=200
     )
-
 # ============================================================
 # ADMIN VIEWS
 # ============================================================
