@@ -21,6 +21,7 @@ Views defined here:
   admin_reject         → reject booking
 """
 
+from django.conf import settings
 from django.shortcuts import (
     render,
     redirect,
@@ -53,9 +54,13 @@ from .forms import (
 
 from accounts.models import UserRole
 
+
+import requests
 from payments.models import (
     Due,
     DueType,
+    PayMongoTransaction,
+
 )
 
 from community.services import (
@@ -864,86 +869,266 @@ def admin_approve_booking(
 # ADMIN — RETURN DEPOSIT
 # ============================================================
 
+# ============================================================
+# ADMIN — RETURN DEPOSIT THROUGH PAYMONGO
+# ============================================================
+
 @admin_required
 def admin_return_deposit(
     request,
     booking_id
 ):
     """
-    Admin marks booking security deposit
-    as returned.
+    Initiates a PayMongo refund for the refundable
+    homeowner booking deposit.
+
+    The booking is only marked RETURNED after
+    PayMongo sends a successful refund webhook.
     """
 
     booking = get_object_or_404(
-
         Booking,
-
         id=booking_id,
-
         status__in=[
             BookingStatus.APPROVED,
             BookingStatus.CANCELLED,
         ],
-
         deposit_status='PENDING',
     )
 
+    if request.method != 'POST':
+        return redirect('bookings:admin_bookings_list')
 
-    if request.method == 'POST':
+    # ============================================================
+    # ONLY HOMEOWNER DEPOSITS ARE REFUNDABLE
+    # ============================================================
 
-        form = DepositReturnForm(
-            request.POST,
-            request.FILES,
-            instance=booking
+    if booking.member.role != UserRole.HOMEOWNER:
+        messages.error(
+            request,
+            "Only homeowner booking deposits can be refunded."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    refund_amount = booking.amenity.rate_member or 0
+
+    if refund_amount <= 0:
+        messages.error(
+            request,
+            "There is no refundable deposit for this booking."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    # ============================================================
+    # FIND THE DUE CREATED FOR THIS BOOKING
+    # ============================================================
+
+    due_description = (
+        f"Amenity booking: "
+        f"{booking.amenity.name} "
+        f"on "
+        f"{booking.booking_date} "
+        f"("
+        f"{booking.time_range_display()}"
+        f")"
+    )
+
+    due = (
+        Due.objects
+        .filter(
+            member=booking.member,
+            due_type=DueType.AMENITY,
+            amount=booking.total_fee,
+            description=due_description,
+        )
+        .order_by('-date_created')
+        .first()
+    )
+
+    if not due:
+        messages.error(
+            request,
+            "The payment record for this booking could not be found."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    # ============================================================
+    # FIND THE PAYMONGO TRANSACTION
+    # ============================================================
+
+    paymongo_transaction = (
+        PayMongoTransaction.objects
+        .filter(
+            due=due,
+            payment_id__isnull=False,
+        )
+        .order_by('-date_created')
+        .first()
+    )
+
+    if not paymongo_transaction:
+        messages.error(
+            request,
+            "No PayMongo payment was found for this booking."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    if not paymongo_transaction.payment_id:
+        messages.error(
+            request,
+            "The PayMongo payment ID is missing."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    # ============================================================
+    # PREVENT DUPLICATE REFUND REQUESTS
+    # ============================================================
+
+    if booking.deposit_return_reference:
+        messages.warning(
+            request,
+            "A PayMongo refund has already been requested for this booking."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    # ============================================================
+    # SEND REFUND REQUEST TO PAYMONGO
+    # ============================================================
+
+    refund_amount_centavos = int(
+        refund_amount * 100
+    )
+
+    payload = {
+        "data": {
+            "attributes": {
+                "amount": refund_amount_centavos,
+                "payment_id": paymongo_transaction.payment_id,
+                "reason": "requested_by_customer",
+                "notes": (
+                    f"HOA booking deposit refund "
+                    f"for booking #{booking.id}"
+                ),
+            }
+        }
+    }
+
+    try:
+        response = requests.post(
+            "https://api.paymongo.com/v1/refunds",
+            auth=(
+                settings.PAYMONGO_SECRET_KEY,
+                ""
+            ),
+            headers={
+                "Content-Type": "application/json",
+                "Idempotency-Key": (
+                    f"booking-deposit-refund-{booking.id}"
+                ),
+            },
+            json=payload,
+            timeout=30,
         )
 
+        response_data = response.json()
 
-        if form.is_valid():
+    except requests.RequestException:
+        messages.error(
+            request,
+            "Unable to connect to PayMongo. Please try again."
+        )
+        return redirect('bookings:admin_bookings_list')
 
-            returned_booking = (
-                form.save(
-                    commit=False
-                )
-            )
+    except ValueError:
+        messages.error(
+            request,
+            "PayMongo returned an invalid response."
+        )
+        return redirect('bookings:admin_bookings_list')
 
-            returned_booking.deposit_status = (
-                'RETURNED'
-            )
+    # ============================================================
+    # HANDLE PAYMONGO ERROR
+    # ============================================================
 
-            returned_booking.deposit_returned_at = (
-                timezone.now()
-            )
+    if response.status_code >= 400:
+        error_message = (
+            response_data
+            .get("errors", [{}])[0]
+            .get("detail")
+            or
+            response_data
+            .get("errors", [{}])[0]
+            .get("code")
+            or
+            "PayMongo refund failed."
+        )
 
-            returned_booking.save()
+        messages.error(
+            request,
+            f"PayMongo refund failed: {error_message}"
+        )
 
+        return redirect(
+            'bookings:admin_bookings_list'
+        )
 
-            messages.success(
-                request,
-                "Booking deposit return "
-                "details saved."
-            )
+    # ============================================================
+    # SAVE REFUND REFERENCE
+    # ============================================================
 
+    refund_data = response_data.get(
+        "data",
+        {}
+    )
 
-            notify_user(
-                booking.member,
-                "Booking deposit returned",
-                (
-                    f"Your deposit for "
-                    f"{booking.amenity.name} "
-                    f"was returned via "
-                    f"{returned_booking.deposit_return_method}."
-                ),
-                '/bookings/my-bookings/',
-            )
+    refund_id = refund_data.get("id")
 
-        else:
+    if not refund_id:
+        messages.error(
+            request,
+            "PayMongo did not return a refund ID."
+        )
+        return redirect(
+            'bookings:admin_bookings_list'
+        )
 
-            messages.error(
-                request,
-                "Please provide a return method "
-                "and valid proof file."
-            )
+    refund_attributes = refund_data.get(
+        "attributes",
+        {}
+    )
 
+    refund_status = refund_attributes.get(
+        "status"
+    )
+
+    booking.deposit_return_reference = refund_id
+    booking.deposit_return_method = "PayMongo"
+    booking.deposit_return_remarks = (
+        f"PayMongo refund requested. "
+        f"Refund ID: {refund_id}. "
+        f"Status: {refund_status or 'pending'}."
+    )
+
+    # IMPORTANT:
+    # Do NOT mark the booking RETURNED yet.
+    # The webhook will do that after refund.succeeded.
+
+    booking.save(
+        update_fields=[
+            "deposit_return_reference",
+            "deposit_return_method",
+            "deposit_return_remarks",
+        ]
+    )
+
+    messages.success(
+        request,
+        (
+            f"PayMongo refund request submitted successfully "
+            f"for ₱{refund_amount:,.2f}. "
+            f"Waiting for PayMongo confirmation."
+        )
+    )
 
     return redirect(
         'bookings:admin_bookings_list'

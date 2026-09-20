@@ -34,6 +34,8 @@ import hashlib
 import requests
 import re
 
+from bookings.models import Booking
+
 from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
@@ -338,10 +340,15 @@ def paymongo_webhook(request):
             status=405
         )
 
-    # Get PayMongo signature
-    signature = request.headers.get("Paymongo-Signature", "")
+    # =========================================================
+    # GET PAYMONGO SIGNATURE
+    # =========================================================
 
-    # Get webhook secret from Render environment
+    signature = request.headers.get(
+        "Paymongo-Signature",
+        ""
+    )
+
     webhook_secret = settings.PAYMONGO_WEBHOOK_SECRET
 
     if not webhook_secret:
@@ -350,15 +357,12 @@ def paymongo_webhook(request):
             status=500
         )
 
-    # Get raw request body
     payload = request.body
 
-    # ---------------------------------------------------------
+    # =========================================================
     # VERIFY PAYMONGO WEBHOOK SIGNATURE
-    # ---------------------------------------------------------
+    # =========================================================
 
-    # PayMongo sends the signature in the webhook header.
-    # We verify it before processing the payment.
     try:
         signature_parts = {}
 
@@ -369,7 +373,6 @@ def paymongo_webhook(request):
 
         timestamp = signature_parts.get("t")
         test_signature = signature_parts.get("te")
-        live_signature = signature_parts.get("li")
 
         if not timestamp:
             return JsonResponse(
@@ -377,7 +380,7 @@ def paymongo_webhook(request):
                 status=400
             )
 
-        # Use test signature because we are using TEST mode
+        # TEST MODE
         received_signature = test_signature
 
         if not received_signature:
@@ -386,7 +389,9 @@ def paymongo_webhook(request):
                 status=400
             )
 
-        signed_payload = f"{timestamp}.{payload.decode('utf-8')}"
+        signed_payload = (
+            f"{timestamp}.{payload.decode('utf-8')}"
+        )
 
         expected_signature = hmac.new(
             webhook_secret.encode("utf-8"),
@@ -409,9 +414,9 @@ def paymongo_webhook(request):
             status=400
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # READ WEBHOOK DATA
-    # ---------------------------------------------------------
+    # =========================================================
 
     try:
         data = json.loads(payload)
@@ -424,35 +429,169 @@ def paymongo_webhook(request):
     event_data = data.get("data", {})
     event_id = event_data.get("id")
 
-    attributes = event_data.get("attributes", {})
+    attributes = event_data.get(
+        "attributes",
+        {}
+    )
+
     event_type = attributes.get("type")
 
-    print("PAYMONGO WEBHOOK EVENT:", event_type)
+    print(
+        "PAYMONGO WEBHOOK EVENT:",
+        event_type
+    )
 
-    # Only process successful Checkout payments
+    # =========================================================
+    # REFUND SUCCEEDED
+    # =========================================================
+
+    if event_type == "refund.succeeded":
+        refund_data = attributes.get(
+            "data",
+            {}
+        )
+
+        refund_id = refund_data.get("id")
+
+        refund_attributes = refund_data.get(
+            "attributes",
+            {}
+        )
+
+        refund_status = refund_attributes.get("status")
+        payment_id = refund_attributes.get("payment_id")
+
+        print(
+            "PAYMONGO REFUND:",
+            refund_id,
+            payment_id,
+            refund_status
+        )
+
+        if refund_status != "succeeded":
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        if not refund_id or not payment_id:
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        # Find the original PayMongo payment.
+        paymongo_transaction = (
+            PayMongoTransaction.objects
+            .filter(
+                payment_id=payment_id
+            )
+            .select_related(
+                "due",
+                "member",
+            )
+            .first()
+        )
+
+        if not paymongo_transaction:
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        # Find the booking for which the refund was requested.
+        booking = (
+            Booking.objects
+            .filter(
+                deposit_return_reference=refund_id,
+                deposit_status="PENDING",
+            )
+            .select_related(
+                "member",
+                "amenity",
+            )
+            .first()
+        )
+
+        if not booking:
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        # Mark the deposit as returned only after
+        # PayMongo confirms the refund succeeded.
+        booking.deposit_status = "RETURNED"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_return_method = "PayMongo"
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. "
+            f"Refund ID: {refund_id}."
+        )
+
+        booking.save(
+            update_fields=[
+                "deposit_status",
+                "deposit_returned_at",
+                "deposit_return_method",
+                "deposit_return_remarks",
+            ]
+        )
+
+        notify_user(
+            booking.member,
+            "Booking deposit returned",
+            (
+                f"Your deposit for {booking.amenity.name} "
+                f"has been successfully refunded through PayMongo."
+            ),
+            "/bookings/my-bookings/",
+        )
+
+        return JsonResponse(
+            {"received": True},
+            status=200
+        )
+
+    # =========================================================
+    # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
+    # =========================================================
+
     if event_type != "checkout_session.payment.paid":
         return JsonResponse(
             {"received": True},
             status=200
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # GET CHECKOUT SESSION INFORMATION
-    # ---------------------------------------------------------
+    # =========================================================
 
-    checkout_data = attributes.get("data", {})
+    checkout_data = attributes.get(
+        "data",
+        {}
+    )
+
     checkout_id = checkout_data.get("id")
 
     checkout_attributes = checkout_data.get(
         "attributes",
         {}
     )
-    
-    # Get the actual PayMongo payment ID
-    payments = checkout_attributes.get("payments", [])
-    payment_id = payments[0].get("id") if payments else None
 
-    # Get metadata that we added when creating checkout
+    # Get the actual PayMongo payment ID.
+    payments = checkout_attributes.get(
+        "payments",
+        []
+    )
+
+    payment_id = (
+        payments[0].get("id")
+        if payments
+        else None
+    )
+
+    # Get metadata that was added when creating checkout.
     metadata = checkout_attributes.get(
         "metadata",
         {}
@@ -467,13 +606,17 @@ def paymongo_webhook(request):
             status=400
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # FIND OUR TRANSACTION
-    # ---------------------------------------------------------
+    # =========================================================
 
-    transaction = PayMongoTransaction.objects.filter(
-        checkout_session_id=checkout_id
-    ).first()
+    transaction = (
+        PayMongoTransaction.objects
+        .filter(
+            checkout_session_id=checkout_id
+        )
+        .first()
+    )
 
     if not transaction:
         return JsonResponse(
@@ -481,32 +624,37 @@ def paymongo_webhook(request):
             status=404
         )
 
-    # Prevent duplicate processing
+    # Prevent duplicate processing.
     if transaction.status == PayMongoTransactionStatus.PAID:
         return JsonResponse(
             {"received": True},
             status=200
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # MARK PAYMONGO TRANSACTION AS PAID
-    # ---------------------------------------------------------
+    # =========================================================
 
     transaction.status = PayMongoTransactionStatus.PAID
     transaction.event_id = event_id
     transaction.reference_number = checkout_id
     transaction.payment_id = payment_id
     transaction.date_paid = timezone.now()
-    
-    # ---------------------------------------------------------
-    # CREATE PAYMENT SUBMISSION RECORD
-    # ---------------------------------------------------------
+    transaction.save()
 
-    existing_payment = Payment.objects.filter(
-        due=transaction.due,
-        member=transaction.member,
-        reference_number=checkout_id[:100]
-    ).first()
+    # =========================================================
+    # CREATE PAYMENT SUBMISSION RECORD
+    # =========================================================
+
+    existing_payment = (
+        Payment.objects
+        .filter(
+            due=transaction.due,
+            member=transaction.member,
+            reference_number=checkout_id[:100]
+        )
+        .first()
+    )
 
     if not existing_payment:
         Payment.objects.create(
@@ -518,19 +666,19 @@ def paymongo_webhook(request):
             date_reviewed=timezone.now(),
         )
 
-
-    # ---------------------------------------------------------
+    # =========================================================
     # MARK HOA DUE AS PAID
-    # ---------------------------------------------------------
+    # =========================================================
 
     if not transaction.due.is_paid:
         transaction.due.is_paid = True
-        transaction.due.save(update_fields=["is_paid"])
+        transaction.due.save(
+            update_fields=["is_paid"]
+        )
 
-
-    # ---------------------------------------------------------
+    # =========================================================
     # MARK BORROW REQUEST FEE AS PAID
-    # ---------------------------------------------------------
+    # =========================================================
 
     borrow_request = None
 
@@ -542,40 +690,51 @@ def paymongo_webhook(request):
     if match:
         borrow_request_id = match.group(1)
 
-        borrow_request = BorrowRequest.objects.filter(
-            id=borrow_request_id,
-            member=transaction.member,
-            fee_amount=transaction.amount,
-            fee_status=FeeStatus.PENDING
-        ).first()
+        borrow_request = (
+            BorrowRequest.objects
+            .filter(
+                id=borrow_request_id,
+                member=transaction.member,
+                fee_amount=transaction.amount,
+                fee_status=FeeStatus.PENDING
+            )
+            .first()
+        )
 
     if borrow_request:
         borrow_request.fee_status = FeeStatus.PAID
-        borrow_request.save(update_fields=["fee_status"])
+        borrow_request.save(
+            update_fields=["fee_status"]
+        )
 
-
-    # ---------------------------------------------------------
+    # =========================================================
     # UPDATE MEMBER GOOD STANDING
-    # ---------------------------------------------------------
+    # =========================================================
 
-    update_member_good_standing(transaction.due.member)
+    update_member_good_standing(
+        transaction.due.member
+    )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # NOTIFY MEMBER
-    # ---------------------------------------------------------
+    # =========================================================
 
     notify_user(
-    transaction.due.member,
-    "Payment successful",
-    f"Your payment for {transaction.due.get_due_type_display()} has been successfully received.",
-    "/payments/",
+        transaction.due.member,
+        "Payment successful",
+        (
+            f"Your payment for "
+            f"{transaction.due.get_due_type_display()} "
+            f"has been successfully received."
+        ),
+        "/payments/",
     )
-
 
     return JsonResponse(
-    {"received": True},
-    status=200
+        {"received": True},
+        status=200
     )
+
 # ============================================================
 # ADMIN VIEWS
 # ============================================================
