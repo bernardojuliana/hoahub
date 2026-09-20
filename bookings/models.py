@@ -436,6 +436,7 @@ class Booking(models.Model):
             deposit = Decimal('0.00')
         
         return fee + deposit
+    
     # ========================================================
     # TIME RANGE DISPLAY
     # ========================================================

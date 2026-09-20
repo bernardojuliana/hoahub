@@ -438,128 +438,21 @@
                                 <!-- SECURITY DEPOSIT RETURN -->
 
                                 {% if booking.deposit_status == 'PENDING' %}
+                                <button
+                                type="button"
+                                class="btn btn-outline-success btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#returnDepositModal{{ booking.id }}"
+                                >
+                                <i class="bi bi-arrow-return-left me-1"></i>
+                                Return
+                            </button>
+                            {% else %}
+                            <span class="text-muted small">
+                                {{ booking.admin_remarks|default:"-" }}
+                            </span>
 
-                                    <details class="text-start">
-
-                                        <summary
-                                            class="btn btn-outline-success btn-sm"
-                                        >
-                                            <i class="bi bi-arrow-return-left me-1"></i>
-                                            Return
-                                        </summary>
-
-
-                                        <form
-                                            method="post"
-                                            enctype="multipart/form-data"
-                                            action="{% url 'bookings:admin_return_deposit' booking.id %}"
-                                            class="border rounded p-2 mt-2 bg-white"
-                                            style="min-width:250px;"
-                                        >
-
-                                            {% csrf_token %}
-
-
-                                            <!-- RETURN METHOD -->
-
-                                            <label class="form-label small fw-semibold mb-1">
-                                                Return Method
-                                            </label>
-
-                                            <select
-                                                name="deposit_return_method"
-                                                class="form-select form-select-sm mb-2"
-                                                required
-                                            >
-
-                                                <option value="">
-                                                    Select method
-                                                </option>
-
-                                                <option value="GCash">
-                                                    GCash
-                                                </option>
-
-                                                <option value="Bank Transfer">
-                                                    Bank Transfer
-                                                </option>
-
-                                                <option value="Cash">
-                                                    Cash
-                                                </option>
-
-                                                <option value="Other">
-                                                    Other
-                                                </option>
-
-                                            </select>
-
-
-                                            <!-- REFERENCE -->
-
-                                            <label class="form-label small fw-semibold mb-1">
-                                                Reference / Transaction ID
-                                            </label>
-
-                                            <input
-                                                type="text"
-                                                name="deposit_return_reference"
-                                                class="form-control form-control-sm mb-2"
-                                                placeholder="Optional reference number"
-                                            >
-
-
-                                            <!-- PROOF -->
-
-                                            <label class="form-label small fw-semibold mb-1">
-                                                Return Proof
-                                            </label>
-
-                                            <input
-                                                type="file"
-                                                name="deposit_return_proof"
-                                                class="form-control form-control-sm mb-2"
-                                                accept=".jpg,.jpeg,.png,.pdf"
-                                            >
-
-
-                                            <!-- REMARKS -->
-
-                                            <label class="form-label small fw-semibold mb-1">
-                                                Remarks
-                                            </label>
-
-                                            <textarea
-                                                name="deposit_return_remarks"
-                                                class="form-control form-control-sm mb-2"
-                                                rows="2"
-                                                placeholder="Remarks for member"
-                                            ></textarea>
-
-
-                                            <!-- SAVE -->
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-success btn-sm w-100"
-                                                onclick="return confirm('Save deposit return details?');"
-                                            >
-                                                <i class="bi bi-check-circle me-1"></i>
-                                                Save Return
-                                            </button>
-
-                                        </form>
-
-                                    </details>
-
-
-                                {% else %}
-
-                                    <span class="text-muted small">
-                                        {{ booking.admin_remarks|default:"-" }}
-                                    </span>
-
-                                {% endif %}
+                            {% endif %}
 
                             {% endif %}
 
@@ -572,12 +465,133 @@
                 </tbody>
 
             </table>
-
         </div>
 
     </div>
 
 </div>
+            <!-- RETURN DEPOSIT MODALS -->
+             {% for booking in bookings %}
+             {% if booking.deposit_status == 'PENDING' %}
+             <div
+            class="modal fade"
+            id="returnDepositModal{{ booking.id }}"
+            tabindex="-1"
+            aria-hidden="true"
+            >
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            Return Deposit
+                        </h5>
+
+                        <button
+                            type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close"
+                        ></button>
+                    </div>
+
+                    <form
+                        method="post"
+                        enctype="multipart/form-data"
+                        action="{% url 'bookings:admin_return_deposit' booking.id %}"
+                    >
+
+                        {% csrf_token %}
+
+                        <div class="modal-body">
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Return Method
+                                </label>
+
+                                <select
+                                    name="deposit_return_method"
+                                    class="form-select"
+                                    required
+                                >
+                                    <option value="">Select method</option>
+                                    <option value="GCash">GCash</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Reference / Transaction ID
+                                </label>
+
+                                <input
+                                    type="text"
+                                    name="deposit_return_reference"
+                                    class="form-control"
+                                    placeholder="Optional reference number"
+                                >
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Return Proof
+                                </label>
+
+                                <input
+                                    type="file"
+                                    name="deposit_return_proof"
+                                    class="form-control"
+                                    accept=".jpg,.jpeg,.png,.pdf"
+                                >
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Remarks
+                                </label>
+
+                                <textarea
+                                    name="deposit_return_remarks"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Remarks for member"
+                                ></textarea>
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="btn btn-success"
+                            >
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Return
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
+    {% endfor %}
 
 
 {% else %}
@@ -619,12 +633,13 @@
             </p>
 
         {% endif %}
-
+    
     </div>
 
 </div>
 
 {% endif %}
+
 
 
 <!-- ============================================================
