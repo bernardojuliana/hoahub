@@ -441,12 +441,18 @@ def paymongo_webhook(request):
         event_type
     )
 
-# =========================================================
+    # =========================================================
     # REFUND EVENTS
-    # PayMongo uses payment.refunded and payment.refund.updated
+    # =========================================================
+    # PayMongo uses payment.refunded, payment.refund.updated,
+    # and refund.succeeded for successful refunds.
     # =========================================================
 
-    if event_type in ["payment.refunded", "payment.refund.updated", "refund.succeeded"]:
+    if event_type in [
+        "payment.refunded",
+        "payment.refund.updated",
+        "refund.succeeded",
+    ]:
 
         refund_data = attributes.get(
             "data",
@@ -471,8 +477,8 @@ def paymongo_webhook(request):
             refund_status
         )
 
-        # payment.refund.updated is only processed when the
-        # refund has actually succeeded.
+        # payment.refund.updated is only processed when
+        # the refund has actually succeeded.
         if event_type == "payment.refund.updated":
             if refund_status != "succeeded":
                 return JsonResponse(
@@ -480,8 +486,12 @@ def paymongo_webhook(request):
                     status=200
                 )
 
-        # payment.refunded and refund.succeeded are successful refund events.
-        if event_type in ["payment.refunded", "refund.succeeded"]:
+        # payment.refunded and refund.succeeded are
+        # successful refund events.
+        if event_type in [
+            "payment.refunded",
+            "refund.succeeded",
+        ]:
             if refund_status and refund_status != "succeeded":
                 return JsonResponse(
                     {"received": True},
@@ -494,8 +504,8 @@ def paymongo_webhook(request):
                 status=200
             )
 
-        # Find the original PayMongo transaction using the
-        # payment ID from the refund event.
+        # Find the original PayMongo transaction
+        # using the payment ID from the refund event.
         paymongo_transaction = None
 
         if payment_id:
@@ -517,24 +527,11 @@ def paymongo_webhook(request):
                 status=200
             )
 
-        # ---------------------------------------------------------
-        # IMPORTANT:
-        # A refund made directly from the PayMongo dashboard does
-        # NOT have deposit_return_reference saved in HOA Hub.
-        #
-        # Therefore, do NOT require refund_id to already exist in
-        # Booking.deposit_return_reference.
-        #
-        # We identify the booking from the original PayMongo
-        # transaction's member + amount + exact Due description.
-        # ---------------------------------------------------------
-
         due = paymongo_transaction.due
-        # ---------------------------------------------------------
+
+        # =====================================================
         # ASSET SECURITY DEPOSIT REFUND
-        # ---------------------------------------------------------
-        # Match the PayMongo refund to the original asset borrowing
-        # payment using the Borrow Request ID in the Due description.
+        # =====================================================
 
         asset_borrow_request = None
 
@@ -556,15 +553,22 @@ def paymongo_webhook(request):
                     status="RETURNED",
                     fee_status=FeeStatus.PAID,
                 )
-                .select_related("member", "asset")
+                .select_related(
+                    "member",
+                    "asset",
+                )
                 .first()
             )
 
         if asset_borrow_request:
+
             # Prevent duplicate processing.
             if (
                 asset_borrow_request.fee_status
-                in [FeeStatus.RETURNED, FeeStatus.REFUNDED]
+                in [
+                    FeeStatus.RETURNED,
+                    FeeStatus.REFUNDED,
+                ]
                 and asset_borrow_request.deposit_returned_at
             ):
                 return JsonResponse(
@@ -616,6 +620,10 @@ def paymongo_webhook(request):
                 status=200
             )
 
+        # =====================================================
+        # BOOKING DEPOSIT REFUND
+        # =====================================================
+
         candidate_bookings = (
             Booking.objects
             .filter(
@@ -633,8 +641,6 @@ def paymongo_webhook(request):
 
         for candidate in candidate_bookings:
 
-            # The original PayMongo transaction amount must match
-            # the booking's total fee.
             if candidate.total_fee != paymongo_transaction.amount:
                 continue
 
@@ -643,13 +649,9 @@ def paymongo_webhook(request):
                 f"{candidate.amenity.name} "
                 f"on "
                 f"{candidate.booking_date} "
-                f"("
-                f"{candidate.time_range_display()}"
-                f")"
+                f"({candidate.time_range_display()})"
             )
 
-            # This is the same description used when the booking
-            # due was created after admin approval.
             if due.description != expected_description:
                 continue
 
@@ -669,6 +671,10 @@ def paymongo_webhook(request):
                 status=200
             )
 
+        return JsonResponse(
+            {"received": True},
+            status=200
+        )
     
     # =========================================================
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
