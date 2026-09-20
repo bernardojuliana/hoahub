@@ -94,26 +94,31 @@
                       </button>
                     </form>
                   {% elif req.fee_status == 'PAID' %}
-                    <span class="badge bg-success">Paid</span>
+                  <span class="badge bg-success">Paid</span>
                     {% if req.fee_type == 'SECURITY_DEPOSIT' and req.status == 'RETURNED' %}
                       <details class="mt-2">
-                        <summary class="btn btn-outline-info btn-sm py-0 px-1">Return</summary>
-                        <form method="post" enctype="multipart/form-data" action="{% url 'assets:admin_refund_deposit' req.id %}" class="border rounded p-2 mt-2" style="min-width: 230px;">
-                        {% csrf_token %}
-                        <select name="deposit_return_method" class="form-select form-select-sm mb-2" required>
-                          <option value="">Return method</option>
-                          <option value="GCash">GCash</option>
-                          <option value="Bank Transfer">Bank Transfer</option>
-                          <option value="Cash">Cash</option>
-                          <option value="Other">Other</option>
-                        </select>
-                        <input type="text" name="deposit_return_reference" class="form-control form-control-sm mb-2" placeholder="Reference / transaction ID">
-                        <input type="file" name="deposit_return_proof" class="form-control form-control-sm mb-2" accept=".jpg,.jpeg,.png,.pdf">
-                        <textarea name="deposit_return_remarks" class="form-control form-control-sm mb-2" rows="2" placeholder="Remarks for member"></textarea>
-                        <button type="submit" class="btn btn-info btn-sm w-100"
-                          onclick="return confirm('Save deposit return details?')">
-                          Save Return
-                        </button>
+                        <summary class="btn btn-outline-info btn-sm py-0 px-1">
+                          Return Deposit
+                        </summary>
+
+                        <form method="post"
+                              action="{% url 'assets:admin_refund_deposit' req.id %}"
+                              class="border rounded p-2 mt-2"
+                              style="min-width: 230px;">
+
+                          {% csrf_token %}
+
+                          <div class="small text-muted mb-2">
+                            Security deposit will be refunded through PayMongo.
+                          </div>
+
+                          <button type="submit"
+                                  class="btn btn-info btn-sm w-100"
+                                  onclick="return confirm('Refund this security deposit through PayMongo?')">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Refund via PayMongo
+                          </button>
+
                         </form>
                       </details>
                     {% endif %}
