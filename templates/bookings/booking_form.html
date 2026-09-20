@@ -251,23 +251,322 @@
           {% endif %} 
  
  
-          <!-- Policy acknowledgement -->
-          <div class="mb-3 form-check"> 
-            <input
-              class="form-check-input"
-              type="checkbox"
-              id="policy_ack"
-              required
-            > 
+          <!-- Terms & Conditions Acknowledgement -->
+<div class="mb-3 form-check">
+    <input
+        class="form-check-input"
+        type="checkbox"
+        id="policy_ack"
+        required
+    >
 
-            <label
-              class="form-check-label"
-              for="policy_ack"
+    <label
+        class="form-check-label"
+        for="policy_ack"
+        style="cursor: pointer;"
+    >
+        I have read the Terms and Conditions and agree to comply with them.
+    </label>
+</div>
+
+
+<!-- Terms & Conditions Modal -->
+<div
+    class="modal fade"
+    id="termsModal"
+    tabindex="-1"
+    aria-labelledby="termsModalLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <h5 class="modal-title" id="termsModalLabel">
+                    Terms and Conditions for Facility Booking
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+            </div>
+
+
+            <!-- Modal Body -->
+            <div
+                class="modal-body"
+                id="terms-content"
+                style="max-height: 60vh; overflow-y: auto;"
             >
-              I have read the facility guidelines and agree to follow them.
-            </label> 
-          </div> 
- 
+
+                <p>
+                    These Terms and Conditions apply to all homeowners and
+                    tenants who wish to book and use the facilities within
+                    the village. By submitting a booking request, the
+                    homeowner or tenant agrees to follow these rules and
+                    regulations.
+                </p>
+
+
+                <h6>1. Eligibility to Book</h6>
+                <ul>
+                    <li>
+                        Only registered homeowners and authorized tenants
+                        may book village facilities.
+                    </li>
+                    <li>
+                        Tenants may be required to have a valid tenant account
+                        or authorization from the homeowner.
+                    </li>
+                    <li>
+                        Users must provide accurate and updated information
+                        when making a booking.
+                    </li>
+                </ul>
+
+
+                <h6>2. Facility Booking</h6>
+                <ul>
+                    <li>
+                        Facility bookings must be made through the designated
+                        booking system or authorized process.
+                    </li>
+                    <li>
+                        A booking is considered confirmed only after it has
+                        been approved by the Homeowners Association (HOA) or
+                        authorized administrator.
+                    </li>
+                    <li>
+                        Users may only book facilities for their intended
+                        personal or authorized use.
+                    </li>
+                    <li>
+                        Users must not make false, duplicate, or unauthorized
+                        bookings.
+                    </li>
+                </ul>
+
+
+                <h6>3. Booking Schedule</h6>
+                <ul>
+                    <li>
+                        Facilities may only be used during the approved date
+                        and time stated in the booking.
+                    </li>
+                    <li>
+                        Users must vacate the facility at the end of their
+                        scheduled time to allow the next user to use it.
+                    </li>
+                    <li>
+                        The HOA may limit the number of bookings a homeowner
+                        or tenant can make within a specific period.
+                    </li>
+                </ul>
+
+
+                <h6>4. Cancellation and Rescheduling</h6>
+                <ul>
+                    <li>
+                        Users may cancel or request to reschedule their
+                        booking through the designated system, subject to
+                        HOA rules.
+                    </li>
+                    <li>
+                        Repeated cancellations, no-shows, or misuse of the
+                        booking system may result in temporary booking
+                        restrictions.
+                    </li>
+                    <li>
+                        The HOA may cancel a booking when necessary due to
+                        maintenance, emergencies, or other legitimate reasons.
+                    </li>
+                </ul>
+
+
+                <h6>5. Facility Rules and Proper Use</h6>
+                <ul>
+                    <li>
+                        Users are responsible for keeping the facility clean
+                        and orderly.
+                    </li>
+                    <li>
+                        Users must follow all posted rules and regulations
+                        for the specific facility.
+                    </li>
+                    <li>
+                        Damaging, misusing, or removing village property is
+                        prohibited.
+                    </li>
+                    <li>
+                        The person who made the booking may be held
+                        responsible for damages caused by them or their
+                        authorized guests.
+                    </li>
+                </ul>
+
+
+                <h6>6. Guests</h6>
+                <ul>
+                    <li>
+                        Homeowners and tenants are responsible for their
+                        guests while using the facility.
+                    </li>
+                    <li>
+                        Guests must comply with the village's rules and
+                        regulations.
+                    </li>
+                    <li>
+                        The HOA may require users to provide the names or
+                        number of guests before or during the booking.
+                    </li>
+                </ul>
+
+
+                <h6>7. Payment and Fees</h6>
+                <ul>
+                    <li>
+                        Applicable booking fees, deposits, or other charges
+                        must be paid according to the HOA's approved payment
+                        procedures.
+                    </li>
+                    <li>
+                        Users are responsible for any applicable charges
+                        resulting from damage, excessive cleaning, or
+                        violations of facility rules.
+                    </li>
+                    <li>
+                        Fees and deposits may be subject to the HOA's current
+                        policies.
+                    </li>
+                </ul>
+
+
+                <h6>8. Prohibited Activities</h6>
+
+                <p>
+                    The following activities are not allowed unless
+                    specifically authorized by the HOA:
+                </p>
+
+                <ul>
+                    <li>Illegal activities</li>
+                    <li>Activities that may damage village property</li>
+                    <li>
+                        Excessive noise or activities that disturb other
+                        residents
+                    </li>
+                    <li>Unauthorized commercial activities</li>
+                    <li>
+                        Use of facilities for purposes other than their
+                        intended function
+                    </li>
+                </ul>
+
+
+                <h6>9. Liability and Responsibility</h6>
+                <ul>
+                    <li>
+                        The HOA is not responsible for the loss, theft, or
+                        damage of personal belongings brought into the facility.
+                    </li>
+                    <li>
+                        Users are responsible for their own safety and the
+                        safety of their guests.
+                    </li>
+                    <li>
+                        Users may be held responsible for damages caused by
+                        their negligence or violation of the rules.
+                    </li>
+                </ul>
+
+
+                <h6>10. Violations and Penalties</h6>
+                <ul>
+                    <li>
+                        Violation of these Terms and Conditions may result in
+                        cancellation of the booking, suspension of booking
+                        privileges, payment of applicable penalties, or other
+                        action allowed under the village's rules and regulations.
+                    </li>
+                    <li>
+                        Serious or repeated violations may be referred to the
+                        HOA for appropriate action.
+                    </li>
+                </ul>
+
+
+                <h6>11. Changes to the Terms and Conditions</h6>
+                <ul>
+                    <li>
+                        The HOA reserves the right to update or modify these
+                        Terms and Conditions when necessary.
+                    </li>
+                    <li>
+                        Users will be informed of significant changes through
+                        the designated communication channels.
+                    </li>
+                </ul>
+
+
+                <h6>12. Agreement</h6>
+                <p>
+                    By submitting a facility booking request, the homeowner
+                    or tenant confirms that they have read, understood, and
+                    agreed to these Terms and Conditions and all applicable
+                    village rules and regulations.
+                </p>
+
+                <p>
+                    By clicking <strong>"I Agree"</strong> or submitting a
+                    booking request, I confirm that I accept and will comply
+                    with the Terms and Conditions for Facility Booking.
+                </p>
+
+                <!-- Bottom marker -->
+                <div
+                    id="terms-bottom"
+                    style="height: 1px;"
+                ></div>
+
+            </div>
+
+
+            <!-- Modal Footer -->
+            <div class="modal-footer">
+
+                <span
+                    id="terms-scroll-message"
+                    class="text-muted me-auto"
+                >
+                    Please scroll to the bottom to continue.
+                </span>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="agree-terms-btn"
+                    disabled
+                >
+                    I Agree
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+</div>
  
           <!-- Buttons -->
           <div class="d-flex gap-2"> 

@@ -229,8 +229,8 @@ def paymongo_checkout(request, due_id):
                     due.description
                     or f"{due.get_due_type_display()} payment"
                 ),
-                "success_url": "https://hoahub.onrender.com/payments/payment/success/",
-                "cancel_url": "https://hoahub.onrender.com/payments/payment/cancel/",
+                "success_url": "https://www.delnaciavillage.com/payments/payment/success/",
+                "cancel_url": "https://www.delnaciavillage.com/payments/payment/cancel/",
                 "metadata": {
                     "due_id": str(due.id),
                     "member_id": str(request.user.id)
