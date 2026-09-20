@@ -470,21 +470,32 @@
     </div>
 
 </div>
-            <!-- RETURN DEPOSIT MODALS -->
-             {% for booking in bookings %}
-             {% if booking.deposit_status == 'PENDING' %}
-             <div
+<!-- ============================================================
+RETURN DEPOSIT MODALS
+============================================================ -->
+
+{% for booking in bookings %}
+
+    {% if booking.deposit_status == 'PENDING' %}
+
+        <div
             class="modal fade"
             id="returnDepositModal{{ booking.id }}"
             tabindex="-1"
             aria-hidden="true"
-            >
+        >
+
             <div class="modal-dialog modal-dialog-centered">
+
                 <div class="modal-content">
 
+                    <!-- HEADER -->
+
                     <div class="modal-header">
+
                         <h5 class="modal-title">
-                            Return Deposit
+                            <i class="bi bi-arrow-return-left me-2 text-success"></i>
+                            Return Deposit via PayMongo
                         </h5>
 
                         <button
@@ -493,11 +504,14 @@
                             data-bs-dismiss="modal"
                             aria-label="Close"
                         ></button>
+
                     </div>
+
+
+                    <!-- FORM -->
 
                     <form
                         method="post"
-                        enctype="multipart/form-data"
                         action="{% url 'bookings:admin_return_deposit' booking.id %}"
                     >
 
@@ -505,64 +519,82 @@
 
                         <div class="modal-body">
 
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    Return Method
-                                </label>
+                            <!-- BOOKING -->
 
-                                <select
-                                    name="deposit_return_method"
-                                    class="form-select"
-                                    required
-                                >
-                                    <option value="">Select method</option>
-                                    <option value="GCash">GCash</option>
-                                    <option value="Bank Transfer">Bank Transfer</option>
-                                    <option value="Cash">Cash</option>
-                                    <option value="Other">Other</option>
-                                </select>
+                            <div class="mb-3">
+
+                                <div class="small text-muted mb-1">
+                                    Booking
+                                </div>
+
+                                <div class="fw-semibold">
+                                    {{ booking.amenity.name }}
+                                </div>
+
+                                <div class="small text-muted">
+                                    {{ booking.booking_date|date:"M d, Y" }}
+                                    —
+                                    {{ booking.start_time|time:"h:i A" }}
+                                    -
+                                    {{ booking.end_time|time:"h:i A" }}
+                                </div>
+
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    Reference / Transaction ID
-                                </label>
 
-                                <input
-                                    type="text"
-                                    name="deposit_return_reference"
-                                    class="form-control"
-                                    placeholder="Optional reference number"
-                                >
+                            <!-- MEMBER -->
+
+                            <div class="mb-3">
+
+                                <div class="small text-muted mb-1">
+                                    Member
+                                </div>
+
+                                <div class="fw-semibold">
+                                    {{ booking.member.get_full_name|default:booking.member.username }}
+                                </div>
+
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    Return Proof
-                                </label>
 
-                                <input
-                                    type="file"
-                                    name="deposit_return_proof"
-                                    class="form-control"
-                                    accept=".jpg,.jpeg,.png,.pdf"
-                                >
+                            <!-- REFUND AMOUNT -->
+
+                            <div class="alert alert-light border mb-3">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <span class="fw-semibold">
+                                        Deposit to Refund
+                                    </span>
+
+                                    <span class="fs-5 fw-bold text-success">
+                                        ₱{{ booking.amenity.rate_member|floatformat:2 }}
+                                    </span>
+
+                                </div>
+
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    Remarks
-                                </label>
 
-                                <textarea
-                                    name="deposit_return_remarks"
-                                    class="form-control"
-                                    rows="3"
-                                    placeholder="Remarks for member"
-                                ></textarea>
+                            <!-- INFORMATION -->
+
+                            <div class="alert alert-info small mb-0">
+
+                                <i class="bi bi-info-circle me-1"></i>
+
+                                This will issue a refund through
+                                <strong>PayMongo TEST mode</strong>.
+
+                                The booking will only be marked
+                                <strong>Returned</strong> after PayMongo
+                                confirms the refund.
+
                             </div>
 
                         </div>
+
+
+                        <!-- FOOTER -->
 
                         <div class="modal-footer">
 
@@ -574,12 +606,14 @@
                                 Cancel
                             </button>
 
+
                             <button
                                 type="submit"
                                 class="btn btn-success"
+                                onclick="return confirm('Refund ₱{{ booking.amenity.rate_member|floatformat:2 }} through PayMongo?');"
                             >
-                                <i class="bi bi-check-circle me-1"></i>
-                                Save Return
+                                <i class="bi bi-arrow-return-left me-1"></i>
+                                Refund via PayMongo
                             </button>
 
                         </div>
@@ -587,13 +621,14 @@
                     </form>
 
                 </div>
+
             </div>
+
         </div>
 
     {% endif %}
-    {% endfor %}
 
-
+{% endfor %}
 {% else %}
 
 <!-- ============================================================
