@@ -571,6 +571,16 @@ def paymongo_webhook(request):
         ),
         "/bookings/my-bookings/",
     )
+    
+    notify_admins(
+        "Deposit refunded",
+        (
+            f"{booking.member.get_full_name() or booking.member.username}'s "
+            f"deposit for {booking.amenity.name} "
+            f"was successfully refunded through PayMongo."
+        ),
+        "/bookings/admin/requests/?category=facility&status=APPROVED",
+    )
 
     return JsonResponse(
         {"received": True},
@@ -847,8 +857,7 @@ def admin_due_delete(request, due_id):
 def admin_payments_list(request):
     """Admin views all payment submissions. Default filter shows pending ones first."""
 
-    status_filter = request.GET.get('status', 'PENDING')
-
+    status_filter = request.GET.get('status', '')
     payments_qs = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
 
     if status_filter:
@@ -900,6 +909,14 @@ def admin_verify_payment(request, payment_id):
                 "Payment verified",
                 f"Your payment for {due.get_due_type_display()} has been verified.",
                 '/payments/',
+            )
+            notify_admins(
+                "Payment received",
+                (
+                    f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
+                    f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+                ),
+                "/payments/admin/submissions/",
             )
 
     return redirect('payments:admin_payments_list')
