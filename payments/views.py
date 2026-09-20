@@ -18,6 +18,7 @@ Views defined here:
   admin_reject_payment → admin rejects a payment (member must resubmit)
 """
 
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -446,6 +447,10 @@ def paymongo_webhook(request):
         "attributes",
         {}
     )
+    
+    # Get the actual PayMongo payment ID
+    payments = checkout_attributes.get("payments", [])
+    payment_id = payments[0].get("id") if payments else None
 
     # Get metadata that we added when creating checkout
     metadata = checkout_attributes.get(
@@ -483,17 +488,16 @@ def paymongo_webhook(request):
             status=200
         )
 
-        # ---------------------------------------------------------
-        # MARK PAYMONGO TRANSACTION AS PAID
-        # ---------------------------------------------------------
+    # ---------------------------------------------------------
+    # MARK PAYMONGO TRANSACTION AS PAID
+    # ---------------------------------------------------------
 
-        transaction.status = PayMongoTransactionStatus.PAID
-        transaction.event_id = event_id
-        transaction.reference_number = checkout_id
-        transaction.date_paid = timezone.now()
-
-        transaction.save()
-
+    transaction.status = PayMongoTransactionStatus.PAID
+    transaction.event_id = event_id
+    transaction.reference_number = checkout_id
+    transaction.payment_id = payment_id
+    transaction.date_paid = timezone.now()
+    
     # ---------------------------------------------------------
     # CREATE PAYMENT SUBMISSION RECORD
     # ---------------------------------------------------------
