@@ -19,7 +19,6 @@ import requests
 from .models import (
     Asset,
     BorrowRequest,
-    DamageReport,
     AssetStatus,
     BorrowStatus,
     FeeType,
@@ -30,9 +29,7 @@ from .forms import (
     AssetForm,
     BorrowRequestForm,
     AdminRemarksForm,
-    AdminRejectRemarksForm,
-    DamageReportForm,
-    DepositReturnForm
+    DamageReportForm
 )
 
 from accounts.models import UserRole
@@ -73,7 +70,7 @@ def asset_list(request):
 
     from .models import AssetCategory
 
-    categories = AssetCategory.choices
+    categories = [(choice.value, choice.label) for choice in AssetCategory]
 
     paginator = Paginator(
         assets,
@@ -518,7 +515,7 @@ def admin_borrow_requests(request):
         {
             'borrow_requests': page_obj,
             'page_obj': page_obj,
-            'status_choices': BorrowStatus.choices,
+            'status_choices': [(choice.value, choice.label) for choice in BorrowStatus],
             'selected_status': status_filter,
             'FeeStatus': FeeStatus,
             'FeeType': FeeType,
