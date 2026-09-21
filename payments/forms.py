@@ -180,6 +180,7 @@ class PaymentSettingsForm(forms.ModelForm):
             'gcash_name', 'gcash_number', 'gcash_qr_image',
             'bank_name', 'bank_account_name', 'bank_account_number',
             'monthly_due_rate_per_sqm',
+            'monthly_due_day',
             'additional_instructions',
         ]
         widgets = {
@@ -190,5 +191,11 @@ class PaymentSettingsForm(forms.ModelForm):
             'bank_account_name':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Inc.'}),
             'bank_account_number':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1234-5678-9012'}),
             'monthly_due_rate_per_sqm': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': 'e.g. 5.00'}),
+            'monthly_due_day': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '1',
+                'max': '28',
+                'placeholder': 'e.g. 5'
+            }),
             'additional_instructions':  forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Any additional payment instructions for members...'}),
         }

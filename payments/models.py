@@ -12,6 +12,8 @@ Two models:
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
+from django.core.validators import MinValueValidator, MaxValueValidator
+
 
 
 # --- SECTION: Due Type Choices ---
@@ -296,6 +298,14 @@ class PaymentSettings(models.Model):
         decimal_places=2,
         default=0.00,
         help_text="Monthly dues rate per square meter of lot size"
+    )
+    monthly_due_day = models.PositiveSmallIntegerField(
+        default=5,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(28),
+        ],
+        help_text="Day of the month when monthly dues are due"
     )
     updated_at          = models.DateTimeField(auto_now=True)
 

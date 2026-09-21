@@ -29,6 +29,20 @@
           <div class="mb-3">
             <label class="form-label fw-semibold">Monthly Due Rate per sqm</label>
             {{ form.monthly_due_rate_per_sqm }}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Monthly Due Day</label>
+                {{ form.monthly_due_day }}
+
+                <div class="form-text">
+                    Day of the month when monthly dues are due. Use 1–28.
+                </div>
+
+                {% if form.monthly_due_day.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ form.monthly_due_day.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
             <div class="form-text">Use this as the basis when computing monthly dues by lot size.</div>
             {% if form.monthly_due_rate_per_sqm.errors %}
               <div class="text-danger small mt-1">{{ form.monthly_due_rate_per_sqm.errors.0 }}</div>
