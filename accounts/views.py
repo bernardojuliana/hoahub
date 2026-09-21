@@ -18,9 +18,10 @@ Views defined here:
   - user_detail_view       → admin only: view full profile of any user
 """
 
+import requests
 import math
 import time
-
+from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -28,7 +29,6 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.core import signing
-from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 
@@ -101,15 +101,27 @@ def register_view(request):
                 reverse('accounts:verify_email', kwargs={'token': token})
             )
 
-            send_mail(
-                subject='HOA Hub — Verify your email address',
-                message=render_to_string('accounts/email_verification.txt', {
-                    'user': new_user,
-                    'verification_url': verification_url,
-                }),
-                from_email=None,
-                recipient_list=[new_user.email],
+            email_body = render_to_string('accounts/email_verification.txt', {
+                'user': new_user,
+                'verification_url': verification_url,
+            })
+
+            response = requests.post(
+                'https://api.resend.com/emails',
+                headers={
+                    'Authorization': f'Bearer {settings.RESEND_API_KEY}',
+                    'Content-Type': 'application/json',
+                },
+                json={
+                    'from': 'HOA Hub <onboarding@resend.dev>',
+                    'to': [new_user.email],
+                    'subject': 'HOA Hub — Verify your email address',
+                    'text': email_body,
+                },
+                timeout=15,
             )
+
+            response.raise_for_status()
 
             return render(request, 'accounts/email_verification_sent.html', {
                 'email': new_user.email,
