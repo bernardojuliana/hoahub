@@ -283,7 +283,7 @@
       <ul class="nav flex-column gap-1 mb-1">
         <li><a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}"><i class="bi bi-receipt"></i> Dues Management</a></li>
         <li><a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> Payment Submissions</a></li>
-        <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Payment Settings</a></li>
+        <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Monthly Due Settings</a></li>
       </ul>
       <div class="sidebar-section-label">Community</div>
       {% url 'community:announcements_list' as url_announcements %}
