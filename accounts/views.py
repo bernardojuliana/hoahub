@@ -113,8 +113,7 @@ def register_view(request):
                     'Content-Type': 'application/json',
                 },
                 json={
-                    'from': 'HOA Hub <onboarding@resend.dev>',
-                    'to': [new_user.email],
+                    'from': 'HOA Hub <no-reply@delnaciavillage.com>',                    'to': [new_user.email],
                     'subject': 'HOA Hub — Verify your email address',
                     'text': email_body,
                 },
