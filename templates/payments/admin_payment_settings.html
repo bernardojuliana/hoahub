@@ -8,93 +8,21 @@
 
     <div class="d-flex align-items-center mb-3">
       <h4 class="fw-bold mb-0">
-        <i class="bi bi-gear me-2 text-primary"></i>Payment Settings
+        <i class="bi bi-gear me-2 text-primary"></i>Monthly Due Rate
       </h4>
     </div>
     <p class="text-muted mb-4">
-      Configure the GCash and bank account details that members will see when submitting their payments.
+      Configure monthly dues rates and instructions for members.
     </p>
 
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
 
-      <!-- GCash Section -->
-      <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white border-bottom py-3">
-          <h6 class="fw-bold mb-0">
-            <i class="bi bi-phone me-2 text-success"></i>GCash Account
-          </h6>
-        </div>
-        <div class="card-body p-4">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Account Name</label>
-              {{ form.gcash_name }}
-              {% if form.gcash_name.errors %}
-                <div class="text-danger small mt-1">{{ form.gcash_name.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Mobile Number</label>
-              {{ form.gcash_number }}
-              {% if form.gcash_number.errors %}
-                <div class="text-danger small mt-1">{{ form.gcash_number.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-12">
-              <label class="form-label fw-semibold">GCash QR Code Image</label>
-              {{ form.gcash_qr_image }}
-              <div class="form-text">Upload the official GCash QR image so it appears directly to members.</div>
-              {% if form.instance.gcash_qr_image %}
-                <img src="{{ form.instance.gcash_qr_image.url }}" alt="Current GCash QR code" class="img-fluid border rounded mt-3" width="160" height="160">
-              {% endif %}
-              {% if form.gcash_qr_image.errors %}
-                <div class="text-danger small mt-1">{{ form.gcash_qr_image.errors.0 }}</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bank Transfer Section -->
-      <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white border-bottom py-3">
-          <h6 class="fw-bold mb-0">
-            <i class="bi bi-bank me-2 text-primary"></i>Bank Transfer
-          </h6>
-        </div>
-        <div class="card-body p-4">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Bank Name</label>
-              {{ form.bank_name }}
-              {% if form.bank_name.errors %}
-                <div class="text-danger small mt-1">{{ form.bank_name.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Account Name</label>
-              {{ form.bank_account_name }}
-              {% if form.bank_account_name.errors %}
-                <div class="text-danger small mt-1">{{ form.bank_account_name.errors.0 }}</div>
-              {% endif %}
-            </div>
-            <div class="col-md-4">
-              <label class="form-label fw-semibold">Account Number</label>
-              {{ form.bank_account_number }}
-              {% if form.bank_account_number.errors %}
-                <div class="text-danger small mt-1">{{ form.bank_account_number.errors.0 }}</div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Additional Instructions -->
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white border-bottom py-3">
           <h6 class="fw-bold mb-0">
-            <i class="bi bi-info-circle me-2 text-warning"></i>Additional Instructions
+            <i class="bi bi-info-circle me-2 text-warning"></i>Monthly Due Rate Settings
           </h6>
         </div>
         <div class="card-body p-4">
