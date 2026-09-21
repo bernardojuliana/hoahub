@@ -1058,120 +1058,150 @@ def reports_home(request):
 @admin_required
 def export_payments_csv(request):
 
-    month = request.GET.get(
-        'month',
-        ''
-    )
+    month = request.GET.get('month', '')
+    year = request.GET.get('year', '')
 
-
-    year = request.GET.get(
-        'year',
-        ''
-    )
-
-
-    filename = (
-        'payments_report'
-    )
-
+    filename = 'payments_report'
 
     if year:
-
-        filename += (
-            f"_{year}"
-        )
-
+        filename += f"_{year}"
 
     if month:
+        filename += f"_{month.zfill(2)}"
 
-        filename += (
-            f"_{month.zfill(2)}"
-        )
-
-
-    filename += (
-        '.csv'
-    )
-
+    filename += '.csv'
 
     response = HttpResponse(
         content_type='text/csv'
     )
 
-
-    response[
-        'Content-Disposition'
-    ] = (
+    response['Content-Disposition'] = (
         f'attachment; filename="{filename}"'
     )
 
-
-    writer = csv.writer(
-        response
-    )
-
+    writer = csv.writer(response)
 
     writer.writerow([
-
         'Member',
-
         'Due Type',
-
         'Amount Due',
-
         'Amount Paid',
-
         'Reference #',
-
         'Status',
-
         'Date Submitted',
-
         'Date Reviewed',
-
         'Admin Remarks',
-
+        'Refund Status',
+        'Refund Method',
+        'Refund Reference',
+        'Refund Date',
+        'Refund Remarks',
     ])
 
-
     payments = (
-
         Payment.objects
-
         .select_related(
             'member',
             'due'
         )
-
         .order_by(
             '-date_submitted'
         )
-
     )
 
-
     if month:
-
-        payments = (
-            payments.filter(
-                date_submitted__month=month
-            )
+        payments = payments.filter(
+            date_submitted__month=month
         )
-
 
     if year:
-
-        payments = (
-            payments.filter(
-                date_submitted__year=year
-            )
+        payments = payments.filter(
+            date_submitted__year=year
         )
-
 
     for payment in payments:
 
-        writer.writerow([
+        refund_status = ''
+        refund_method = ''
+        refund_reference = ''
+        refund_date = ''
+        refund_remarks = ''
 
+        # =====================================================
+        # CHECK ASSET SECURITY DEPOSIT REFUND
+        # =====================================================
+
+        asset_request = (
+            BorrowRequest.objects
+            .filter(
+                member=payment.member,
+                fee_type='SECURITY_DEPOSIT',
+                fee_amount=payment.amount_paid,
+            )
+            .order_by('-id')
+            .first()
+        )
+
+        if asset_request and asset_request.deposit_returned_at:
+
+            refund_status = 'Refunded'
+            refund_method = (
+                asset_request.deposit_return_method
+                or ''
+            )
+            refund_reference = (
+                asset_request.deposit_return_reference
+                or ''
+            )
+            refund_date = (
+                asset_request.deposit_returned_at.strftime(
+                    '%Y-%m-%d'
+                )
+            )
+            refund_remarks = (
+                asset_request.deposit_return_remarks
+                or ''
+            )
+
+        # =====================================================
+        # CHECK AMENITY BOOKING DEPOSIT REFUND
+        # =====================================================
+
+        if not refund_status:
+
+            booking = (
+                Booking.objects
+                .filter(
+                    member=payment.member,
+                    total_fee=payment.amount_paid,
+                    deposit_status='RETURNED',
+                )
+                .order_by('-id')
+                .first()
+            )
+
+            if booking and booking.deposit_returned_at:
+
+                refund_status = 'Refunded'
+                refund_method = (
+                    booking.deposit_return_method
+                    or ''
+                )
+                refund_reference = (
+                    booking.deposit_return_reference
+                    or ''
+                )
+                refund_date = (
+                    booking.deposit_returned_at.strftime(
+                        '%Y-%m-%d'
+                    )
+                )
+                refund_remarks = (
+                    booking.deposit_return_remarks
+                    or ''
+                )
+
+        writer.writerow([
             (
                 payment.member.get_full_name()
                 or payment.member.username
@@ -1207,11 +1237,14 @@ def export_payments_csv(request):
             payment.admin_remarks
             or '',
 
+            refund_status,
+            refund_method,
+            refund_reference,
+            refund_date,
+            refund_remarks,
         ])
 
-
     return response
-
 
 # ============================================================
 # EXPORT ASSETS CSV
