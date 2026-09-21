@@ -1089,6 +1089,8 @@ def export_payments_csv(request):
         'Description',
         'Amount Due',
         'Amount Paid',
+        'Refund Amount',
+        'Net Amount',
         'Reference #',
         'Status',
         'Date Paid',
@@ -1139,6 +1141,8 @@ def export_payments_csv(request):
             payment.due.amount,
 
             payment.amount_paid,
+            0,
+            payment.amount_paid,
 
             payment.reference_number or '',
 
@@ -1161,21 +1165,17 @@ def export_payments_csv(request):
     # PAYMONGO PAYMENTS
     # ============================================================
 
+    from decimal import Decimal
+    from django.conf import settings
     from payments.models import PayMongoTransaction
     from assets.models import BorrowRequest, FeeStatus
     from bookings.models import Booking
 
     transactions = (
         PayMongoTransaction.objects
-        .select_related(
-            'member',
-            'due',
-        )
+        .select_related('member', 'due')
         .filter(status='PAID')
-        .order_by(
-            '-date_paid',
-            '-date_created'
-        )
+        .order_by('-date_paid', '-date_created')
     )
 
     if month:
@@ -1188,6 +1188,52 @@ def export_payments_csv(request):
             date_paid__year=year
         )
 
+    # Preload refund records so the CSV does not perform a DB query
+    # for every PayMongo transaction.
+    asset_refunds = {
+        br.id: br
+        for br in (
+            BorrowRequest.objects
+            .select_related('asset', 'member')
+            .filter(
+                fee_type='SECURITY_DEPOSIT',
+                fee_status__in=[
+                    FeeStatus.RETURNED,
+                    FeeStatus.REFUNDED,
+                ],
+                deposit_returned_at__isnull=False,
+            )
+        )
+    }
+
+    booking_refunds = {}
+
+    for booking in (
+        Booking.objects
+        .select_related('amenity', 'member')
+        .filter(
+            deposit_status='RETURNED',
+            deposit_returned_at__isnull=False,
+        )
+    ):
+        booking_time = (
+            booking.time_range_display()
+            if booking.start_time and booking.end_time
+            else ''
+        )
+
+        key = (
+            booking.member_id,
+            booking.amenity.name,
+            booking.booking_date.isoformat(),
+            booking_time,
+        )
+
+        booking_refunds[key] = booking
+
+    # Cache PayMongo refund amounts during this export.
+    refund_cache = {}
+
     for transaction in transactions:
 
         refund_status = ''
@@ -1195,11 +1241,9 @@ def export_payments_csv(request):
         refund_reference = ''
         refund_date = ''
         refund_remarks = ''
+        refund_amount = Decimal('0')
 
-        description = (
-            transaction.due.description
-            or ''
-        )
+        description = transaction.due.description or ''
 
         # ========================================================
         # EXACT ASSET REFUND
@@ -1211,133 +1255,149 @@ def export_payments_csv(request):
         )
 
         if asset_match:
+            borrow_request_id = int(asset_match.group(1))
+            asset_refund = asset_refunds.get(borrow_request_id)
 
-            borrow_request_id = int(
-                asset_match.group(1)
-            )
-
-            asset_refund = (
-                BorrowRequest.objects
-                .select_related('asset')
-                .filter(
-                    id=borrow_request_id,
-                    member=transaction.member,
-                    fee_type='SECURITY_DEPOSIT',
-                    fee_status__in=[
-                        FeeStatus.RETURNED,
-                        FeeStatus.REFUNDED,
-                    ],
-                    deposit_returned_at__isnull=False,
-                )
-                .first()
-            )
-
-            if asset_refund:
-
+            if (
+                asset_refund
+                and asset_refund.member_id == transaction.member_id
+            ):
                 refund_status = 'Refunded'
-
                 refund_method = (
-                    asset_refund.deposit_return_method
-                    or ''
+                    asset_refund.deposit_return_method or ''
                 )
-
                 refund_reference = (
-                    asset_refund.deposit_return_reference
-                    or ''
+                    asset_refund.deposit_return_reference or ''
                 )
-
                 refund_date = (
-                    asset_refund.deposit_returned_at.strftime(
-                        '%Y-%m-%d'
-                    )
+                    asset_refund.deposit_returned_at.strftime('%Y-%m-%d')
                     if asset_refund.deposit_returned_at
                     else ''
                 )
-
                 refund_remarks = (
-                    asset_refund.deposit_return_remarks
-                    or ''
+                    asset_refund.deposit_return_remarks or ''
                 )
 
         # ========================================================
-        # EXACT BOOKING REFUND
+        # EXACT BOOKING / LIGHTS REFUND
         # ========================================================
 
         if not refund_status:
 
             booking_match = re.search(
                 r'^Amenity booking: (.+?) on '
-                r'(\d{4}-\d{2}-\d{2}) '
-                r'\((.+?)\)$',
+                r'(\d{4}-\d{2}-\d{2})'
+                r'(?: \((.+?)\))?$',
                 description
             )
 
             if booking_match:
 
-                amenity_name = (
-                    booking_match.group(1)
+                amenity_name = booking_match.group(1)
+                booking_date = booking_match.group(2)
+                booking_time = booking_match.group(3) or ''
+
+                key = (
+                    transaction.member_id,
+                    amenity_name,
+                    booking_date,
+                    booking_time,
                 )
 
-                booking_date = (
-                    booking_match.group(2)
-                )
+                exact_booking = booking_refunds.get(key)
 
-                booking_time = (
-                    booking_match.group(3)
-                )
+                # If the description has no time, only match when
+                # exactly one refunded booking exists that day.
+                if not exact_booking and not booking_time:
 
-                booking_refund = (
-                    Booking.objects
-                    .select_related(
-                        'amenity'
-                    )
-                    .filter(
-                        member=transaction.member,
-                        amenity__name=amenity_name,
-                        booking_date=booking_date,
-                        deposit_status='RETURNED',
-                        deposit_returned_at__isnull=False,
-                    )
-                )
+                    matches = [
+                        booking
+                        for refund_key, booking in booking_refunds.items()
+                        if (
+                            refund_key[0] == transaction.member_id
+                            and refund_key[1] == amenity_name
+                            and refund_key[2] == booking_date
+                        )
+                    ]
 
-                # Match exact time range
-                exact_booking = None
-
-                for booking in booking_refund:
-
-                    if (
-                        booking.time_range_display()
-                        == booking_time
-                    ):
-                        exact_booking = booking
-                        break
+                    if len(matches) == 1:
+                        exact_booking = matches[0]
 
                 if exact_booking:
-
                     refund_status = 'Refunded'
-
                     refund_method = (
-                        exact_booking.deposit_return_method
-                        or ''
+                        exact_booking.deposit_return_method or ''
                     )
-
                     refund_reference = (
-                        exact_booking.deposit_return_reference
-                        or ''
+                        exact_booking.deposit_return_reference or ''
                     )
-
                     refund_date = (
-                        exact_booking.deposit_returned_at.strftime(
-                            '%Y-%m-%d'
-                        )
+                        exact_booking.deposit_returned_at.strftime('%Y-%m-%d')
                         if exact_booking.deposit_returned_at
                         else ''
                     )
-
                     refund_remarks = (
-                        exact_booking.deposit_return_remarks
-                        or ''
+                        exact_booking.deposit_return_remarks or ''
                     )
+
+        # ========================================================
+        # ACTUAL PAYMONGO REFUND AMOUNT
+        #
+        # PayMongo refund amounts are stored in centavos.
+        # This supports both full and partial refunds.
+        # ========================================================
+
+        if refund_reference:
+
+            if refund_reference not in refund_cache:
+
+                try:
+                    import requests
+                    refund_response = requests.get(
+                        f"https://api.paymongo.com/v1/refunds/{refund_reference}",
+                        auth=(settings.PAYMONGO_SECRET_KEY, ''),
+                        timeout=15,
+                    )
+
+                    if refund_response.status_code < 400:
+
+                        refund_data = (
+                            refund_response.json()
+                            .get('data', {})
+                        )
+
+                        refund_attributes = (
+                            refund_data.get('attributes', {})
+                        )
+
+                        actual_amount = (
+                            refund_attributes.get('amount')
+                        )
+
+                        if actual_amount is not None:
+                            refund_cache[refund_reference] = (
+                                Decimal(str(actual_amount))
+                                / Decimal('100')
+                            )
+                        else:
+                            refund_cache[refund_reference] = Decimal('0')
+
+                    else:
+                        refund_cache[refund_reference] = Decimal('0')
+
+                except Exception:
+                    # Do not invent a refund amount when PayMongo
+                    # cannot be queried.
+                    refund_cache[refund_reference] = Decimal('0')
+
+            refund_amount = refund_cache[refund_reference]
+
+        amount_paid = transaction.amount or Decimal('0')
+
+        net_amount = amount_paid - refund_amount
+
+        if net_amount < 0:
+            net_amount = Decimal('0')
 
         # ========================================================
         # WRITE PAYMONGO ROW
@@ -1357,7 +1417,11 @@ def export_payments_csv(request):
 
             transaction.due.amount,
 
-            transaction.amount,
+            amount_paid,
+
+            refund_amount,
+
+            net_amount,
 
             (
                 transaction.reference_number
@@ -1374,13 +1438,19 @@ def export_payments_csv(request):
             ),
 
             refund_status,
+
             refund_method,
+
             refund_reference,
+
             refund_date,
+
             refund_remarks,
         ])
 
     return response
+
+
 # ============================================================
 # EXPORT ASSETS CSV
 # ============================================================
