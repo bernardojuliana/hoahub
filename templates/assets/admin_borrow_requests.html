@@ -241,8 +241,7 @@
 
 
                     <!-- REFUND BUTTON -->
-                    {% if req.fee_type == 'SECURITY_DEPOSIT' and req.status == 'RETURNED' %}
-
+                     {% if req.fee_type == 'SECURITY_DEPOSIT' and req.status == 'RETURNED' and req.fee_status == 'PAID' and not req.damage_report %}
                       <button type="button"
                               class="btn btn-outline-info btn-sm mt-1"
                               data-bs-toggle="modal"
