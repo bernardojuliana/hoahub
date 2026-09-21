@@ -309,37 +309,34 @@ def damage_report_submit(
             request.FILES
         )
 
-        if form.is_valid():
-            damage_report = form.save(
-                commit=False
-            )
+    if form.is_valid():
+        damage_report = form.save(
+            commit=False
+        )
 
-            damage_report.borrow_request = (
-                borrow_request
-            )
+        damage_report.borrow_request = (
+            borrow_request
+        )
 
-            damage_report.save()
+        damage_report.save()
 
-            asset = borrow_request.asset
-            asset.status = AssetStatus.DAMAGED
-            asset.save()
+        messages.success(
+            request,
+            "Damage report submitted. "
+            "The admin has been notified."
+        )
 
-            messages.success(
-                request,
-                "Damage report submitted. "
-                "The admin has been notified."
-            )
+        # Admin Notification
+        notify_admins(
+            "Asset damage reported",
+            f"{request.user.get_full_name() or request.user.username} "
+            f"reported damage for {borrow_request.asset.name}.",
+            f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
+        )
 
-            # Admin Notification
-            notify_admins(
-                "Asset damage reported",
-                f"{request.user.get_full_name() or request.user.username} "
-                f"reported damage for {asset.name}.",
-                f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
-            )
-            return redirect(
-                'assets:my_borrow_requests'
-            )
+        return redirect(
+            'assets:my_borrow_requests'
+        )
 
     else:
         form = DamageReportForm()
@@ -671,20 +668,17 @@ def admin_mark_returned(
 
         asset = borrow_request.asset
 
-        # Restore Available Quantity
-        asset.quantity_available += (
-            borrow_request.quantity_requested
-        )
+        # Restore available quantity only if the returned units are not damaged
+        if not hasattr(borrow_request, 'damage_report'):
+            asset.quantity_available += (
+                borrow_request.quantity_requested
+            )
 
-        # Restore Asset Status
-        if asset.status != AssetStatus.DAMAGED:
-            if (
-                asset.quantity_available
-                >= asset.quantity
-            ):
-                asset.status = (
-                    AssetStatus.AVAILABLE
-                )
+        # Update asset status based on remaining usable quantity
+        if asset.quantity_available > 0:
+            asset.status = AssetStatus.AVAILABLE
+        else:
+            asset.status = AssetStatus.BORROWED
 
         asset.save()
 
