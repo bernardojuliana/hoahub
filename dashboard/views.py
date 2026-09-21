@@ -11,6 +11,7 @@ WHAT IT DOES:
 
 import csv
 import json
+import re
 
 from datetime import date
 
@@ -1083,14 +1084,14 @@ def export_payments_csv(request):
 
     writer.writerow([
         'Member',
+        'Payment Source',
         'Due Type',
+        'Description',
         'Amount Due',
         'Amount Paid',
         'Reference #',
         'Status',
-        'Date Submitted',
-        'Date Reviewed',
-        'Admin Remarks',
+        'Date Paid',
         'Refund Status',
         'Refund Method',
         'Refund Reference',
@@ -1098,15 +1099,17 @@ def export_payments_csv(request):
         'Refund Remarks',
     ])
 
+    # ============================================================
+    # MANUAL PAYMENTS
+    # ============================================================
+
     payments = (
         Payment.objects
         .select_related(
             'member',
             'due'
         )
-        .order_by(
-            '-date_submitted'
-        )
+        .order_by('-date_submitted')
     )
 
     if month:
@@ -1121,121 +1124,254 @@ def export_payments_csv(request):
 
     for payment in payments:
 
-        refund_status = ''
-        refund_method = ''
-        refund_reference = ''
-        refund_date = ''
-        refund_remarks = ''
-
-        # =====================================================
-        # CHECK ASSET SECURITY DEPOSIT REFUND
-        # =====================================================
-
-        asset_request = (
-            BorrowRequest.objects
-            .filter(
-                member=payment.member,
-                fee_type='SECURITY_DEPOSIT',
-                fee_amount=payment.amount_paid,
-            )
-            .order_by('-id')
-            .first()
-        )
-
-        if asset_request and asset_request.deposit_returned_at:
-
-            refund_status = 'Refunded'
-            refund_method = (
-                asset_request.deposit_return_method
-                or ''
-            )
-            refund_reference = (
-                asset_request.deposit_return_reference
-                or ''
-            )
-            refund_date = (
-                asset_request.deposit_returned_at.strftime(
-                    '%Y-%m-%d'
-                )
-            )
-            refund_remarks = (
-                asset_request.deposit_return_remarks
-                or ''
-            )
-
-        # =====================================================
-        # CHECK AMENITY BOOKING DEPOSIT REFUND
-        # =====================================================
-
-        if not refund_status:
-
-            booking = (
-                Booking.objects
-                .filter(
-                    member=payment.member,
-                    total_fee=payment.amount_paid,
-                    deposit_status='RETURNED',
-                )
-                .order_by('-id')
-                .first()
-            )
-
-            if booking and booking.deposit_returned_at:
-
-                refund_status = 'Refunded'
-                refund_method = (
-                    booking.deposit_return_method
-                    or ''
-                )
-                refund_reference = (
-                    booking.deposit_return_reference
-                    or ''
-                )
-                refund_date = (
-                    booking.deposit_returned_at.strftime(
-                        '%Y-%m-%d'
-                    )
-                )
-                refund_remarks = (
-                    booking.deposit_return_remarks
-                    or ''
-                )
-
         writer.writerow([
             (
                 payment.member.get_full_name()
                 or payment.member.username
             ),
 
+            'Manual',
+
             payment.due.get_due_type_display(),
+
+            payment.due.description or '',
 
             payment.due.amount,
 
             payment.amount_paid,
 
-            payment.reference_number
-            or '',
+            payment.reference_number or '',
 
             payment.get_status_display(),
 
             (
-                payment.date_submitted.strftime(
-                    '%Y-%m-%d'
-                )
+                payment.date_submitted.strftime('%Y-%m-%d')
                 if payment.date_submitted
                 else ''
             ),
 
-            (
-                payment.date_reviewed.strftime(
-                    '%Y-%m-%d'
+            '',
+            '',
+            '',
+            '',
+            '',
+        ])
+
+    # ============================================================
+    # PAYMONGO PAYMENTS
+    # ============================================================
+
+    from payments.models import PayMongoTransaction
+    from assets.models import BorrowRequest, FeeStatus
+    from bookings.models import Booking
+
+    transactions = (
+        PayMongoTransaction.objects
+        .select_related(
+            'member',
+            'due',
+        )
+        .filter(status='PAID')
+        .order_by(
+            '-date_paid',
+            '-date_created'
+        )
+    )
+
+    if month:
+        transactions = transactions.filter(
+            date_paid__month=month
+        )
+
+    if year:
+        transactions = transactions.filter(
+            date_paid__year=year
+        )
+
+    for transaction in transactions:
+
+        refund_status = ''
+        refund_method = ''
+        refund_reference = ''
+        refund_date = ''
+        refund_remarks = ''
+
+        description = (
+            transaction.due.description
+            or ''
+        )
+
+        # ========================================================
+        # EXACT ASSET REFUND
+        # ========================================================
+
+        asset_match = re.search(
+            r'Borrow Request #(\d+)',
+            description
+        )
+
+        if asset_match:
+
+            borrow_request_id = int(
+                asset_match.group(1)
+            )
+
+            asset_refund = (
+                BorrowRequest.objects
+                .select_related('asset')
+                .filter(
+                    id=borrow_request_id,
+                    member=transaction.member,
+                    fee_type='SECURITY_DEPOSIT',
+                    fee_status__in=[
+                        FeeStatus.RETURNED,
+                        FeeStatus.REFUNDED,
+                    ],
+                    deposit_returned_at__isnull=False,
                 )
-                if payment.date_reviewed
-                else ''
+                .first()
+            )
+
+            if asset_refund:
+
+                refund_status = 'Refunded'
+
+                refund_method = (
+                    asset_refund.deposit_return_method
+                    or ''
+                )
+
+                refund_reference = (
+                    asset_refund.deposit_return_reference
+                    or ''
+                )
+
+                refund_date = (
+                    asset_refund.deposit_returned_at.strftime(
+                        '%Y-%m-%d'
+                    )
+                    if asset_refund.deposit_returned_at
+                    else ''
+                )
+
+                refund_remarks = (
+                    asset_refund.deposit_return_remarks
+                    or ''
+                )
+
+        # ========================================================
+        # EXACT BOOKING REFUND
+        # ========================================================
+
+        if not refund_status:
+
+            booking_match = re.search(
+                r'^Amenity booking: (.+?) on '
+                r'(\d{4}-\d{2}-\d{2}) '
+                r'\((.+?)\)$',
+                description
+            )
+
+            if booking_match:
+
+                amenity_name = (
+                    booking_match.group(1)
+                )
+
+                booking_date = (
+                    booking_match.group(2)
+                )
+
+                booking_time = (
+                    booking_match.group(3)
+                )
+
+                booking_refund = (
+                    Booking.objects
+                    .select_related(
+                        'amenity'
+                    )
+                    .filter(
+                        member=transaction.member,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        deposit_status='RETURNED',
+                        deposit_returned_at__isnull=False,
+                    )
+                )
+
+                # Match exact time range
+                exact_booking = None
+
+                for booking in booking_refund:
+
+                    if (
+                        booking.time_range_display()
+                        == booking_time
+                    ):
+                        exact_booking = booking
+                        break
+
+                if exact_booking:
+
+                    refund_status = 'Refunded'
+
+                    refund_method = (
+                        exact_booking.deposit_return_method
+                        or ''
+                    )
+
+                    refund_reference = (
+                        exact_booking.deposit_return_reference
+                        or ''
+                    )
+
+                    refund_date = (
+                        exact_booking.deposit_returned_at.strftime(
+                            '%Y-%m-%d'
+                        )
+                        if exact_booking.deposit_returned_at
+                        else ''
+                    )
+
+                    refund_remarks = (
+                        exact_booking.deposit_return_remarks
+                        or ''
+                    )
+
+        # ========================================================
+        # WRITE PAYMONGO ROW
+        # ========================================================
+
+        writer.writerow([
+            (
+                transaction.member.get_full_name()
+                or transaction.member.username
             ),
 
-            payment.admin_remarks
-            or '',
+            'PayMongo',
+
+            transaction.due.get_due_type_display(),
+
+            description,
+
+            transaction.due.amount,
+
+            transaction.amount,
+
+            (
+                transaction.reference_number
+                or transaction.payment_id
+                or ''
+            ),
+
+            transaction.status,
+
+            (
+                transaction.date_paid.strftime('%Y-%m-%d')
+                if transaction.date_paid
+                else ''
+            ),
 
             refund_status,
             refund_method,
@@ -1245,7 +1381,6 @@ def export_payments_csv(request):
         ])
 
     return response
-
 # ============================================================
 # EXPORT ASSETS CSV
 # ============================================================
