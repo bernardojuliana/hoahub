@@ -335,9 +335,8 @@ def damage_report_submit(
                 "Asset damage reported",
                 f"{request.user.get_full_name() or request.user.username} "
                 f"reported damage for {asset.name}.",
-                '/assets/admin/borrow-requests/',
+                f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
             )
-
             return redirect(
                 'assets:my_borrow_requests'
             )
