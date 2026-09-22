@@ -998,37 +998,51 @@ def admin_approve_booking(
 
             if approved.total_fee > 0:
 
-                Due.objects.get_or_create(
+                # =================================================
+                # CREATE/REUSE THE UNPAID DUE FOR THIS BOOKING
+                # =================================================
+                # Do NOT rely on get_or_create() alone here.
+                # If an old matching Due is already PAID, get_or_create()
+                # would return that paid record and would NOT create a
+                # new unpaid Due. The approved booking would then disappear
+                # from My Payments because My Payments only shows
+                # is_paid=False dues.
 
-                    member=
-                        approved.member,
-
-                    due_type=
-                        DueType.AMENITY,
-
-                    description=(
-                        f"Amenity booking: "
-                        f"{approved.amenity.name} "
-                        f"on "
-                        f"{approved.booking_date} "
-                        f"("
-                        f"{approved.time_range_display()}"
-                        f")"
-                    ),
-
-                    defaults={
-
-                        'amount':
-                            approved.total_fee,
-
-                        'due_date':
-                            (
-                                timezone.now().date()
-                                +
-                                timedelta(days=7)
-                            ),
-                    }
+                due_description = (
+                    f"Amenity booking: "
+                    f"{approved.amenity.name} "
+                    f"on "
+                    f"{approved.booking_date} "
+                    f"("
+                    f"{approved.time_range_display()}"
+                    f")"
                 )
+
+                existing_unpaid_due = (
+                    Due.objects
+                    .filter(
+                        member=approved.member,
+                        due_type=DueType.AMENITY,
+                        amount=approved.total_fee,
+                        description=due_description,
+                        is_paid=False,
+                    )
+                    .order_by('-date_created')
+                    .first()
+                )
+
+                if not existing_unpaid_due:
+                    Due.objects.create(
+                        member=approved.member,
+                        due_type=DueType.AMENITY,
+                        amount=approved.total_fee,
+                        description=due_description,
+                        due_date=(
+                            timezone.now().date()
+                            + timedelta(days=7)
+                        ),
+                        is_paid=False,
+                    )
 
 
             messages.success(
