@@ -563,14 +563,29 @@ RETURN DEPOSIT MODALS
 
                                 <div class="d-flex justify-content-between align-items-center">
 
-                                    <span class="fw-semibold">
-                                        Deposit to Refund
+                                    <span class="fw-semibold" id="refundLabel{{ booking.id }}">
+                                        Amount to Refund
                                     </span>
 
-                                    <span class="fs-5 fw-bold text-success">
-                                        ₱{{ booking.amenity.rate_member|floatformat:2 }}
+                                    <span
+                                        class="fs-5 fw-bold text-success"
+                                        id="refundAmount{{ booking.id }}"
+                                        data-status="{{ booking.status }}"
+                                        data-booking-date="{{ booking.booking_date|date:'Y-m-d' }}"
+                                        data-start-time="{{ booking.start_time|time:'H:i:s' }}"
+                                        data-total-fee="{{ booking.total_fee }}"
+                                        data-security-deposit="{{ booking.amenity.security_deposit|default:0 }}"
+                                    >
+                                        ₱0.00
                                     </span>
 
+                                </div>
+
+                                <div
+                                    class="small text-muted mt-1"
+                                    id="refundExplanation{{ booking.id }}"
+                                >
+                                    Calculating refundable amount...
                                 </div>
 
                             </div>
@@ -610,7 +625,8 @@ RETURN DEPOSIT MODALS
                             <button
                                 type="submit"
                                 class="btn btn-success"
-                                onclick="return confirm('Refund ₱{{ booking.amenity.rate_member|floatformat:2 }} through PayMongo?');"
+                                data-booking-id="{{ booking.id }}"
+                                onclick="return confirmRefund(this.dataset.bookingId);"
                             >
                                 <i class="bi bi-arrow-return-left me-1"></i>
                                 Refund via PayMongo
@@ -786,6 +802,136 @@ RETURN DEPOSIT MODALS
 ============================================================ -->
 
 <script>
+
+function getRefundDetails(bookingId) {
+    const amountElement =
+        document.getElementById(`refundAmount${bookingId}`);
+
+    const labelElement =
+        document.getElementById(`refundLabel${bookingId}`);
+
+    const explanationElement =
+        document.getElementById(`refundExplanation${bookingId}`);
+
+    if (!amountElement) {
+        return {
+            amount: 0,
+            label: 'Amount to Refund'
+        };
+    }
+
+    const status =
+        amountElement.dataset.status || '';
+
+    const bookingDate =
+        amountElement.dataset.bookingDate || '';
+
+    const startTime =
+        amountElement.dataset.startTime || '';
+
+    const totalFee =
+        parseFloat(
+            amountElement.dataset.totalFee || '0'
+        ) || 0;
+
+    const securityDeposit =
+        parseFloat(
+            amountElement.dataset.securityDeposit || '0'
+        ) || 0;
+
+    /*
+     * Cancellation before the booking starts:
+     * refund the FULL amount paid.
+     *
+     * Once the booking has already started:
+     * refund SECURITY DEPOSIT ONLY.
+     *
+     * For an approved booking being processed by admin,
+     * the return action is for the security deposit.
+     */
+    let refundAmount = securityDeposit;
+    let label = 'Security Deposit to Refund';
+    let explanation =
+        'Security deposit only — the booking has already started or this is a deposit return.';
+
+    if (
+        status === 'CANCELLED' &&
+        bookingDate &&
+        startTime
+    ) {
+        const bookingStart =
+            new Date(`${bookingDate}T${startTime}`);
+
+        const now = new Date();
+
+        if (now < bookingStart) {
+            refundAmount = totalFee;
+            label = 'Full Amount to Refund';
+            explanation =
+                'Booking was cancelled before it started, so the full amount paid will be refunded.';
+        } else {
+            refundAmount = securityDeposit;
+            label = 'Security Deposit to Refund';
+            explanation =
+                'The booking had already started, so only the security deposit is refundable.';
+        }
+    }
+
+    amountElement.textContent =
+        `₱${refundAmount.toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })}`;
+
+    if (labelElement) {
+        labelElement.textContent = label;
+    }
+
+    if (explanationElement) {
+        explanationElement.textContent = explanation;
+    }
+
+    return {
+        amount: refundAmount,
+        label: label
+    };
+}
+
+
+function updateRefundAmount(bookingId) {
+    getRefundDetails(bookingId);
+}
+
+
+function confirmRefund(bookingId) {
+    const details =
+        getRefundDetails(bookingId);
+
+    return confirm(
+        `Refund ₱${details.amount.toLocaleString('en-PH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })} through PayMongo?`
+    );
+}
+
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    document
+        .querySelectorAll('[id^="returnDepositModal"]')
+        .forEach(function (modal) {
+
+            const bookingId =
+                modal.id.replace(
+                    'returnDepositModal',
+                    ''
+                );
+
+            updateRefundAmount(bookingId);
+        });
+
+});
 
 function addRejectReason(form, label) {
 

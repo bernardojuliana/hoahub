@@ -35,7 +35,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from .models import (
     Amenity,
@@ -113,17 +113,6 @@ def auto_cancel_pending_bookings():
             '/bookings/my-bookings/',
         )
 
-        notify_admins(
-            "Booking automatically cancelled",
-            (
-                f"{booking.member.get_full_name() or booking.member.username}'s "
-                f"booking for {booking.amenity.name} on {booking.booking_date} "
-                f"was automatically cancelled because the booking date "
-                f"has already passed."
-            ),
-            '/bookings/admin/requests/',
-        )
-
     # ============================================================
     # 2. CANCEL PENDING BOOKINGS THAT CONFLICT
     #    WITH AN APPROVED BOOKING
@@ -175,18 +164,27 @@ def auto_cancel_pending_bookings():
                 ),
                 '/bookings/my-bookings/',
             )
+# ============================================================
+# HELPER — CHECK WHETHER BOOKING HAS ALREADY STARTED
+# ============================================================
 
-            notify_admins(
-                "Booking automatically cancelled",
-                (
-                    f"{pending.member.get_full_name() or pending.member.username}'s "
-                    f"booking for {pending.amenity.name} on {pending.booking_date} "
-                    f"({pending.time_range_display()}) was automatically "
-                    f"cancelled because another booking for the same time "
-                    f"has already been approved."
-                ),
-                '/bookings/admin/requests/',
-            )
+def booking_is_before_start(booking):
+    """Return True only when the booking has not started yet."""
+    if not booking.booking_date or not booking.start_time:
+        return False
+
+    today = timezone.localdate()
+
+    if booking.booking_date > today:
+        return True
+
+    if booking.booking_date < today:
+        return False
+
+    # Same day: compare against the current local time.
+    return timezone.localtime().time() < booking.start_time
+
+
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
@@ -521,10 +519,19 @@ def booking_cancel(request, booking_id):
         member=request.user
     )
 
-    if booking.status not in [
-        BookingStatus.PENDING,
-        BookingStatus.APPROVED,
-    ]:
+    # Only pending and approved bookings can be cancelled.
+    # Compare the stored database value directly so an approved
+    # booking is not incorrectly rejected because of enum/string handling.
+    booking_status = str(booking.status).upper()
+
+    allowed_statuses = {
+        str(BookingStatus.PENDING).upper(),
+        str(BookingStatus.APPROVED).upper(),
+        getattr(BookingStatus.PENDING, 'value', str(BookingStatus.PENDING)).upper(),
+        getattr(BookingStatus.APPROVED, 'value', str(BookingStatus.APPROVED)).upper(),
+    }
+
+    if booking_status not in allowed_statuses:
 
         messages.warning(
             request,
@@ -553,31 +560,6 @@ def booking_cancel(request, booking_id):
             )
 
             cancelled.save()
-
-            # Notify the member about the cancellation.
-            notify_user(
-                booking.member,
-                "Booking cancelled",
-                (
-                    f"Your booking for {booking.amenity.name} "
-                    f"on {booking.booking_date} "
-                    f"({booking.time_range_display()}) "
-                    f"has been cancelled."
-                ),
-                '/bookings/my-bookings/',
-            )
-
-            # Notify all active admins that the member cancelled.
-            notify_admins(
-                "Booking cancelled",
-                (
-                    f"{booking.member.get_full_name() or booking.member.username} "
-                    f"cancelled their booking for {booking.amenity.name} "
-                    f"on {booking.booking_date} "
-                    f"({booking.time_range_display()})."
-                ),
-                '/bookings/admin/requests/',
-            )
 
             messages.success(
                 request,
@@ -946,6 +928,14 @@ def admin_approve_booking(
                 BookingStatus.APPROVED
             )
 
+            # Keep the refundable security deposit active for
+            # both homeowners and tenants when a deposit exists.
+            if (
+                approved.amenity.security_deposit
+                and approved.amenity.security_deposit > 0
+            ):
+                approved.deposit_status = 'PENDING'
+
             approved.save()
 
 
@@ -1033,11 +1023,16 @@ def admin_return_deposit(
     booking_id
 ):
     """
-    Initiates a PayMongo refund for the refundable
-    homeowner booking deposit.
+    Refund a booking through PayMongo.
 
-    The booking is only marked RETURNED after
-    PayMongo sends a successful refund webhook.
+    REFUND RULE:
+    1. Booking has NOT started yet:
+       Refund the FULL amount actually paid for the booking.
+    2. Booking has ALREADY started/been used:
+       Refund the SECURITY DEPOSIT ONLY.
+
+    The booking is marked as RETURNED only after PayMongo
+    confirms the refund through the webhook.
     """
 
     booking = get_object_or_404(
@@ -1053,12 +1048,28 @@ def admin_return_deposit(
     if request.method != 'POST':
         return redirect('bookings:admin_bookings_list')
 
-    
-    refund_amount = booking.amenity.security_deposit or 0
+    # A cancelled booking before its start time gets a FULL refund.
+    # An already-used booking gets SECURITY DEPOSIT ONLY.
+    before_start = booking_is_before_start(booking)
+
+    if before_start:
+        if booking.status != BookingStatus.CANCELLED:
+            messages.error(
+                request,
+                "Cancel the booking first before issuing a full refund."
+            )
+            return redirect('bookings:admin_bookings_list')
+
+    refund_amount = (
+        booking.total_fee
+        if before_start
+        else (booking.amenity.security_deposit or 0)
+    )
+
     if refund_amount <= 0:
         messages.error(
             request,
-            "There is no refundable deposit for this booking."
+            "There is no refundable amount for this booking."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1104,6 +1115,7 @@ def admin_return_deposit(
         .filter(
             due=due,
             payment_id__isnull=False,
+            status='PAID',
         )
         .order_by('-date_created')
         .first()
@@ -1112,7 +1124,7 @@ def admin_return_deposit(
     if not paymongo_transaction:
         messages.error(
             request,
-            "No PayMongo payment was found for this booking."
+            "No completed PayMongo payment was found for this booking."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1134,12 +1146,24 @@ def admin_return_deposit(
         )
         return redirect('bookings:admin_bookings_list')
 
+    # Never refund more than the amount actually paid.
+    if refund_amount > paymongo_transaction.amount:
+        messages.error(
+            request,
+            "The calculated refund is greater than the original payment."
+        )
+        return redirect('bookings:admin_bookings_list')
+
     # ============================================================
     # SEND REFUND REQUEST TO PAYMONGO
     # ============================================================
 
-    refund_amount_centavos = int(
-        refund_amount * 100
+    refund_amount_centavos = int(refund_amount * 100)
+
+    refund_type = (
+        "full booking refund"
+        if before_start
+        else "security deposit refund"
     )
 
     payload = {
@@ -1149,7 +1173,7 @@ def admin_return_deposit(
                 "payment_id": paymongo_transaction.payment_id,
                 "reason": "requested_by_customer",
                 "notes": (
-                    f"HOA booking deposit refund "
+                    f"HOA {refund_type} "
                     f"for booking #{booking.id}"
                 ),
             }
@@ -1166,7 +1190,7 @@ def admin_return_deposit(
             headers={
                 "Content-Type": "application/json",
                 "Idempotency-Key": (
-                    f"booking-deposit-refund-{booking.id}"
+                    f"booking-refund-{booking.id}-{refund_amount_centavos}"
                 ),
             },
             json=payload,
@@ -1211,9 +1235,7 @@ def admin_return_deposit(
             f"PayMongo refund failed: {error_message}"
         )
 
-        return redirect(
-            'bookings:admin_bookings_list'
-        )
+        return redirect('bookings:admin_bookings_list')
 
     # ============================================================
     # SAVE REFUND REFERENCE
@@ -1231,9 +1253,7 @@ def admin_return_deposit(
             request,
             "PayMongo did not return a refund ID."
         )
-        return redirect(
-            'bookings:admin_bookings_list'
-        )
+        return redirect('bookings:admin_bookings_list')
 
     refund_attributes = refund_data.get(
         "attributes",
@@ -1247,14 +1267,14 @@ def admin_return_deposit(
     booking.deposit_return_reference = refund_id
     booking.deposit_return_method = "PayMongo"
     booking.deposit_return_remarks = (
-        f"PayMongo refund requested. "
+        f"PayMongo {refund_type} requested. "
         f"Refund ID: {refund_id}. "
+        f"Refund amount: PHP {refund_amount:,.2f}. "
         f"Status: {refund_status or 'pending'}."
     )
 
-    # IMPORTANT:
-    # Do NOT mark the booking RETURNED yet.
-    # The webhook will do that after refund.succeeded.
+    # Do NOT mark RETURNED here.
+    # The webhook marks it returned only after PayMongo succeeds.
 
     booking.save(
         update_fields=[
@@ -1267,7 +1287,7 @@ def admin_return_deposit(
     messages.success(
         request,
         (
-            f"PayMongo refund request submitted successfully "
+            f"PayMongo {refund_type} request submitted "
             f"for ₱{refund_amount:,.2f}. "
             f"Waiting for PayMongo confirmation."
         )

@@ -672,6 +672,88 @@ def paymongo_webhook(request):
                 status=200
             )
 
+        # -----------------------------------------------------
+        # Prevent duplicate refund notifications.
+        # PayMongo can send more than one successful refund event.
+        # -----------------------------------------------------
+        if booking.deposit_status == "RETURNED":
+            return JsonResponse(
+                {"received": True},
+                status=200
+            )
+
+        # -----------------------------------------------------
+        # Mark the booking as returned only after PayMongo
+        # confirms that the refund succeeded.
+        # -----------------------------------------------------
+        booking.deposit_return_reference = refund_id
+        booking.deposit_return_method = "PayMongo"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_status = "RETURNED"
+
+        # PayMongo refund amount is returned in centavos.
+        refund_amount_centavos = refund_attributes.get("amount")
+
+        try:
+            refund_amount = (
+                float(refund_amount_centavos) / 100
+                if refund_amount_centavos is not None
+                else float(paymongo_transaction.amount)
+            )
+        except (TypeError, ValueError):
+            refund_amount = float(paymongo_transaction.amount)
+
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. "
+            f"Refund ID: {refund_id}. "
+            f"Refund amount: PHP {refund_amount:,.2f}."
+        )
+
+        booking.save(
+            update_fields=[
+                "deposit_return_reference",
+                "deposit_return_method",
+                "deposit_returned_at",
+                "deposit_status",
+                "deposit_return_remarks",
+            ]
+        )
+
+        member_name = (
+            booking.member.get_full_name()
+            or booking.member.username
+        )
+
+        # -----------------------------------------------------
+        # NOTIFY MEMBER
+        # -----------------------------------------------------
+        notify_user(
+            booking.member,
+            "Booking refund successful",
+            (
+                f"Your refund of PHP {refund_amount:,.2f} "
+                f"for {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"has been successfully refunded through PayMongo."
+            ),
+            "/bookings/my-bookings/",
+        )
+
+        # -----------------------------------------------------
+        # NOTIFY ADMINS
+        # -----------------------------------------------------
+        notify_admins(
+            "Booking refund completed",
+            (
+                f"{member_name}'s refund of "
+                f"PHP {refund_amount:,.2f} for "
+                f"{booking.amenity.name} on "
+                f"{booking.booking_date} was successfully "
+                f"refunded through PayMongo."
+            ),
+            "/bookings/admin/requests/?category=facility&status=APPROVED",
+        )
+
         return JsonResponse(
             {"received": True},
             status=200
