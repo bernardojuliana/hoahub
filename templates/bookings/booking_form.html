@@ -1013,49 +1013,6 @@
     }
 
 
-    /*
-     * ==============================
-     * 4. APPROVED BOOKING CONFLICT
-     * ==============================
-     */
-
-    if (
-      start !== null &&
-      end !== null
-    ) {
-
-      const hasConflict =
-        booked.some(function (slot) {
-
-          const bookedStart =
-            toMinutes(slot.start);
-
-          const bookedEnd =
-            toMinutes(slot.end);
-
-          return (
-            start < bookedEnd &&
-            end > bookedStart
-          );
-
-        });
-
-
-      if (hasConflict) {
-
-        const message =
-          'That time overlaps an approved booking. Please choose another time.';
-
-        startInput.setCustomValidity(message);
-        endInput.setCustomValidity(message);
-
-        showValidationMessage(message);
-
-        return false;
-      }
-
-    }
-
 
     return true;
   }
