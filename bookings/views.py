@@ -1103,7 +1103,7 @@ def get_paymongo_refunded_amount(payment_id):
     """
     try:
         response = requests.get(
-            "https://api.paymongo.com/v1/refunds",
+            "https://api.paymongo.com/refunds",
             auth=(settings.PAYMONGO_SECRET_KEY, ""),
             params={
                 "data.attributes.payment_id": payment_id,
