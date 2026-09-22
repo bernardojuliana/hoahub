@@ -124,16 +124,6 @@
                 {% endif %}
 
 
-                <!-- CAPACITY -->
-                <p class="text-muted small mb-1">
-
-                    <i class="bi bi-people me-1"></i>
-
-                    Capacity:
-                    {{ amenity.capacity }}
-                    persons
-
-                </p>
 
 
                 <!-- RATES -->
@@ -212,6 +202,27 @@
 
                     {% endif %}
 
+                </div>
+
+                <!-- =================================================
+                     lights / FEES
+                ================================================== -->
+                <div class="mt-2">
+                    <div class="text-muted small">
+                        Lights Fee
+                    </div>
+
+                    <div class="fw-semibold">
+                        {% if amenity.lights_fee == 0 %}
+                            Free
+                        {% else %}
+                            PHP {{ amenity.lights_fee|floatformat:2 }}
+                        {% endif %}
+                    </div>
+
+                    <div class="text-muted small">
+                        per started hour after 6:00 PM
+                    </div>
                 </div>
 
 

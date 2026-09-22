@@ -62,11 +62,6 @@ class Amenity(models.Model):
         help_text="Description of the facility and its features"
     )
 
-    capacity = models.PositiveIntegerField(
-        default=50,
-        help_text="Maximum number of people allowed"
-    )
-
     rate_member = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -86,6 +81,15 @@ class Amenity(models.Model):
         decimal_places=2,
         default=0.00,
         help_text="Refundable deposit required before use, if any."
+    )
+
+    # Admin can set this amount when adding/editing an amenity.
+    # This is charged per started hour after 6:00 PM.
+    lights_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=100.00,
+        help_text="Lights fee per started hour after 6:00 PM (PHP)."
     )
 
     free_start_time = models.TimeField(
@@ -193,6 +197,8 @@ class Booking(models.Model):
         help_text="Purpose of the reservation (e.g., Birthday party, Meeting)"
     )
 
+    # Number of guests remains available.
+    # There is NO maximum capacity restriction.
     number_of_guests = models.PositiveIntegerField(
         default=1,
         help_text="Estimated number of people who will use the facility"
@@ -263,18 +269,24 @@ class Booking(models.Model):
 
     class Meta:
         ordering = ['-booking_date', '-date_requested']
-    
-        # ========================================================
+
+    # ========================================================
     # LIGHTS CHARGE
     # ========================================================
 
-    LIGHTS_RATE = Decimal('100.00')
+    @property
+    def lights_rate(self):
+        """
+        Gets the lights fee entered by the admin
+        for this amenity.
+        """
+        return self.amenity.lights_fee or Decimal('0.00')
 
     @property
     def lights_fee(self):
         """
-        Lights charge is ₱100 per started hour
-        for usage after 6:00 PM.
+        Lights charge based on the admin-set lights fee
+        per started hour for usage after 6:00 PM.
         """
 
         if not self.start_time or not self.end_time:
@@ -305,7 +317,8 @@ class Booking(models.Model):
         # Round UP to the next whole hour
         lights_hours = (lights_minutes + 59) // 60
 
-        return self.LIGHTS_RATE * Decimal(lights_hours)
+        # Use the amount entered by the admin
+        return self.lights_rate * Decimal(lights_hours)
 
     # ========================================================
     # TOTAL FEE
@@ -336,7 +349,7 @@ class Booking(models.Model):
             base_rate = (
                 self.amenity.rate_non_member
                 or Decimal('0.00')
-    )
+            )
 
         # ----------------------------------------------------
         # TIME-BASED CALCULATION
@@ -431,12 +444,12 @@ class Booking(models.Model):
             deposit = (
                 self.amenity.rate_member
                 or Decimal('0.00')
-                )
+            )
         else:
             deposit = Decimal('0.00')
-        
+
         return fee + deposit
-    
+
     # ========================================================
     # TIME RANGE DISPLAY
     # ========================================================
@@ -466,6 +479,7 @@ class Booking(models.Model):
             deposit = Decimal('0.00')
 
         return self.total_fee - deposit
+
     # ========================================================
     # RETURNED DEPOSIT
     # ========================================================

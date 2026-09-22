@@ -5,550 +5,717 @@
   WHY IT EXISTS: Members need to submit a reservation request for admin approval 
 --> 
 
-{% extends "base.html" %} 
- 
-{% block title %}Book {{ amenity.name }}{% endblock %} 
- 
-{% block content %} 
-<div class="row justify-content-center"> 
-  <div class="col-md-7"> 
-    <div class="card border-0 shadow-sm"> 
-      <div class="card-body p-4"> 
- 
-        <h5 class="fw-bold mb-1"> 
+{% extends "base.html" %}
+
+{% block title %}Book {{ amenity.name }}{% endblock %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-md-7">
+
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+
+        <!-- =====================================================
+             HEADER
+        ====================================================== -->
+
+        <h5 class="fw-bold mb-1">
           <i class="bi bi-calendar-plus me-2 text-primary"></i>
-          Book a facility 
-        </h5> 
+          Book a facility
+        </h5>
 
         <p class="text-muted small mb-4">
           Reserving: <strong>{{ amenity.name }}</strong>
-        </p> 
- 
-        {% if amenity.policies %} 
-        <div class="alert alert-info border mb-4"> 
+        </p>
+
+
+        <!-- =====================================================
+             FACILITY GUIDELINES
+        ====================================================== -->
+
+        {% if amenity.policies %}
+        <div class="alert alert-info border mb-4">
+
           <div class="fw-semibold mb-1">
             <i class="bi bi-list-check me-1"></i>
             Facility Guidelines
-          </div> 
+          </div>
 
           <div class="small" style="white-space: pre-line;">
             {{ amenity.policies }}
-          </div> 
-        </div> 
-        {% endif %} 
- 
-        <!-- Amenity Info Summary --> 
-        <div class="alert alert-light border mb-4"> 
-          <div class="row text-center"> 
-
-            {% if user.role == 'HOMEOWNER' %} 
-
-            <div class="row g-3">
-              <!-- Security Deposit  -->
-              <div class="col-md-6">
-                  <div class="text-muted small">Security Deposit</div>
-                  <div class="fw-semibold text-success">
-                      PHP {{ amenity.security_deposit|floatformat:2 }}
-                  </div>
-                  <div class="text-muted small">(Refundable)</div>
-              </div>
-
-              <!-- Lights Fee  -->
-              <div class="col-md-6">
-                  <div class="text-muted small">Lights Fee</div>
-                  <div class="fw-semibold">
-                      PHP {{ amenity.lights_fee|floatformat:2 }}
-                  </div>
-                  <div class="text-muted small">
-                      per started hour after 6:00 PM
-                  </div>
-              </div>
           </div>
 
-          {% endif %}
+        </div>
+        {% endif %}
+
+
+        <!-- =====================================================
+             AMENITY INFO SUMMARY
+        ====================================================== -->
+
+        <div class="alert alert-light border mb-4">
+
+          <div class="row text-center g-3">
+
+            <!-- Security Deposit -->
+            {% if user.role == 'HOMEOWNER' %}
+            <div class="col-md-6">
+
+              <div class="text-muted small">
+                Security Deposit
+              </div>
+
+              <div class="fw-semibold text-success">
+                PHP {{ amenity.security_deposit|floatformat:2 }}
+              </div>
+
+              <div class="text-muted small">
+                (Refundable)
+              </div>
+
+            </div>
+            {% endif %}
+
+
+            <!-- Lights Fee -->
+            <div
+              class="{% if user.role == 'HOMEOWNER' %}col-md-6{% else %}col-md-12{% endif %}"
+            >
+
+              <div class="text-muted small">
+                Lights Fee
+              </div>
+
+              <div class="fw-semibold">
+                PHP {{ amenity.lights_fee|floatformat:2 }}
+              </div>
+
+              <div class="text-muted small">
+                per started hour after 6:00 PM
+              </div>
+
+            </div>
 
           </div>
-  
-        </div> 
- 
-        <!-- Booking Form --> 
+
+        </div>
+
+
+        <!-- =====================================================
+             BOOKING FORM
+        ====================================================== -->
+
         <form
           method="post"
           id="booking-form"
           onsubmit="return handleBookingSubmit(event)"
-        > 
-          {% csrf_token %} 
- 
-          <!-- Date / Start / End -->
-          <div class="row mb-3"> 
+        >
+
+          {% csrf_token %}
+
+
+          <!-- =================================================
+               DATE / START / END
+          ================================================== -->
+
+          <div class="row mb-3">
 
             <!-- Booking Date -->
-            <div class="col-md-6"> 
+            <div class="col-md-6">
+
               <label class="form-label fw-semibold">
                 Date
                 <span class="text-danger">*</span>
-              </label> 
+              </label>
 
-              {{ form.booking_date }} 
+              {{ form.booking_date }}
 
-              {% if form.booking_date.errors %} 
-                <div class="text-danger small mt-1">
-                  {{ form.booking_date.errors.0 }}
-                </div> 
-              {% endif %} 
-            </div> 
+              {% if form.booking_date.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.booking_date.errors.0 }}
+              </div>
+              {% endif %}
+
+            </div>
+
 
             <!-- Start Time -->
-            <div class="col-md-3"> 
+            <div class="col-md-3">
+
               <label class="form-label fw-semibold">
                 Start
                 <span class="text-danger">*</span>
-              </label> 
+              </label>
 
-              {{ form.start_time }} 
+              {{ form.start_time }}
 
-              {% if form.start_time.errors %} 
-                <div class="text-danger small mt-1">
-                  {{ form.start_time.errors.0 }}
-                </div> 
-              {% endif %} 
-            </div> 
+              {% if form.start_time.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.start_time.errors.0 }}
+              </div>
+              {% endif %}
+
+            </div>
+
 
             <!-- End Time -->
-            <div class="col-md-3"> 
+            <div class="col-md-3">
+
               <label class="form-label fw-semibold">
                 End
                 <span class="text-danger">*</span>
-              </label> 
+              </label>
 
-              {{ form.end_time }} 
+              {{ form.end_time }}
 
-              {% if form.end_time.errors %} 
-                <div class="text-danger small mt-1">
-                  {{ form.end_time.errors.0 }}
-                </div> 
-              {% endif %} 
-            </div> 
+              {% if form.end_time.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.end_time.errors.0 }}
+              </div>
+              {% endif %}
 
-          </div> 
+            </div>
+
+          </div>
 
 
-          <!-- Time validation alert -->
+          <!-- =================================================
+               TIME VALIDATION ALERT
+          ================================================== -->
+
           <div
             id="time-validation-alert"
             class="alert alert-danger small py-2 d-none"
           ></div>
 
 
-          <!-- Existing approved bookings -->
+          <!-- =================================================
+               EXISTING APPROVED BOOKINGS
+          ================================================== -->
+
           <div
             id="booked-slots-alert"
             class="alert alert-warning small py-2 d-none"
-          ></div> 
- 
- 
-          <!-- Number of Guests -->
-          <div class="mb-3"> 
+          ></div>
+
+
+          <!-- =================================================
+               NUMBER OF GUESTS
+          ================================================== -->
+
+          <div class="mb-3">
+
             <label class="form-label fw-semibold">
               Number of Guests
               <span class="text-danger">*</span>
-            </label> 
+            </label>
 
-            {{ form.number_of_guests }} 
+            {{ form.number_of_guests }}
 
-            {% if form.number_of_guests.errors %} 
-              <div class="text-danger small mt-1">
-                {{ form.number_of_guests.errors.0 }}
-              </div> 
-            {% endif %} 
-          </div> 
- 
- 
-          <!-- Purpose -->
-          <div class="mb-4"> 
+            {% if form.number_of_guests.errors %}
+            <div class="text-danger small mt-1">
+              {{ form.number_of_guests.errors.0 }}
+            </div>
+            {% endif %}
+
+          </div>
+
+
+          <!-- =================================================
+               PURPOSE
+          ================================================== -->
+
+          <div class="mb-4">
+
             <label class="form-label fw-semibold">
               Purpose / Description
               <span class="text-danger">*</span>
-            </label> 
+            </label>
 
-            {{ form.purpose }} 
+            {{ form.purpose }}
 
-            {% if form.purpose.errors %} 
-              <div class="text-danger small mt-1">
-                {{ form.purpose.errors.0 }}
-              </div> 
-            {% endif %} 
-          </div> 
- 
- 
-          <!-- Non-field errors -->
-          {% if form.non_field_errors %} 
-          <div class="alert alert-danger"> 
-            {% for error in form.non_field_errors %} 
-              <div>
-                <i class="bi bi-exclamation-triangle me-1"></i>
-                {{ error }}
-              </div> 
-            {% endfor %} 
-          </div> 
-          {% endif %} 
- 
- 
-          <!-- Terms & Conditions Acknowledgement -->
-<div class="mb-3 form-check">
-    <input
-        class="form-check-input"
-        type="checkbox"
-        id="policy_ack"
-        required
-    >
+            {% if form.purpose.errors %}
+            <div class="text-danger small mt-1">
+              {{ form.purpose.errors.0 }}
+            </div>
+            {% endif %}
 
-    <label
-        class="form-check-label"
-        for="policy_ack"
-        style="cursor: pointer;"
-    >
-        I have read the Terms and Conditions and agree to comply with them.
-    </label>
-</div>
+          </div>
 
 
-<!-- Terms & Conditions Modal -->
-<div
-    class="modal fade"
-    id="termsModal"
-    tabindex="-1"
-    aria-labelledby="termsModalLabel"
-    aria-hidden="true"
->
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
+          <!-- =================================================
+               NON-FIELD ERRORS
+          ================================================== -->
 
-            <!-- Modal Header -->
-            <div class="modal-header">
-                <h5 class="modal-title" id="termsModalLabel">
+          {% if form.non_field_errors %}
+
+          <div class="alert alert-danger">
+
+            {% for error in form.non_field_errors %}
+
+            <div>
+              <i class="bi bi-exclamation-triangle me-1"></i>
+              {{ error }}
+            </div>
+
+            {% endfor %}
+
+          </div>
+
+          {% endif %}
+
+
+          <!-- =================================================
+               TERMS & CONDITIONS ACKNOWLEDGEMENT
+          ================================================== -->
+
+          <div class="mb-3 form-check">
+
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="policy_ack"
+              required
+            >
+
+            <label
+              class="form-check-label"
+              for="policy_ack"
+              style="cursor: pointer;"
+            >
+              I have read the Terms and Conditions and agree to comply
+              with them.
+            </label>
+
+          </div>
+
+
+          <!-- =================================================
+               TERMS & CONDITIONS MODAL
+          ================================================== -->
+
+          <div
+            class="modal fade"
+            id="termsModal"
+            tabindex="-1"
+            aria-labelledby="termsModalLabel"
+            aria-hidden="true"
+          >
+
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+
+              <div class="modal-content">
+
+
+                <!-- Modal Header -->
+
+                <div class="modal-header">
+
+                  <h5 class="modal-title" id="termsModalLabel">
                     Terms and Conditions for Facility Booking
-                </h5>
+                  </h5>
 
-                <button
+                  <button
                     type="button"
                     class="btn-close"
                     data-bs-dismiss="modal"
                     aria-label="Close"
-                ></button>
-            </div>
+                  ></button>
+
+                </div>
 
 
-            <!-- Modal Body -->
-            <div
-                class="modal-body"
-                id="terms-content"
-                style="max-height: 60vh; overflow-y: auto;"
-            >
+                <!-- Modal Body -->
 
-                <p>
+                <div
+                  class="modal-body"
+                  id="terms-content"
+                  style="max-height: 60vh; overflow-y: auto;"
+                >
+
+                  <p>
                     These Terms and Conditions apply to all homeowners and
                     tenants who wish to book and use the facilities within
                     the village. By submitting a booking request, the
                     homeowner or tenant agrees to follow these rules and
                     regulations.
-                </p>
+                  </p>
 
 
-                <h6>1. Eligibility to Book</h6>
-                <ul>
+                  <h6>1. Eligibility to Book</h6>
+
+                  <ul>
+
                     <li>
-                        Only registered homeowners and authorized tenants
-                        may book village facilities.
+                      Only registered homeowners and authorized tenants
+                      may book village facilities.
                     </li>
+
                     <li>
-                        Tenants may be required to have a valid tenant account
-                        or authorization from the homeowner.
+                      Tenants may be required to have a valid tenant account
+                      or authorization from the homeowner.
                     </li>
+
                     <li>
-                        Users must provide accurate and updated information
-                        when making a booking.
+                      Users must provide accurate and updated information
+                      when making a booking.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>2. Facility Booking</h6>
-                <ul>
+                  <h6>2. Facility Booking</h6>
+
+                  <ul>
+
                     <li>
-                        Facility bookings must be made through the designated
-                        booking system or authorized process.
+                      Facility bookings must be made through the designated
+                      booking system or authorized process.
                     </li>
+
                     <li>
-                        A booking is considered confirmed only after it has
-                        been approved by the Homeowners Association (HOA) or
-                        authorized administrator.
+                      A booking is considered confirmed only after it has
+                      been approved by the Homeowners Association (HOA) or
+                      authorized administrator.
                     </li>
+
                     <li>
-                        Users may only book facilities for their intended
-                        personal or authorized use.
+                      Users may only book facilities for their intended
+                      personal or authorized use.
                     </li>
+
                     <li>
-                        Users must not make false, duplicate, or unauthorized
-                        bookings.
+                      Users must not make false, duplicate, or unauthorized
+                      bookings.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>3. Booking Schedule</h6>
-                <ul>
+                  <h6>3. Booking Schedule</h6>
+
+                  <ul>
+
                     <li>
-                        Facilities may only be used during the approved date
-                        and time stated in the booking.
+                      Facilities may only be used during the approved date
+                      and time stated in the booking.
                     </li>
+
                     <li>
-                        Users must vacate the facility at the end of their
-                        scheduled time to allow the next user to use it.
+                      Users must vacate the facility at the end of their
+                      scheduled time to allow the next user to use it.
                     </li>
+
                     <li>
-                        The HOA may limit the number of bookings a homeowner
-                        or tenant can make within a specific period.
+                      The HOA may limit the number of bookings a homeowner
+                      or tenant can make within a specific period.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>4. Cancellation and Rescheduling</h6>
-                <ul>
+                  <h6>4. Cancellation and Rescheduling</h6>
+
+                  <ul>
+
                     <li>
-                        Users may cancel or request to reschedule their
-                        booking through the designated system, subject to
-                        HOA rules.
+                      Users may cancel or request to reschedule their
+                      booking through the designated system, subject to
+                      HOA rules.
                     </li>
+
                     <li>
-                        Repeated cancellations, no-shows, or misuse of the
-                        booking system may result in temporary booking
-                        restrictions.
+                      Repeated cancellations, no-shows, or misuse of the
+                      booking system may result in temporary booking
+                      restrictions.
                     </li>
+
                     <li>
-                        The HOA may cancel a booking when necessary due to
-                        maintenance, emergencies, or other legitimate reasons.
+                      The HOA may cancel a booking when necessary due to
+                      maintenance, emergencies, or other legitimate reasons.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>5. Facility Rules and Proper Use</h6>
-                <ul>
+                  <h6>5. Facility Rules and Proper Use</h6>
+
+                  <ul>
+
                     <li>
-                        Users are responsible for keeping the facility clean
-                        and orderly.
+                      Users are responsible for keeping the facility clean
+                      and orderly.
                     </li>
+
                     <li>
-                        Users must follow all posted rules and regulations
-                        for the specific facility.
+                      Users must follow all posted rules and regulations
+                      for the specific facility.
                     </li>
+
                     <li>
-                        Damaging, misusing, or removing village property is
-                        prohibited.
+                      Damaging, misusing, or removing village property is
+                      prohibited.
                     </li>
+
                     <li>
-                        The person who made the booking may be held
-                        responsible for damages caused by them or their
-                        authorized guests.
+                      The person who made the booking may be held
+                      responsible for damages caused by them or their
+                      authorized guests.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>6. Guests</h6>
-                <ul>
+                  <h6>6. Guests</h6>
+
+                  <ul>
+
                     <li>
-                        Homeowners and tenants are responsible for their
-                        guests while using the facility.
+                      Homeowners and tenants are responsible for their
+                      guests while using the facility.
                     </li>
+
                     <li>
-                        Guests must comply with the village's rules and
-                        regulations.
+                      Guests must comply with the village's rules and
+                      regulations.
                     </li>
+
                     <li>
-                        The HOA may require users to provide the names or
-                        number of guests before or during the booking.
+                      The HOA may require users to provide the names or
+                      number of guests before or during the booking.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>7. Payment and Fees</h6>
-                <ul>
+                  <h6>7. Payment and Fees</h6>
+
+                  <ul>
+
                     <li>
-                        Applicable booking fees, deposits, or other charges
-                        must be paid according to the HOA's approved payment
-                        procedures.
+                      Applicable booking fees, deposits, or other charges
+                      must be paid according to the HOA's approved payment
+                      procedures.
                     </li>
+
                     <li>
-                        Users are responsible for any applicable charges
-                        resulting from damage, excessive cleaning, or
-                        violations of facility rules.
+                      Users are responsible for any applicable charges
+                      resulting from damage, excessive cleaning, or
+                      violations of facility rules.
                     </li>
+
                     <li>
-                        Fees and deposits may be subject to the HOA's current
-                        policies.
+                      Fees and deposits may be subject to the HOA's current
+                      policies.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>8. Prohibited Activities</h6>
+                  <h6>8. Prohibited Activities</h6>
 
-                <p>
+                  <p>
                     The following activities are not allowed unless
                     specifically authorized by the HOA:
-                </p>
+                  </p>
 
-                <ul>
+                  <ul>
+
                     <li>Illegal activities</li>
-                    <li>Activities that may damage village property</li>
+
                     <li>
-                        Excessive noise or activities that disturb other
-                        residents
+                      Activities that may damage village property
                     </li>
-                    <li>Unauthorized commercial activities</li>
+
                     <li>
-                        Use of facilities for purposes other than their
-                        intended function
+                      Excessive noise or activities that disturb other
+                      residents
                     </li>
-                </ul>
+
+                    <li>
+                      Unauthorized commercial activities
+                    </li>
+
+                    <li>
+                      Use of facilities for purposes other than their
+                      intended function
+                    </li>
+
+                  </ul>
 
 
-                <h6>9. Liability and Responsibility</h6>
-                <ul>
+                  <h6>9. Liability and Responsibility</h6>
+
+                  <ul>
+
                     <li>
-                        The HOA is not responsible for the loss, theft, or
-                        damage of personal belongings brought into the facility.
+                      The HOA is not responsible for the loss, theft, or
+                      damage of personal belongings brought into the facility.
                     </li>
+
                     <li>
-                        Users are responsible for their own safety and the
-                        safety of their guests.
+                      Users are responsible for their own safety and the
+                      safety of their guests.
                     </li>
+
                     <li>
-                        Users may be held responsible for damages caused by
-                        their negligence or violation of the rules.
+                      Users may be held responsible for damages caused by
+                      their negligence or violation of the rules.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>10. Violations and Penalties</h6>
-                <ul>
+                  <h6>10. Violations and Penalties</h6>
+
+                  <ul>
+
                     <li>
-                        Violation of these Terms and Conditions may result in
-                        cancellation of the booking, suspension of booking
-                        privileges, payment of applicable penalties, or other
-                        action allowed under the village's rules and regulations.
+                      Violation of these Terms and Conditions may result in
+                      cancellation of the booking, suspension of booking
+                      privileges, payment of applicable penalties, or other
+                      action allowed under the village's rules and regulations.
                     </li>
+
                     <li>
-                        Serious or repeated violations may be referred to the
-                        HOA for appropriate action.
+                      Serious or repeated violations may be referred to the
+                      HOA for appropriate action.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>11. Changes to the Terms and Conditions</h6>
-                <ul>
+                  <h6>11. Changes to the Terms and Conditions</h6>
+
+                  <ul>
+
                     <li>
-                        The HOA reserves the right to update or modify these
-                        Terms and Conditions when necessary.
+                      The HOA reserves the right to update or modify these
+                      Terms and Conditions when necessary.
                     </li>
+
                     <li>
-                        Users will be informed of significant changes through
-                        the designated communication channels.
+                      Users will be informed of significant changes through
+                      the designated communication channels.
                     </li>
-                </ul>
+
+                  </ul>
 
 
-                <h6>12. Agreement</h6>
-                <p>
+                  <h6>12. Agreement</h6>
+
+                  <p>
                     By submitting a facility booking request, the homeowner
                     or tenant confirms that they have read, understood, and
                     agreed to these Terms and Conditions and all applicable
                     village rules and regulations.
-                </p>
+                  </p>
 
-                <p>
+                  <p>
                     By clicking <strong>"I Agree"</strong> or submitting a
                     booking request, I confirm that I accept and will comply
                     with the Terms and Conditions for Facility Booking.
-                </p>
+                  </p>
 
-                <!-- Bottom marker -->
-                <div
+
+                  <!-- Bottom marker -->
+
+                  <div
                     id="terms-bottom"
                     style="height: 1px;"
-                ></div>
+                  ></div>
 
-            </div>
+                </div>
 
 
-            <!-- Modal Footer -->
-            <div class="modal-footer">
+                <!-- Modal Footer -->
 
-                <span
+                <div class="modal-footer">
+
+                  <span
                     id="terms-scroll-message"
                     class="text-muted me-auto"
-                >
+                  >
                     Please scroll to the bottom to continue.
-                </span>
+                  </span>
 
-                <button
+                  <button
                     type="button"
                     class="btn btn-secondary"
                     data-bs-dismiss="modal"
-                >
+                  >
                     Cancel
-                </button>
+                  </button>
 
-                <button
+                  <button
                     type="button"
                     class="btn btn-primary"
                     id="agree-terms-btn"
                     disabled
-                >
+                  >
                     I Agree
-                </button>
+                  </button>
+
+                </div>
+
+              </div>
 
             </div>
 
-        </div>
-    </div>
-</div>
- 
-          <!-- Buttons -->
-          <div class="d-flex gap-2"> 
+          </div>
+
+
+          <!-- =================================================
+               BUTTONS
+          ================================================== -->
+
+          <div class="d-flex gap-2">
 
             <button
               type="submit"
               id="submit-booking-btn"
               class="btn btn-primary"
-            > 
+            >
               <i class="bi bi-send me-1"></i>
-              Submit Booking Request 
-            </button> 
+              Submit Booking Request
+            </button>
 
             <a
               href="{% url 'bookings:amenity_list' %}"
               class="btn btn-outline-secondary"
             >
               Cancel
-            </a> 
+            </a>
 
-          </div> 
- 
-        </form> 
+          </div>
 
-      </div> 
-    </div> 
-  </div> 
-</div> 
-{% endblock %} 
- 
- 
-{% block extra_scripts %} 
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_scripts %}
 
 <script>
+
 (function () {
 
-  const dateInput = document.getElementById('id_booking_date');
-  const startInput = document.getElementById('id_start_time');
-  const endInput = document.getElementById('id_end_time');
+  const dateInput =
+    document.getElementById('id_booking_date');
+
+  const startInput =
+    document.getElementById('id_start_time');
+
+  const endInput =
+    document.getElementById('id_end_time');
 
   const bookedAlert =
     document.getElementById('booked-slots-alert');
@@ -566,9 +733,11 @@
    *
    * Uses LOCAL time instead of UTC.
    */
+
   function localDateString(date) {
 
-    const year = date.getFullYear();
+    const year =
+      date.getFullYear();
 
     const month =
       String(date.getMonth() + 1).padStart(2, '0');
@@ -585,13 +754,15 @@
    *
    * "14:30" -> 870 minutes
    */
+
   function toMinutes(value) {
 
     if (!value || !value.includes(':')) {
       return null;
     }
 
-    const parts = value.split(':').map(Number);
+    const parts =
+      value.split(':').map(Number);
 
     return (parts[0] * 60) + parts[1];
   }
@@ -599,13 +770,8 @@
 
   /*
    * Current time in minutes.
-   *
-   * Example:
-   *
-   * 8:30 PM
-   * =
-   * 1230
    */
+
   function currentMinutes() {
 
     const now = new Date();
@@ -620,6 +786,7 @@
   /*
    * Show validation error.
    */
+
   function showValidationMessage(message) {
 
     if (!message) {
@@ -645,6 +812,7 @@
    * Returns true when valid.
    * Returns false when invalid.
    */
+
   function validateTimes() {
 
     if (
@@ -659,6 +827,7 @@
     /*
      * Reset previous browser validation.
      */
+
     dateInput.setCustomValidity('');
     startInput.setCustomValidity('');
     endInput.setCustomValidity('');
@@ -684,6 +853,7 @@
      * 1. PREVENT PAST DATE
      * ==============================
      */
+
     if (
       selectedDate &&
       selectedDate < today
@@ -704,18 +874,8 @@
      * ==============================
      * 2. PREVENT PAST TIME TODAY
      * ==============================
-     *
-     * Example:
-     *
-     * Current time = 8:00 PM
-     *
-     * User cannot select:
-     *
-     * 7:00 PM
-     * 8:00 PM
-     *
-     * They must select a future time.
      */
+
     if (
       selectedDate === today &&
       start !== null &&
@@ -738,6 +898,7 @@
      * 3. END MUST BE AFTER START
      * ==============================
      */
+
     if (
       start !== null &&
       end !== null &&
@@ -760,6 +921,7 @@
      * 4. APPROVED BOOKING CONFLICT
      * ==============================
      */
+
     if (
       start !== null &&
       end !== null
@@ -794,6 +956,7 @@
 
         return false;
       }
+
     }
 
 
@@ -805,6 +968,7 @@
    * Display currently unavailable
    * approved bookings.
    */
+
   function renderBookedSlots() {
 
     if (!booked.length) {
@@ -833,6 +997,7 @@
   /*
    * Load booked slots from Django API.
    */
+
   async function loadBookedSlots() {
 
     booked = [];
@@ -863,6 +1028,7 @@
         throw new Error(
           'Unable to load booked slots.'
         );
+
       }
 
 
@@ -887,22 +1053,26 @@
       );
 
     }
+
   }
 
 
   /*
    * Initialize form.
    */
+
   if (
     dateInput &&
     startInput &&
     endInput
   ) {
 
+
     /*
      * Prevent the calendar itself
      * from selecting yesterday or earlier.
      */
+
     const today =
       localDateString(new Date());
 
@@ -912,6 +1082,7 @@
     /*
      * Date changed.
      */
+
     dateInput.addEventListener(
       'change',
       function () {
@@ -927,6 +1098,7 @@
     /*
      * Start time changed.
      */
+
     startInput.addEventListener(
       'input',
       validateTimes
@@ -941,6 +1113,7 @@
     /*
      * End time changed.
      */
+
     endInput.addEventListener(
       'input',
       validateTimes
@@ -955,9 +1128,11 @@
     /*
      * Initial validation.
      */
+
     loadBookedSlots();
 
     validateTimes();
+
   }
 
 
@@ -965,40 +1140,51 @@
    * Make validation available
    * to form onsubmit.
    */
+
   window.validateBookingTimes =
     validateTimes;
 
 })();
-document.addEventListener('DOMContentLoaded', function () {
+
+
+/*
+ * ============================================================
+ * TERMS AND CONDITIONS
+ * ============================================================
+ */
+
+document.addEventListener(
+  'DOMContentLoaded',
+  function () {
 
     const policyCheckbox =
-        document.getElementById('policy_ack');
+      document.getElementById('policy_ack');
 
     const termsModalElement =
-        document.getElementById('termsModal');
+      document.getElementById('termsModal');
 
     const termsContent =
-        document.getElementById('terms-content');
+      document.getElementById('terms-content');
 
     const agreeButton =
-        document.getElementById('agree-terms-btn');
+      document.getElementById('agree-terms-btn');
 
     const scrollMessage =
-        document.getElementById('terms-scroll-message');
+      document.getElementById('terms-scroll-message');
 
 
     if (
-        !policyCheckbox ||
-        !termsModalElement ||
-        !termsContent ||
-        !agreeButton
+      !policyCheckbox ||
+      !termsModalElement ||
+      !termsContent ||
+      !agreeButton
     ) {
-        return;
+      return;
     }
 
 
     const termsModal =
-        new bootstrap.Modal(termsModalElement);
+      new bootstrap.Modal(termsModalElement);
 
 
     let hasReadTerms = false;
@@ -1009,79 +1195,92 @@ document.addEventListener('DOMContentLoaded', function () {
      * don't check it immediately.
      * Open the Terms and Conditions first.
      */
-    policyCheckbox.addEventListener('click', function (event) {
+
+    policyCheckbox.addEventListener(
+      'click',
+      function (event) {
 
         if (!hasReadTerms) {
 
-            event.preventDefault();
+          event.preventDefault();
 
-            policyCheckbox.checked = false;
+          policyCheckbox.checked = false;
 
-            termsModal.show();
+          termsModal.show();
 
         }
 
-    });
+      }
+    );
 
 
     /*
      * Check whether the user has scrolled
      * to the bottom of the Terms and Conditions.
      */
-    termsContent.addEventListener('scroll', function () {
+
+    termsContent.addEventListener(
+      'scroll',
+      function () {
 
         const reachedBottom =
-            termsContent.scrollTop +
-            termsContent.clientHeight >=
-            termsContent.scrollHeight - 10;
+          termsContent.scrollTop +
+          termsContent.clientHeight >=
+          termsContent.scrollHeight - 10;
 
 
         if (reachedBottom) {
 
-            hasReadTerms = true;
+          hasReadTerms = true;
 
-            agreeButton.disabled = false;
+          agreeButton.disabled = false;
 
-            scrollMessage.textContent =
-                'You have reached the end of the Terms and Conditions.';
+          scrollMessage.textContent =
+            'You have reached the end of the Terms and Conditions.';
 
         }
 
-    });
+      }
+    );
 
 
     /*
      * I Agree button.
      */
-    agreeButton.addEventListener('click', function () {
+
+    agreeButton.addEventListener(
+      'click',
+      function () {
 
         if (!hasReadTerms) {
-            return;
+          return;
         }
 
         policyCheckbox.checked = true;
 
         termsModal.hide();
 
-    });
+      }
+    );
 
 
     /*
      * Reset the modal scroll position
      * whenever it is opened.
      */
+
     termsModalElement.addEventListener(
-        'show.bs.modal',
-        function () {
+      'show.bs.modal',
+      function () {
 
-            termsContent.scrollTop = 0;
+        termsContent.scrollTop = 0;
 
-            agreeButton.disabled = true;
+        agreeButton.disabled = true;
 
-            scrollMessage.textContent =
-                'Please scroll to the bottom to continue.';
+        scrollMessage.textContent =
+          'Please scroll to the bottom to continue.';
 
-        }
+      }
     );
 
 
@@ -1089,22 +1288,28 @@ document.addEventListener('DOMContentLoaded', function () {
      * If the user closes the modal without
      * agreeing, the checkbox stays unchecked.
      */
+
     termsModalElement.addEventListener(
-        'hidden.bs.modal',
-        function () {
+      'hidden.bs.modal',
+      function () {
 
-            if (!hasReadTerms) {
-                policyCheckbox.checked = false;
-            }
-
+        if (!hasReadTerms) {
+          policyCheckbox.checked = false;
         }
+
+      }
     );
 
-});
+  }
+);
+
 
 /*
- * Final validation before submission.
+ * ============================================================
+ * FINAL VALIDATION BEFORE SUBMISSION
+ * ============================================================
  */
+
 function handleBookingSubmit(event) {
 
   if (
@@ -1120,6 +1325,7 @@ function handleBookingSubmit(event) {
     'Submit this booking request?'
   );
 }
+
 </script>
 
 {% endblock %}

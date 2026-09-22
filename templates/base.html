@@ -295,12 +295,15 @@
         <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
       </ul>
       <div class="sidebar-section-label">Facilities & Assets</div>
-      {% url 'bookings:admin_bookings_list' as url_bookings %}
+      {% url 'bookings:admin_amenity_list' as url_amenity_list %}
       {% url 'assets:admin_asset_list' as url_assets %}
       <ul class="nav flex-column gap-1 mb-1">
-        <!-- acilities (Basketball Court, Clubhouse) -->
-        <li>
-          <a href="{{ url_bookings }}?category=facility" class="nav-link {% if request.path == url_bookings and request.GET.category == 'facility' %}active{% endif %}">
+        <!-- facilities (Basketball Court, Clubhouse) -->
+        <<li>
+          <a
+            href="{{ url_amenity_list }}"
+            class="nav-link {% if request.path == url_amenity_list %}active{% endif %}"
+          >
             <i class="bi bi-building"></i> Facilities
           </a>
         </li>
@@ -424,15 +427,16 @@
       </ul>
       
        <div class="sidebar-section-label">Facilities & Assets</div>
-      {% url 'bookings:amenity_list' as url_member_bookings %}
-      {% url 'assets:asset_list' as url_member_assets %}
-      <ul class="nav flex-column gap-1 mb-1">
-        <!-- 1. Link for Facilities -->
-        <li>
-          <a href="{{ url_member_bookings }}?type=facility" class="nav-link {% if request.path == url_member_bookings and request.GET.type == 'facility' %}active{% endif %}">
-            <i class="bi bi-building"></i> Facilities
-          </a>
-        </li>
+       <!-- Facilities -->
+  <li>
+    <a
+      href="{{ url_facilities }}"
+      class="nav-link {% if request.path == url_facilities %}active{% endif %}"
+    >
+      <i class="bi bi-building"></i>
+      Facilities
+    </a>
+  </li>
         <!-- 2. Link for Amenities/Equipment  -->
         <li>
           <a href="{{ url_member_assets }}" class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
