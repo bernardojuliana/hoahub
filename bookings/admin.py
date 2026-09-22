@@ -11,7 +11,7 @@ from .models import Amenity, Booking
 
 @admin.register(Amenity)
 class AmenityAdmin(admin.ModelAdmin):
-    list_display  = ['name', 'location', 'capacity', 'rate_member', 'rate_non_member', 'is_active']
+    list_display  = ['name', 'location', 'rate_member', 'rate_non_member', 'lights_fee', 'is_active']
     list_filter   = ['is_active']
     search_fields = ['name', 'location']
 
