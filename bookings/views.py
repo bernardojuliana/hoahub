@@ -1096,23 +1096,29 @@ def admin_approve_booking(
 
 _last_paymongo_refund_lookup_error = ""
 
-def get_paymongo_refunded_amount(payment_id):
-    """
-    Returns the total amount already refunded for a PayMongo payment.
+def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
+    '''
+    Returns the amount already refunded for this payment.
 
-    PayMongo permits multiple partial refunds as long as their total
-    does not exceed the original payment amount.
-    """
+    PayMongo's current refund-list endpoint is rejecting the filter syntax
+    used by the previous implementation. For this application we already
+    store the PayMongo refund ID in booking.deposit_return_reference, so the
+    safest reconciliation is to retrieve that exact refund instead of using
+    the list endpoint.
+
+    If there is no stored refund ID, no previous refund is known by this
+    booking, so this returns zero.
+    '''
     global _last_paymongo_refund_lookup_error
     _last_paymongo_refund_lookup_error = ""
+
+    if not known_refund_id:
+        return Decimal("0.00")
+
     try:
         response = requests.get(
-            "https://api.paymongo.com/refunds",
+            f"https://api.paymongo.com/refunds/{known_refund_id}",
             auth=(settings.PAYMONGO_SECRET_KEY, ""),
-            params={
-                "data.attributes.payment_id": payment_id,
-                "limit": 100,
-            },
             timeout=30,
         )
 
@@ -1121,29 +1127,34 @@ def get_paymongo_refunded_amount(payment_id):
                 detail = response.json().get("errors", response.text)
             except ValueError:
                 detail = response.text
-            _last_paymongo_refund_lookup_error = f"PayMongo {response.status_code}: {detail}"
+            _last_paymongo_refund_lookup_error = (
+                f"PayMongo {response.status_code}: {detail}"
+            )
             return None
 
-        data = response.json()
-        total = Decimal("0.00")
+        data = response.json().get("data", {})
+        attributes = data.get("attributes", {})
 
-        for item in data.get("data", []):
-            attributes = item.get("attributes", {})
-            status = attributes.get("status")
+        refund_payment_id = attributes.get("payment_id")
+        if refund_payment_id and refund_payment_id != payment_id:
+            _last_paymongo_refund_lookup_error = (
+                "The stored PayMongo refund does not belong to this payment."
+            )
+            return None
 
-            # Count refunds that have actually been created/processed.
-            # Pending/processing amounts are also reserved by PayMongo,
-            # so do not request another refund against the same amount.
-            if status in {"pending", "processing", "succeeded"}:
-                amount = attributes.get("amount", 0)
-                total += Decimal(str(amount)) / Decimal("100")
+        status = attributes.get("status")
+        if status in {"pending", "processing", "succeeded"}:
+            amount = attributes.get("amount", 0)
+            return (Decimal(str(amount)) / Decimal("100")).quantize(
+                Decimal("0.01")
+            )
 
-        return total.quantize(Decimal("0.01"))
+        # A failed refund does not consume refundable balance.
+        return Decimal("0.00")
 
     except (requests.RequestException, ValueError, TypeError, ArithmeticError) as exc:
         _last_paymongo_refund_lookup_error = str(exc)
         return None
-
 
 def get_booking_refund_target(booking):
     """
@@ -1304,7 +1315,8 @@ def admin_return_deposit(
     # ============================================================
 
     already_refunded = get_paymongo_refunded_amount(
-        paymongo_transaction.payment_id
+        paymongo_transaction.payment_id,
+        booking.deposit_return_reference,
     )
 
     if already_refunded is None:
