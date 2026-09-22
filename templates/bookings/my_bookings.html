@@ -101,8 +101,10 @@
             <td class="text-muted small">{{ booking.purpose|truncatechars:40 }}</td>
             <td class="fw-semibold">
               {% if booking.total_fee %}
-                {% if booking.amenity.security_deposit %}
-                  <div class="small text-muted">Includes refundable deposit: PHP {{ booking.amenity.security_deposit|floatformat:2 }}</div>
+                {% if booking.member.role == 'HOMEOWNER' and booking.amenity.security_deposit %}
+                  <div class="small text-muted">
+                    Includes refundable deposit: PHP {{ booking.amenity.security_deposit|floatformat:2 }}
+                  </div>
                 {% endif %}
                 ₱{{ booking.total_fee|floatformat:2 }}
               {% else %}
