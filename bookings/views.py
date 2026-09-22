@@ -35,7 +35,8 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from decimal import Decimal
 
 from .models import (
     Amenity,
@@ -112,6 +113,10 @@ def sync_pending_paymongo_booking_refunds():
             refund_data = data.get("data", {})
             refund_attributes = refund_data.get("attributes", {})
             refund_status = refund_attributes.get("status")
+            refund_amount = (
+                Decimal(str(refund_attributes.get("amount", 0)))
+                / Decimal("100")
+            )
 
         except (requests.RequestException, ValueError):
             continue
@@ -128,6 +133,7 @@ def sync_pending_paymongo_booking_refunds():
         booking.deposit_returned_at = timezone.now()
         booking.deposit_return_remarks = (
             f"PayMongo refund successful. "
+            f"Refund amount: ₱{refund_amount:,.2f}. "
             f"Refund ID: {refund_id}."
         )
 
@@ -1085,6 +1091,100 @@ def admin_approve_booking(
 
 
 # ============================================================
+# HELPER — PAYMONGO REFUNDED AMOUNT
+# ============================================================
+
+def get_paymongo_refunded_amount(payment_id):
+    """
+    Returns the total amount already refunded for a PayMongo payment.
+
+    PayMongo permits multiple partial refunds as long as their total
+    does not exceed the original payment amount.
+    """
+    try:
+        response = requests.get(
+            "https://api.paymongo.com/v1/refunds",
+            auth=(settings.PAYMONGO_SECRET_KEY, ""),
+            params={
+                "data.attributes.payment_id": payment_id,
+                "limit": 100,
+            },
+            timeout=30,
+        )
+
+        if response.status_code >= 400:
+            return None
+
+        data = response.json()
+        total = Decimal("0.00")
+
+        for item in data.get("data", []):
+            attributes = item.get("attributes", {})
+            status = attributes.get("status")
+
+            # Count refunds that have actually been created/processed.
+            # Pending/processing amounts are also reserved by PayMongo,
+            # so do not request another refund against the same amount.
+            if status in {"pending", "processing", "succeeded"}:
+                amount = attributes.get("amount", 0)
+                total += Decimal(str(amount)) / Decimal("100")
+
+        return total.quantize(Decimal("0.01"))
+
+    except (requests.RequestException, ValueError, TypeError, ArithmeticError):
+        return None
+
+
+def get_booking_refund_target(booking):
+    """
+    Determines the TOTAL refund the booking is entitled to.
+
+    Policy:
+      - Before the booking starts: refund the full amount paid.
+      - After the booking has started: refund the security deposit only.
+
+    If a cancellation timestamp exists on the model, it is used so that
+    an admin processing a cancellation later cannot accidentally reduce
+    a valid pre-start refund to deposit-only.
+    """
+    total_paid = Decimal(str(booking.total_fee or 0))
+    deposit = Decimal(str(booking.amenity.security_deposit or 0))
+
+    if total_paid <= 0:
+        return Decimal("0.00")
+
+    # Use cancelled_at when the model has it.
+    cancelled_at = getattr(booking, "cancelled_at", None)
+
+    if cancelled_at:
+        local_cancelled = timezone.localtime(cancelled_at)
+        booking_start = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                booking.start_time,
+            )
+        )
+
+        if local_cancelled < booking_start:
+            return total_paid
+
+        return min(deposit, total_paid)
+
+    # Backward-compatible fallback for existing records without
+    # cancelled_at: if the booking has not started yet, full refund.
+    now = timezone.localtime()
+
+    if booking.booking_date > now.date():
+        return total_paid
+
+    if booking.booking_date == now.date() and booking.start_time:
+        if now.time() < booking.start_time:
+            return total_paid
+
+    return min(deposit, total_paid)
+
+
+# ============================================================
 # ADMIN — RETURN DEPOSIT
 # ============================================================
 
@@ -1119,11 +1219,12 @@ def admin_return_deposit(
         return redirect('bookings:admin_bookings_list')
 
     
-    refund_amount = booking.amenity.security_deposit or 0
-    if refund_amount <= 0:
+    refund_target = get_booking_refund_target(booking)
+
+    if refund_target <= 0:
         messages.error(
             request,
-            "There is no refundable deposit for this booking."
+            "There is no refundable amount for this booking."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1189,13 +1290,30 @@ def admin_return_deposit(
         return redirect('bookings:admin_bookings_list')
 
     # ============================================================
-    # PREVENT DUPLICATE REFUND REQUESTS
+    # RECONCILE PREVIOUS PAYMONGO REFUNDS
     # ============================================================
 
-    if booking.deposit_return_reference:
+    already_refunded = get_paymongo_refunded_amount(
+        paymongo_transaction.payment_id
+    )
+
+    if already_refunded is None:
+        messages.error(
+            request,
+            "Unable to verify previous PayMongo refunds. Please try again."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    refund_amount = (
+        refund_target - already_refunded
+    ).quantize(Decimal("0.01"))
+
+    # PayMongo has already refunded the entire amount this booking
+    # is entitled to receive.
+    if refund_amount <= 0:
         messages.warning(
             request,
-            "A PayMongo refund has already been requested for this booking."
+            "The refundable amount has already been fully refunded through PayMongo."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1214,7 +1332,7 @@ def admin_return_deposit(
                 "payment_id": paymongo_transaction.payment_id,
                 "reason": "requested_by_customer",
                 "notes": (
-                    f"HOA booking deposit refund "
+                    f"HOA booking refund "
                     f"for booking #{booking.id}"
                 ),
             }
@@ -1231,7 +1349,7 @@ def admin_return_deposit(
             headers={
                 "Content-Type": "application/json",
                 "Idempotency-Key": (
-                    f"booking-deposit-refund-{booking.id}"
+                    f"booking-refund-{booking.id}-{refund_amount_centavos}"
                 ),
             },
             json=payload,
@@ -1312,7 +1430,7 @@ def admin_return_deposit(
     booking.deposit_return_reference = refund_id
     booking.deposit_return_method = "PayMongo"
     booking.deposit_return_remarks = (
-        f"PayMongo refund requested. "
+        f"PayMongo refund requested for ₱{refund_amount:,.2f}. "
         f"Refund ID: {refund_id}. "
         f"Status: {refund_status or 'pending'}."
     )
