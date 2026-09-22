@@ -65,6 +65,8 @@
               </div>
           </div>
 
+          {% endif %}
+
           </div>
   
         </div> 
@@ -153,11 +155,6 @@
             </label> 
 
             {{ form.number_of_guests }} 
-
-            <div class="form-text">
-              Maximum capacity:
-              {{ amenity.capacity }} persons
-            </div> 
 
             {% if form.number_of_guests.errors %} 
               <div class="text-danger small mt-1">
