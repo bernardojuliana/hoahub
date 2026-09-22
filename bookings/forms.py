@@ -43,6 +43,8 @@ class AmenityForm(forms.ModelForm):
             'hourly_rate',
             'security_deposit',
             'lights_fee',
+            'lights_start_time',
+            'lights_end_time',
             'free_start_time',
             'free_end_time',
             'policies',
@@ -115,6 +117,20 @@ class AmenityForm(forms.ModelForm):
                     'min': 0,
                     'step': '0.01',
                     'placeholder': '100.00',
+                }
+            ),
+            
+            'lights_start_time': forms.TimeInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'time',
+                }
+            ),
+
+            'lights_end_time': forms.TimeInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'time',
                 }
             ),
 

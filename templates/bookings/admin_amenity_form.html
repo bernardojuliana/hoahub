@@ -106,6 +106,31 @@
             </div>
 
         </div>
+        
+        <!-- Lights From / Lights Until -->
+        <div class="row mb-3">
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">
+                    Lights From
+                </label>
+                {{ form.lights_start_time }}
+                <div class="form-text">
+                    Start of lights fee charging period
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">
+                    Lights Until
+                </label>
+                {{ form.lights_end_time }}
+                <div class="form-text">
+                    End of lights fee charging period
+                </div>
+            </div>
+
+        </div>
 
         <!-- Free From / Free Until -->
         <div class="row mb-3">

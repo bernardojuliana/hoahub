@@ -88,10 +88,22 @@ class Amenity(models.Model):
     lights_fee = models.DecimalField(
         max_digits=10,
         decimal_places=2,
-        default=100.00,
-        help_text="Lights fee per started hour after 6:00 PM (PHP)."
+        default=Decimal("0.00"),
+        blank=True,
+        null=True,
     )
 
+    lights_start_time = models.TimeField(
+    blank=True,
+    null=True,
+)
+
+    lights_end_time = models.TimeField(
+        blank=True,
+        null=True,
+    )
+    
+    
     free_start_time = models.TimeField(
         null=True,
         blank=True,
@@ -313,12 +325,25 @@ class Booking(models.Model):
             + self.end_time.minute
         )
 
-        # 6:00 PM = 1080 minutes
-        lights_start = 18 * 60
+        # Admin-defined lights charging period
+        if not self.amenity.lights_start_time or not self.amenity.lights_end_time:
+            return Decimal('0.00')
 
-        # Only count time after 6:00 PM
+        lights_start = (
+            self.amenity.lights_start_time.hour * 60
+            + self.amenity.lights_start_time.minute
+        )
+
+        lights_end = (
+            self.amenity.lights_end_time.hour * 60
+            + self.amenity.lights_end_time.minute
+        )
+
+        # Calculate only the time that overlaps
+        # with the admin-defined lights period.
         lights_minutes = max(
-            end_minutes - max(start_minutes, lights_start),
+            min(end_minutes, lights_end)
+            - max(start_minutes, lights_start),
             0
         )
 
@@ -330,7 +355,6 @@ class Booking(models.Model):
 
         # Use the amount entered by the admin
         return self.lights_rate * Decimal(lights_hours)
-
     # ========================================================
     # TOTAL FEE
     # ========================================================
@@ -353,9 +377,11 @@ class Booking(models.Model):
         # ----------------------------------------------------
         # MEMBER / NON-MEMBER RATE
         # ----------------------------------------------------
-
         if self.member.role == 'HOMEOWNER':
-            base_rate = Decimal('0.00')
+            base_rate = (
+                self.amenity.rate_member
+                or Decimal('0.00')
+            )
         else:
             base_rate = (
                 self.amenity.rate_non_member
@@ -453,14 +479,13 @@ class Booking(models.Model):
 
         if self.member.role == 'HOMEOWNER':
             deposit = (
-                self.amenity.rate_member
+                self.amenity.security_deposit
                 or Decimal('0.00')
             )
         else:
             deposit = Decimal('0.00')
-
         return fee + deposit
-
+            
     # ========================================================
     # TIME RANGE DISPLAY
     # ========================================================
@@ -483,14 +508,13 @@ class Booking(models.Model):
     def booking_fee_amount(self):
         if self.member.role == 'HOMEOWNER':
             deposit = (
-                self.amenity.rate_member
+                self.amenity.security_deposit
                 or Decimal('0.00')
             )
         else:
             deposit = Decimal('0.00')
 
         return self.total_fee - deposit
-
     # ========================================================
     # RETURNED DEPOSIT
     # ========================================================
