@@ -17,7 +17,7 @@
  
         <h5 class="fw-bold mb-1"> 
           <i class="bi bi-calendar-plus me-2 text-primary"></i>
-          Book an Amenity 
+          Book a facility 
         </h5> 
 
         <p class="text-muted small mb-4">
@@ -43,81 +43,27 @@
 
             {% if user.role == 'HOMEOWNER' %} 
 
-            <div class="col-6"> 
-              <div class="text-muted small">Capacity</div> 
-              <div class="fw-semibold">
-                {{ amenity.capacity }} pax
-              </div> 
-            </div> 
-
-            <div class="col-6"> 
-              <div class="text-muted small">
-                Security Deposit
-              </div> 
-
-              <div class="fw-semibold text-success"> 
-                {% if amenity.rate_member == 0 %}
-                  Free
-                {% else %}
-                  PHP {{ amenity.rate_member }}
-                {% endif %} 
-
-                <span class="text-muted fw-normal small d-block">
-                  (Refundable)
-                </span> 
-              </div> 
-            </div> 
-
-            {% else %} 
-
-            <div class="col-4"> 
-              <div class="text-muted small">
-                Capacity
-              </div> 
-
-              <div class="fw-semibold">
-                {{ amenity.capacity }} pax
-              </div> 
-            </div> 
-
-            <div class="col-4"> 
-              <div class="text-muted small">
-                Member Rate
-              </div> 
-
-              <div class="fw-semibold text-success"> 
-                {% if amenity.rate_member == 0 %}
-                  Free
-                {% else %}
-                  PHP {{ amenity.rate_member }}
-                {% endif %} 
-              </div> 
-            </div> 
-
-            <div class="col-4"> 
-              <div class="text-muted small">
-                Non-Member
-              </div> 
-
-              <div class="fw-semibold"> 
-                {% if amenity.rate_non_member == 0 %}
-                  Free
-                {% else %}
-                  PHP {{ amenity.rate_non_member }}
-                {% endif %} 
-              </div> 
-            </div> 
-            {% endif %}
-
-            <div class="col-12 mt-3">
-              <div class="text-muted small">Lights Fee</div>
-              <div class="fw-semibold">
-                PHP 100.00
-                <span class="text-muted fw-normal small">
-                  per started hour after 6:00 PM
-                </span>
+            <div class="row g-3">
+              <!-- Security Deposit  -->
+              <div class="col-md-6">
+                  <div class="text-muted small">Security Deposit</div>
+                  <div class="fw-semibold text-success">
+                      PHP {{ amenity.security_deposit|floatformat:2 }}
+                  </div>
+                  <div class="text-muted small">(Refundable)</div>
               </div>
-            </div>
+
+              <!-- Lights Fee  -->
+              <div class="col-md-6">
+                  <div class="text-muted small">Lights Fee</div>
+                  <div class="fw-semibold">
+                      PHP {{ amenity.lights_fee|floatformat:2 }}
+                  </div>
+                  <div class="text-muted small">
+                      per started hour after 6:00 PM
+                  </div>
+              </div>
+          </div>
 
           </div>
   
