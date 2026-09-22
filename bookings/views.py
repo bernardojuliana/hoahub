@@ -703,7 +703,7 @@ def admin_bookings_list(request):
     """
 
     # Automatically cancel any pending bookings that have past dates
-    auto_cancel_pending_bookings()()
+    auto_cancel_pending_bookings()
 
     # Get status and category filters from query parameters
     status_filter = request.GET.get('status', 'PENDING')
