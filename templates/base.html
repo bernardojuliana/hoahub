@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}HOA Hub{% endblock %} | HOA Management System</title>
+  <title>{% block title %}Del Nacia Ville 4{% endblock %} | HOA Management System</title>
 
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
@@ -244,7 +244,7 @@
     <div class="sidebar-brand">
       <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
         <i class="bi bi-house-fill fs-5"></i>
-        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+        <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
       </a>
       <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
     </div>
@@ -401,7 +401,7 @@
     <div class="sidebar-brand">
       <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
         <i class="bi bi-house-fill fs-5"></i>
-        <span class="fw-bold" style="font-size:1rem;">HOA Hub</span>
+        <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
       </a>
       <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
     </div>
@@ -487,7 +487,7 @@
     <header class="member-topbar">
       <div class="text-muted small d-flex align-items-center gap-1">
         <i class="bi bi-house text-secondary"></i>
-        <span class="text-secondary ms-1">HOA Hub</span>
+        <span class="text-secondary ms-1">DNV4 </span>
       </div>
       <div class="d-flex align-items-center gap-2">
         {% if user.is_authenticated %}
@@ -538,14 +538,14 @@
 {% if user.is_authenticated and user.role == 'ADMIN' %}
     </main>
     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
-      &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+      &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
     </footer>
   </div>
 </div>
 {% else %}
     </main>
     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
-      &copy; {% now "Y" %} HOA Hub — Homeowners Association Management System
+      &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
     </footer>
   </div>
 </div>
