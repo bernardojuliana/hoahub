@@ -40,6 +40,7 @@ from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
+from community.models import Notification
 from community.services import notify_admins, notify_user
 
 
@@ -840,15 +841,51 @@ def paymongo_webhook(request):
             status=404
         )
 
-    # Prevent duplicate processing.
+    # Prevent duplicate payment processing.
+    # If PayMongo retries the webhook, make sure the notifications
+    # still exist but do not create duplicates.
     if transaction.status == PayMongoTransactionStatus.PAID:
 
-        # Still save payment_id if an older transaction
-        # somehow became PAID without it.
         if not transaction.payment_id and payment_id:
             transaction.payment_id = payment_id
             transaction.save(
                 update_fields=["payment_id"]
+            )
+
+        payment_notification_title = "Payment successful"
+        payment_notification_message = (
+            f"Your payment for "
+            f"{transaction.due.get_due_type_display()} "
+            f"has been successfully received."
+        )
+
+        if not Notification.objects.filter(
+            recipient=transaction.due.member,
+            title=payment_notification_title,
+            message=payment_notification_message,
+        ).exists():
+            notify_user(
+                transaction.due.member,
+                payment_notification_title,
+                payment_notification_message,
+                "/payments/",
+            )
+
+        admin_notification_message = (
+            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
+            f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+        )
+
+        if not Notification.objects.filter(
+            title="Payment received",
+            message=admin_notification_message,
+        ).filter(
+            recipient__role=UserRole.ADMIN,
+        ).exists():
+            notify_admins(
+                "Payment received",
+                admin_notification_message,
+                "/payments/admin/submissions/",
             )
 
         return JsonResponse(
@@ -954,15 +991,29 @@ def paymongo_webhook(request):
     # NOTIFY MEMBER
     # =========================================================
 
+    payment_notification_title = "Payment successful"
+    payment_notification_message = (
+        f"Your payment for "
+        f"{transaction.due.get_due_type_display()} "
+        f"has been successfully received."
+    )
+
+    # Notify the member.
     notify_user(
         transaction.due.member,
-        "Payment successful",
-        (
-            f"Your payment for "
-            f"{transaction.due.get_due_type_display()} "
-            f"has been successfully received."
-        ),
+        payment_notification_title,
+        payment_notification_message,
         "/payments/",
+    )
+
+    # Notify all active admins.
+    notify_admins(
+        "Payment received",
+        (
+            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
+            f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+        ),
+        "/payments/admin/submissions/",
     )
 
     return JsonResponse(

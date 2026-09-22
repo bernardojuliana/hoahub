@@ -35,7 +35,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from .models import (
     Amenity,
@@ -66,6 +66,106 @@ from community.services import (
     notify_admins,
     notify_user,
 )
+
+
+# ============================================================
+# HELPER — SYNC PAYMONGO BOOKING REFUNDS
+# ============================================================
+
+def sync_pending_paymongo_booking_refunds():
+    """
+    Checks bookings whose PayMongo refund was already requested
+    but whose webhook has not yet updated deposit_status.
+
+    If PayMongo reports the refund as succeeded, mark the booking
+    RETURNED immediately and create the same member/admin
+    notifications used by the webhook.
+    """
+
+    pending_bookings = (
+        Booking.objects
+        .filter(
+            deposit_status='PENDING',
+            deposit_return_reference__startswith='re_',
+        )
+        .select_related('member', 'amenity')
+    )
+
+    for booking in pending_bookings:
+
+        refund_id = booking.deposit_return_reference
+
+        try:
+            response = requests.get(
+                f"https://api.paymongo.com/v1/refunds/{refund_id}",
+                auth=(
+                    settings.PAYMONGO_SECRET_KEY,
+                    ""
+                ),
+                timeout=15,
+            )
+
+            if response.status_code >= 400:
+                continue
+
+            data = response.json()
+            refund_data = data.get("data", {})
+            refund_attributes = refund_data.get("attributes", {})
+            refund_status = refund_attributes.get("status")
+
+        except (requests.RequestException, ValueError):
+            continue
+
+        if refund_status != "succeeded":
+            continue
+
+        # Prevent duplicate updates/notifications.
+        if booking.deposit_status == "RETURNED":
+            continue
+
+        booking.deposit_status = "RETURNED"
+        booking.deposit_return_method = "PayMongo"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. "
+            f"Refund ID: {refund_id}."
+        )
+
+        booking.save(
+            update_fields=[
+                "deposit_status",
+                "deposit_return_method",
+                "deposit_returned_at",
+                "deposit_return_remarks",
+            ]
+        )
+
+        member_name = (
+            booking.member.get_full_name()
+            or booking.member.username
+        )
+
+        notify_user(
+            booking.member,
+            "Booking refund successful",
+            (
+                f"Your refund for {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"has been successfully refunded through PayMongo."
+            ),
+            "/bookings/my-bookings/",
+        )
+
+        notify_admins(
+            "Booking refund completed",
+            (
+                f"{member_name}'s refund for "
+                f"{booking.amenity.name} on "
+                f"{booking.booking_date} was successfully "
+                f"refunded through PayMongo."
+            ),
+            "/bookings/admin/requests/?category=facility&status=APPROVED",
+        )
 
 # ============================================================
 # HELPER — AUTO-CANCEL PENDING BOOKINGS
@@ -164,27 +264,6 @@ def auto_cancel_pending_bookings():
                 ),
                 '/bookings/my-bookings/',
             )
-# ============================================================
-# HELPER — CHECK WHETHER BOOKING HAS ALREADY STARTED
-# ============================================================
-
-def booking_is_before_start(booking):
-    """Return True only when the booking has not started yet."""
-    if not booking.booking_date or not booking.start_time:
-        return False
-
-    today = timezone.localdate()
-
-    if booking.booking_date > today:
-        return True
-
-    if booking.booking_date < today:
-        return False
-
-    # Same day: compare against the current local time.
-    return timezone.localtime().time() < booking.start_time
-
-
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
@@ -317,11 +396,12 @@ def booking_submit(request, amenity_id):
                 booking.amenity = amenity
                 booking.status = BookingStatus.PENDING
 
-                # The security deposit becomes PENDING only after
-                # the booking has actually been paid.
-                # A newly submitted/unpaid booking must not show
-                # "Pending Return".
-                booking.deposit_status = 'NOT_REQUIRED'
+                # Refundable booking deposit for both homeowners and tenants
+                if (
+                    amenity.security_deposit
+                    and amenity.security_deposit > 0
+                ):
+                    booking.deposit_status = 'PENDING'
                 booking.save()
 
                 messages.success(
@@ -455,97 +535,42 @@ def my_bookings(request):
         request.GET.get('page')
     )
 
-    # ============================================================
-    # FIND UNPAID APPROVED BOOKINGS
-    # ============================================================
-    #
-    # An approved booking gets a Due record. The member should still
-    # be able to pay even when the page is opened without
-    # ?payment_for=<booking_id>.
-    #
-    # We also build unpaid_booking_ids so the table can show a
-    # Pay button directly beside every approved/unpaid booking.
-
     payment_booking = None
     payment_due = None
-    unpaid_booking_ids = set()
 
-    approved_bookings = (
-        bookings_qs
-        .filter(status=BookingStatus.APPROVED)
-        .select_related('amenity')
-    )
+    payment_booking_id = request.GET.get('payment_for')
 
-    unpaid_dues = (
-        Due.objects
-        .filter(
-            member=request.user,
-            due_type=DueType.AMENITY,
-            is_paid=False,
-        )
-        .order_by('-date_created')
-    )
+    if payment_booking_id:
 
-    for approved_booking in approved_bookings:
-        if approved_booking.total_fee <= 0:
-            continue
-
-        expected_description = (
-            f"Amenity booking: "
-            f"{approved_booking.amenity.name} "
-            f"on "
-            f"{approved_booking.booking_date} "
-            f"("
-            f"{approved_booking.time_range_display()}"
-            f")"
-        )
-
-        matching_due = (
-            unpaid_dues
+        payment_booking = (
+            Booking.objects
             .filter(
-                amount=approved_booking.total_fee,
-                description=expected_description,
+                id=payment_booking_id,
+                member=request.user,
+            )
+            .select_related(
+                'amenity'
             )
             .first()
         )
 
-        if matching_due:
-            unpaid_booking_ids.add(approved_booking.id)
-
-            # If the member explicitly selected a booking, use it.
-            if str(approved_booking.id) == request.GET.get('payment_for'):
-                payment_booking = approved_booking
-                payment_due = matching_due
-
-    # If there is no explicit payment_for, automatically show the
-    # first approved booking that still has an unpaid Due.
-    if not payment_booking:
-        for approved_booking in approved_bookings:
-            if approved_booking.id not in unpaid_booking_ids:
-                continue
-
-            expected_description = (
-                f"Amenity booking: "
-                f"{approved_booking.amenity.name} "
-                f"on "
-                f"{approved_booking.booking_date} "
-                f"("
-                f"{approved_booking.time_range_display()}"
-                f")"
-            )
+        if payment_booking and payment_booking.total_fee > 0:
 
             payment_due = (
-                unpaid_dues
+                Due.objects
                 .filter(
-                    amount=approved_booking.total_fee,
-                    description=expected_description,
+                    member=request.user,
+                    due_type=DueType.AMENITY,
+                    amount=payment_booking.total_fee,
+                    is_paid=False,
+                    description__startswith=(
+                        f"Amenity booking: "
+                        f"{payment_booking.amenity.name}"
+                    ),
                 )
+                .order_by('-date_created')
                 .first()
             )
-
-            if payment_due:
-                payment_booking = approved_booking
-                break
 
     return render(
         request,
@@ -555,7 +580,6 @@ def my_bookings(request):
             'page_obj': page_obj,
             'payment_booking': payment_booking,
             'payment_due': payment_due,
-            'unpaid_booking_ids': unpaid_booking_ids,
         }
     )
 # ------------------------------------------------------------
@@ -574,19 +598,10 @@ def booking_cancel(request, booking_id):
         member=request.user
     )
 
-    # Only pending and approved bookings can be cancelled.
-    # Compare the stored database value directly so an approved
-    # booking is not incorrectly rejected because of enum/string handling.
-    booking_status = str(booking.status).upper()
-
-    allowed_statuses = {
-        str(BookingStatus.PENDING).upper(),
-        str(BookingStatus.APPROVED).upper(),
-        getattr(BookingStatus.PENDING, 'value', str(BookingStatus.PENDING)).upper(),
-        getattr(BookingStatus.APPROVED, 'value', str(BookingStatus.APPROVED)).upper(),
-    }
-
-    if booking_status not in allowed_statuses:
+    if booking.status not in [
+        BookingStatus.PENDING,
+        BookingStatus.APPROVED,
+    ]:
 
         messages.warning(
             request,
@@ -819,6 +834,10 @@ def admin_bookings_list(request):
     # Automatically cancel any pending bookings that have past dates
     auto_cancel_pending_bookings()
 
+    # Sync PayMongo refunds whose webhook has not yet updated
+    # the booking record.
+    sync_pending_paymongo_booking_refunds()
+
     # Get status and category filters from query parameters
     status_filter = request.GET.get('status', 'PENDING')
     category_filter = request.GET.get('category', 'facility')
@@ -983,11 +1002,14 @@ def admin_approve_booking(
                 BookingStatus.APPROVED
             )
 
-            # Approval does not mean the booking has been paid.
-            # Keep the deposit as NOT_REQUIRED until the PayMongo
-            # payment is actually completed. The payment webhook
-            # should change it to PENDING after successful payment.
-            approved.deposit_status = 'NOT_REQUIRED'
+            # A booking with a security deposit must remain in
+            # PENDING refund state until the deposit is actually
+            # returned or otherwise resolved.
+            if (
+                approved.amenity.security_deposit
+                and approved.amenity.security_deposit > 0
+            ):
+                approved.deposit_status = 'PENDING'
 
             approved.save()
 
@@ -998,51 +1020,37 @@ def admin_approve_booking(
 
             if approved.total_fee > 0:
 
-                # =================================================
-                # CREATE/REUSE THE UNPAID DUE FOR THIS BOOKING
-                # =================================================
-                # Do NOT rely on get_or_create() alone here.
-                # If an old matching Due is already PAID, get_or_create()
-                # would return that paid record and would NOT create a
-                # new unpaid Due. The approved booking would then disappear
-                # from My Payments because My Payments only shows
-                # is_paid=False dues.
+                Due.objects.get_or_create(
 
-                due_description = (
-                    f"Amenity booking: "
-                    f"{approved.amenity.name} "
-                    f"on "
-                    f"{approved.booking_date} "
-                    f"("
-                    f"{approved.time_range_display()}"
-                    f")"
+                    member=
+                        approved.member,
+
+                    due_type=
+                        DueType.AMENITY,
+
+                    description=(
+                        f"Amenity booking: "
+                        f"{approved.amenity.name} "
+                        f"on "
+                        f"{approved.booking_date} "
+                        f"("
+                        f"{approved.time_range_display()}"
+                        f")"
+                    ),
+
+                    defaults={
+
+                        'amount':
+                            approved.total_fee,
+
+                        'due_date':
+                            (
+                                timezone.now().date()
+                                +
+                                timedelta(days=7)
+                            ),
+                    }
                 )
-
-                existing_unpaid_due = (
-                    Due.objects
-                    .filter(
-                        member=approved.member,
-                        due_type=DueType.AMENITY,
-                        amount=approved.total_fee,
-                        description=due_description,
-                        is_paid=False,
-                    )
-                    .order_by('-date_created')
-                    .first()
-                )
-
-                if not existing_unpaid_due:
-                    Due.objects.create(
-                        member=approved.member,
-                        due_type=DueType.AMENITY,
-                        amount=approved.total_fee,
-                        description=due_description,
-                        due_date=(
-                            timezone.now().date()
-                            + timedelta(days=7)
-                        ),
-                        is_paid=False,
-                    )
 
 
             messages.success(
@@ -1090,16 +1098,11 @@ def admin_return_deposit(
     booking_id
 ):
     """
-    Refund a booking through PayMongo.
+    Initiates a PayMongo refund for the refundable
+    homeowner booking deposit.
 
-    REFUND RULE:
-    1. Booking has NOT started yet:
-       Refund the FULL amount actually paid for the booking.
-    2. Booking has ALREADY started/been used:
-       Refund the SECURITY DEPOSIT ONLY.
-
-    The booking is marked as RETURNED only after PayMongo
-    confirms the refund through the webhook.
+    The booking is only marked RETURNED after
+    PayMongo sends a successful refund webhook.
     """
 
     booking = get_object_or_404(
@@ -1115,28 +1118,12 @@ def admin_return_deposit(
     if request.method != 'POST':
         return redirect('bookings:admin_bookings_list')
 
-    # A cancelled booking before its start time gets a FULL refund.
-    # An already-used booking gets SECURITY DEPOSIT ONLY.
-    before_start = booking_is_before_start(booking)
-
-    if before_start:
-        if booking.status != BookingStatus.CANCELLED:
-            messages.error(
-                request,
-                "Cancel the booking first before issuing a full refund."
-            )
-            return redirect('bookings:admin_bookings_list')
-
-    refund_amount = (
-        booking.total_fee
-        if before_start
-        else (booking.amenity.security_deposit or 0)
-    )
-
+    
+    refund_amount = booking.amenity.security_deposit or 0
     if refund_amount <= 0:
         messages.error(
             request,
-            "There is no refundable amount for this booking."
+            "There is no refundable deposit for this booking."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1182,7 +1169,6 @@ def admin_return_deposit(
         .filter(
             due=due,
             payment_id__isnull=False,
-            status='PAID',
         )
         .order_by('-date_created')
         .first()
@@ -1191,7 +1177,7 @@ def admin_return_deposit(
     if not paymongo_transaction:
         messages.error(
             request,
-            "No completed PayMongo payment was found for this booking."
+            "No PayMongo payment was found for this booking."
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1213,24 +1199,12 @@ def admin_return_deposit(
         )
         return redirect('bookings:admin_bookings_list')
 
-    # Never refund more than the amount actually paid.
-    if refund_amount > paymongo_transaction.amount:
-        messages.error(
-            request,
-            "The calculated refund is greater than the original payment."
-        )
-        return redirect('bookings:admin_bookings_list')
-
     # ============================================================
     # SEND REFUND REQUEST TO PAYMONGO
     # ============================================================
 
-    refund_amount_centavos = int(refund_amount * 100)
-
-    refund_type = (
-        "full booking refund"
-        if before_start
-        else "security deposit refund"
+    refund_amount_centavos = int(
+        refund_amount * 100
     )
 
     payload = {
@@ -1240,7 +1214,7 @@ def admin_return_deposit(
                 "payment_id": paymongo_transaction.payment_id,
                 "reason": "requested_by_customer",
                 "notes": (
-                    f"HOA {refund_type} "
+                    f"HOA booking deposit refund "
                     f"for booking #{booking.id}"
                 ),
             }
@@ -1257,7 +1231,7 @@ def admin_return_deposit(
             headers={
                 "Content-Type": "application/json",
                 "Idempotency-Key": (
-                    f"booking-refund-{booking.id}-{refund_amount_centavos}"
+                    f"booking-deposit-refund-{booking.id}"
                 ),
             },
             json=payload,
@@ -1302,7 +1276,9 @@ def admin_return_deposit(
             f"PayMongo refund failed: {error_message}"
         )
 
-        return redirect('bookings:admin_bookings_list')
+        return redirect(
+            'bookings:admin_bookings_list'
+        )
 
     # ============================================================
     # SAVE REFUND REFERENCE
@@ -1320,7 +1296,9 @@ def admin_return_deposit(
             request,
             "PayMongo did not return a refund ID."
         )
-        return redirect('bookings:admin_bookings_list')
+        return redirect(
+            'bookings:admin_bookings_list'
+        )
 
     refund_attributes = refund_data.get(
         "attributes",
@@ -1334,31 +1312,83 @@ def admin_return_deposit(
     booking.deposit_return_reference = refund_id
     booking.deposit_return_method = "PayMongo"
     booking.deposit_return_remarks = (
-        f"PayMongo {refund_type} requested. "
+        f"PayMongo refund requested. "
         f"Refund ID: {refund_id}. "
-        f"Refund amount: PHP {refund_amount:,.2f}. "
         f"Status: {refund_status or 'pending'}."
     )
 
-    # Do NOT mark RETURNED here.
-    # The webhook marks it returned only after PayMongo succeeds.
+    # If PayMongo already reports the refund as succeeded,
+    # update the booking immediately. Otherwise the webhook
+    # or admin-list sync will change it to RETURNED later.
+    if refund_status == "succeeded":
 
-    booking.save(
-        update_fields=[
-            "deposit_return_reference",
-            "deposit_return_method",
-            "deposit_return_remarks",
-        ]
-    )
-
-    messages.success(
-        request,
-        (
-            f"PayMongo {refund_type} request submitted "
-            f"for ₱{refund_amount:,.2f}. "
-            f"Waiting for PayMongo confirmation."
+        booking.deposit_status = "RETURNED"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. "
+            f"Refund ID: {refund_id}."
         )
-    )
+
+        booking.save(
+            update_fields=[
+                "deposit_return_reference",
+                "deposit_return_method",
+                "deposit_returned_at",
+                "deposit_status",
+                "deposit_return_remarks",
+            ]
+        )
+
+        member_name = (
+            booking.member.get_full_name()
+            or booking.member.username
+        )
+
+        notify_user(
+            booking.member,
+            "Booking refund successful",
+            (
+                f"Your refund for {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"has been successfully refunded through PayMongo."
+            ),
+            "/bookings/my-bookings/",
+        )
+
+        notify_admins(
+            "Booking refund completed",
+            (
+                f"{member_name}'s refund for "
+                f"{booking.amenity.name} on "
+                f"{booking.booking_date} was successfully "
+                f"refunded through PayMongo."
+            ),
+            "/bookings/admin/requests/?category=facility&status=APPROVED",
+        )
+
+        messages.success(
+            request,
+            f"PayMongo refund completed successfully for ₱{refund_amount:,.2f}."
+        )
+
+    else:
+
+        booking.save(
+            update_fields=[
+                "deposit_return_reference",
+                "deposit_return_method",
+                "deposit_return_remarks",
+            ]
+        )
+
+        messages.success(
+            request,
+            (
+                f"PayMongo refund request submitted successfully "
+                f"for ₱{refund_amount:,.2f}. "
+                f"Waiting for PayMongo confirmation."
+            )
+        )
 
     return redirect(
         'bookings:admin_bookings_list'

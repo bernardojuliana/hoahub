@@ -1,9 +1,10 @@
 <!--
-  FILE: templates/bookings/my_bookings.html
-  WHAT IT IS: Member booking history page
-  WHAT IT DOES: Shows the member all their booking requests and their statuses
-  WHY IT EXISTS: Members need to track their reservations and cancel if needed
+FILE: templates/bookings/my_bookings.html
+WHAT IT IS: Member booking history page
+WHAT IT DOES: Shows the member all their booking requests and their statuses
+WHY IT EXISTS: Members need to track their reservations, payments, refunds, and cancellation status
 -->
+
 {% extends "base.html" %}
 
 {% block title %}My Bookings{% endblock %}
@@ -14,13 +15,20 @@
   <h3 class="fw-bold mb-0">
     <i class="bi bi-calendar-check me-2 text-primary"></i>My Bookings
   </h3>
+
   <a href="{% url 'bookings:amenity_list' %}" class="btn btn-outline-primary btn-sm">
     <i class="bi bi-plus me-1"></i>Book an Amenity
   </a>
 </div>
 
+
+{# ========================================================= #}
+{# PAYMENT CARD                                               #}
+{# ========================================================= #}
+
 {% if payment_booking and payment_due and not payment_due.is_paid %}
 <div class="card border-primary shadow-sm mb-4">
+
   <div class="card-header bg-primary bg-opacity-10 border-primary py-2">
     <span class="fw-semibold text-primary">
       <i class="bi bi-credit-card me-1"></i>
@@ -29,9 +37,11 @@
   </div>
 
   <div class="card-body">
+
     <div class="row g-3 align-items-center">
 
       <div class="col-md-8">
+
         <div class="text-muted small">Booking</div>
         <div class="fw-semibold mb-2">
           {{ payment_booking.amenity.name }}
@@ -51,9 +61,11 @@
         <div class="fw-bold fs-4 text-danger">
           PHP {{ payment_due.amount|floatformat:2 }}
         </div>
+
       </div>
 
       <div class="col-md-4 text-md-end">
+
         <a
           href="{% url 'payments:paymongo_checkout' payment_due.id %}"
           class="btn btn-primary btn-lg"
@@ -65,18 +77,30 @@
         <div class="small text-muted mt-2">
           Secure payment via PayMongo
         </div>
+
       </div>
 
     </div>
+
   </div>
 </div>
 {% endif %}
 
+
+{# ========================================================= #}
+{# BOOKINGS TABLE                                             #}
+{# ========================================================= #}
+
 {% if bookings %}
+
 <div class="card border-0 shadow-sm">
+
   <div class="card-body p-0">
+
     <div class="table-responsive">
+
       <table class="table table-hover align-middle mb-0">
+
         <thead class="table-light">
           <tr>
             <th>Amenity</th>
@@ -84,105 +108,275 @@
             <th>Time</th>
             <th>Purpose</th>
             <th>Total to Pay</th>
-            <th>Deposit Return</th>
+            <th>Deposit / Refund</th>
             <th>Status</th>
             <th>Remarks</th>
             <th>Actions</th>
           </tr>
         </thead>
+
         <tbody>
+
           {% for booking in bookings %}
+
           <tr>
-            <td class="fw-semibold">{{ booking.amenity.name }}</td>
-            <td>{{ booking.booking_date|date:"M d, Y" }}</td>
-            <td>{{ booking.time_range_display }}</td>
-            <td class="text-muted small">{{ booking.purpose|truncatechars:40 }}</td>
+
             <td class="fw-semibold">
+              {{ booking.amenity.name }}
+            </td>
+
+            <td>
+              {{ booking.booking_date|date:"M d, Y" }}
+            </td>
+
+            <td>
+              {{ booking.time_range_display }}
+            </td>
+
+            <td class="text-muted small">
+              {{ booking.purpose|truncatechars:40 }}
+            </td>
+
+
+            {# ------------------------------------------------- #}
+            {# TOTAL FEE                                          #}
+            {# ------------------------------------------------- #}
+
+            <td class="fw-semibold">
+
               {% if booking.total_fee %}
+
                 {% if booking.amenity.security_deposit %}
-                    <div class="small text-muted">
-                        Includes refundable deposit: PHP {{ booking.amenity.security_deposit|floatformat:2 }}
-                    </div>
+                  <div class="small text-muted">
+                    Includes refundable deposit:
+                    PHP {{ booking.amenity.security_deposit|floatformat:2 }}
+                  </div>
                 {% endif %}
+
                 ₱{{ booking.total_fee|floatformat:2 }}
+
               {% else %}
+
                 <span class="text-success">Free</span>
+
               {% endif %}
+
             </td>
+
+
+            {# ------------------------------------------------- #}
+            {# DEPOSIT / REFUND STATUS                            #}
+            {# ------------------------------------------------- #}
+
             <td>
-              {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
-                <span class="text-muted small">Not Required</span>
-              {% elif booking.deposit_status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending Return</span>
-              {% elif booking.deposit_status == 'RETURNED' %}
-                <span class="badge bg-success">Returned</span>
+
+              {% if booking.deposit_status == 'RETURNED' %}
+
+                <span class="badge bg-success">
+                  <i class="bi bi-check-circle me-1"></i>Refunded
+                </span>
+
                 {% if booking.deposit_return_method %}
-                  <div class="small text-muted mt-1">{{ booking.deposit_return_method }}</div>
+                  <div class="small text-muted mt-1">
+                    Method: {{ booking.deposit_return_method }}
+                  </div>
                 {% endif %}
+
                 {% if booking.deposit_return_reference %}
-                  <div class="small text-muted">Ref: {{ booking.deposit_return_reference }}</div>
+                  <div class="small text-muted">
+                    Ref: {{ booking.deposit_return_reference }}
+                  </div>
                 {% endif %}
+
                 {% if booking.deposit_returned_at %}
-                  <div class="small text-muted">{{ booking.deposit_returned_at|date:"M d, Y h:i A" }}</div>
+                  <div class="small text-muted">
+                    {{ booking.deposit_returned_at|date:"M d, Y h:i A" }}
+                  </div>
                 {% endif %}
+
+                {% if booking.deposit_return_remarks %}
+                  <div class="small text-muted mt-1">
+                    {{ booking.deposit_return_remarks }}
+                  </div>
+                {% endif %}
+
                 {% if booking.deposit_return_proof %}
-                  <a href="{{ booking.deposit_return_proof.url }}" class="small" target="_blank">View proof</a>
+                  <a
+                    href="{{ booking.deposit_return_proof.url }}"
+                    class="small"
+                    target="_blank"
+                  >
+                    View proof
+                  </a>
                 {% endif %}
+
+
+              {% elif booking.deposit_status == 'PENDING' %}
+
+                <span class="badge bg-warning text-dark">
+                  <i class="bi bi-clock me-1"></i>Pending Refund
+                </span>
+
+
               {% elif booking.deposit_status == 'DEDUCTED' %}
-                <span class="badge bg-info text-dark">Deducted</span>
+
+                <span class="badge bg-info text-dark">
+                  Deducted
+                </span>
+
+
               {% elif booking.deposit_status == 'FORFEITED' %}
-                <span class="badge bg-danger">Forfeited</span>
+
+                <span class="badge bg-danger">
+                  Forfeited
+                </span>
+
+
               {% else %}
-                <span class="text-muted small">Not Required</span>
+
+                <span class="text-muted small">
+                  Not Required
+                </span>
+
               {% endif %}
+
             </td>
+
+
+            {# ------------------------------------------------- #}
+            {# BOOKING STATUS                                     #}
+            {# ------------------------------------------------- #}
+
             <td>
+
               {% if booking.status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending</span>
+
+                <span class="badge bg-warning text-dark">
+                  Pending
+                </span>
+
               {% elif booking.status == 'APPROVED' %}
-                <span class="badge bg-success">Approved</span>
+
+                <span class="badge bg-success">
+                  Approved
+                </span>
+
               {% elif booking.status == 'REJECTED' %}
-                <span class="badge bg-danger">Rejected</span>
+
+                <span class="badge bg-danger">
+                  Rejected
+                </span>
+
               {% else %}
-                <span class="badge bg-secondary">Cancelled</span>
+
+                <span class="badge bg-secondary">
+                  Cancelled
+                </span>
+
               {% endif %}
+
             </td>
-            <td class="text-muted small">{{ booking.admin_remarks|default:"—" }}</td>
+
+
+            {# ------------------------------------------------- #}
+            {# REMARKS                                            #}
+            {# ------------------------------------------------- #}
+
+            <td class="text-muted small">
+
+              {% if booking.deposit_status == 'RETURNED' and booking.deposit_return_remarks %}
+
+                {{ booking.deposit_return_remarks }}
+
+              {% else %}
+
+                {{ booking.admin_remarks|default:"—" }}
+
+              {% endif %}
+
+            </td>
+
+
+            {# ------------------------------------------------- #}
+            {# ACTIONS                                            #}
+            {# ------------------------------------------------- #}
+
             <td>
+
               {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
+
                 <a
                   href="{% url 'bookings:my_bookings' %}?payment_for={{ booking.id }}"
                   class="btn btn-primary btn-sm mb-1"
                 >
                   <i class="bi bi-credit-card me-1"></i>Pay
                 </a>
+
               {% endif %}
 
+
               {% if booking.status == 'PENDING' or booking.status == 'APPROVED' %}
-                <a href="{% url 'bookings:booking_cancel' booking.id %}" class="btn btn-outline-danger btn-sm">
+
+                <a
+                  href="{% url 'bookings:booking_cancel' booking.id %}"
+                  class="btn btn-outline-danger btn-sm"
+                >
                   <i class="bi bi-x-lg me-1"></i>Cancel
                 </a>
+
+              {% elif booking.deposit_status == 'RETURNED' %}
+
+                <span class="text-success small">
+                  <i class="bi bi-check-circle me-1"></i>Refund completed
+                </span>
+
               {% elif booking.id not in unpaid_booking_ids %}
+
                 <span class="text-muted small">—</span>
+
               {% endif %}
+
             </td>
+
           </tr>
+
           {% endfor %}
+
         </tbody>
+
       </table>
+
     </div>
+
   </div>
+
 </div>
 
 {% else %}
+
 <div class="card border-0 shadow-sm">
+
   <div class="card-body text-center py-5">
+
     <i class="bi bi-calendar text-muted" style="font-size:3rem;"></i>
+
     <h5 class="mt-3">No bookings yet</h5>
-    <p class="text-muted">You haven't made any reservation requests.</p>
-    <a href="{% url 'bookings:amenity_list' %}" class="btn btn-primary">Browse Amenities</a>
+
+    <p class="text-muted">
+      You haven't made any reservation requests.
+    </p>
+
+    <a
+      href="{% url 'bookings:amenity_list' %}"
+      class="btn btn-primary"
+    >
+      Browse Amenities
+    </a>
+
   </div>
+
 </div>
+
 {% endif %}
 
 
