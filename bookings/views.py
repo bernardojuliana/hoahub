@@ -98,7 +98,7 @@ def sync_pending_paymongo_booking_refunds():
 
         try:
             response = requests.get(
-                f"https://api.paymongo.com/v1/refunds/{refund_id}",
+                f"https://api.paymongo.com/refunds/{refund_id}",
                 auth=(
                     settings.PAYMONGO_SECRET_KEY,
                     ""
@@ -1094,6 +1094,8 @@ def admin_approve_booking(
 # HELPER — PAYMONGO REFUNDED AMOUNT
 # ============================================================
 
+_last_paymongo_refund_lookup_error = ""
+
 def get_paymongo_refunded_amount(payment_id):
     """
     Returns the total amount already refunded for a PayMongo payment.
@@ -1101,6 +1103,8 @@ def get_paymongo_refunded_amount(payment_id):
     PayMongo permits multiple partial refunds as long as their total
     does not exceed the original payment amount.
     """
+    global _last_paymongo_refund_lookup_error
+    _last_paymongo_refund_lookup_error = ""
     try:
         response = requests.get(
             "https://api.paymongo.com/refunds",
@@ -1113,6 +1117,11 @@ def get_paymongo_refunded_amount(payment_id):
         )
 
         if response.status_code >= 400:
+            try:
+                detail = response.json().get("errors", response.text)
+            except ValueError:
+                detail = response.text
+            _last_paymongo_refund_lookup_error = f"PayMongo {response.status_code}: {detail}"
             return None
 
         data = response.json()
@@ -1131,7 +1140,8 @@ def get_paymongo_refunded_amount(payment_id):
 
         return total.quantize(Decimal("0.01"))
 
-    except (requests.RequestException, ValueError, TypeError, ArithmeticError):
+    except (requests.RequestException, ValueError, TypeError, ArithmeticError) as exc:
+        _last_paymongo_refund_lookup_error = str(exc)
         return None
 
 
@@ -1300,7 +1310,8 @@ def admin_return_deposit(
     if already_refunded is None:
         messages.error(
             request,
-            "Unable to verify previous PayMongo refunds. Please try again."
+            "PayMongo refund verification failed. "
+            f"{_last_paymongo_refund_lookup_error or 'Check PAYMONGO_SECRET_KEY and payment ID.'}"
         )
         return redirect('bookings:admin_bookings_list')
 
@@ -1341,7 +1352,7 @@ def admin_return_deposit(
 
     try:
         response = requests.post(
-            "https://api.paymongo.com/v1/refunds",
+            "https://api.paymongo.com/refunds",
             auth=(
                 settings.PAYMONGO_SECRET_KEY,
                 ""
