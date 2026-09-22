@@ -201,7 +201,6 @@ class BookingForm(forms.ModelForm):
             'start_time',
             'end_time',
             'purpose',
-            'number_of_guests',
         ]
 
         widgets = {
@@ -234,12 +233,6 @@ class BookingForm(forms.ModelForm):
                 }
             ),
 
-            'number_of_guests': forms.NumberInput(
-                attrs={
-                    'class': 'form-control',
-                    'min': 1,
-                }
-            ),
         }
 
     def __init__(self, *args, amenity=None, **kwargs):
