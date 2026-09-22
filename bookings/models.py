@@ -103,6 +103,17 @@ class Amenity(models.Model):
         blank=True,
         help_text="Optional end time for free-use hours"
     )
+    available_from = models.TimeField(
+    null=True,
+    blank=True,
+    help_text="Earliest time the facility can be booked"
+)
+
+    available_until = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Latest time the facility can be booked"
+    )
 
     policies = models.TextField(
         blank=True,

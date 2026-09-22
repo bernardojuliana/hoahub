@@ -48,6 +48,7 @@ class AmenityForm(forms.ModelForm):
             'policies',
             'is_active',
             'photo',
+            'available_from', 'available_until',
         ]
 
         widgets = {
@@ -106,6 +107,7 @@ class AmenityForm(forms.ModelForm):
                     'placeholder': '0.00',
                 }
             ),
+            
 
             'lights_fee': forms.NumberInput(
                 attrs={
@@ -129,7 +131,14 @@ class AmenityForm(forms.ModelForm):
                     'type': 'time',
                 }
             ),
+            
+            'available_from': forms.TimeInput(
+                attrs={'class': 'form-control', 'type': 'time'}
+            ),
 
+            'available_until': forms.TimeInput(
+                attrs={'class': 'form-control', 'type': 'time'}
+            ),
             'policies': forms.Textarea(
                 attrs={
                     'class': 'form-control',
@@ -272,6 +281,30 @@ class BookingForm(forms.ModelForm):
             raise forms.ValidationError(
                 "End time must be after start time."
             )
+        
+        # --------------------------------------------------------
+        # Check facility availability hours
+        # --------------------------------------------------------
+
+        if self.amenity and start_time and end_time:
+
+            if (
+                self.amenity.available_from
+                and start_time < self.amenity.available_from
+            ):
+                raise forms.ValidationError(
+                    f"Booking cannot start before "
+                    f"{self.amenity.available_from.strftime('%I:%M %p')}."
+                )
+
+            if (
+                self.amenity.available_until
+                and end_time > self.amenity.available_until
+            ):
+                raise forms.ValidationError(
+                    f"Booking cannot end after "
+                    f"{self.amenity.available_until.strftime('%I:%M %p')}."
+                )
 
         # --------------------------------------------------------
         # Check booking conflict

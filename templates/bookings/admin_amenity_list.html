@@ -76,7 +76,7 @@
             <th>Member Rate</th>
 
             <th>Non-Member Rate</th>
-
+            <th>Per Hour</th>
             <th>Lights Fee</th>
 
             <th>Status</th>
@@ -170,6 +170,21 @@
 
               {% endif %}
 
+            </td>
+
+            <!-- =================================================
+                 PER HOUR RATE
+            ================================================== -->
+            
+            <td>
+              {% if amenity.hourly_rate == 0 %}
+                <span class="text-success">
+                  Free
+                </span>
+              {% else %}
+                PHP {{ amenity.hourly_rate|floatformat:2 }}
+                <div class="text-muted small">/ hour</div>
+              {% endif %}
             </td>
 
 

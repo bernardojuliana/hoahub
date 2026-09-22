@@ -295,24 +295,28 @@
         <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
       </ul>
       <div class="sidebar-section-label">Facilities & Assets</div>
-      {% url 'bookings:admin_amenity_list' as url_amenity_list %}
-      {% url 'assets:admin_asset_list' as url_assets %}
+
+      {% url 'bookings:amenity_list' as url_facilities %}
+      {% url 'assets:asset_list' as url_member_assets %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <!-- facilities (Basketball Court, Clubhouse) -->
-        <<li>
-          <a
-            href="{{ url_amenity_list }}"
-            class="nav-link {% if request.path == url_amenity_list %}active{% endif %}"
-          >
-            <i class="bi bi-building"></i> Facilities
-          </a>
-        </li>
-        <!-- Asset Inventory -->
-        <li>
-          <a href="{{ url_assets }}" class="nav-link {% if request.path == url_assets %}active{% endif %}">
-            <i class="bi bi-box-seam"></i> Asset Inventory
-          </a>
-        </li>
+
+          <li>
+              <a href="{{ url_facilities }}"
+                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
+                  <i class="bi bi-building"></i>
+                  Facilities
+              </a>
+          </li>
+
+          <li>
+              <a href="{{ url_member_assets }}"
+                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
+                  <i class="bi bi-box-seam"></i>
+                  Assets
+              </a>
+          </li>
+
       </ul>
       <div class="sidebar-section-label">Analytics</div>
       {% url 'dashboard:reports_home' as url_reports %}
@@ -427,22 +431,29 @@
       </ul>
       
        <div class="sidebar-section-label">Facilities & Assets</div>
-       <!-- Facilities -->
-  <li>
-    <a
-      href="{{ url_facilities }}"
-      class="nav-link {% if request.path == url_facilities %}active{% endif %}"
-    >
-      <i class="bi bi-building"></i>
-      Facilities
-    </a>
-  </li>
-        <!-- 2. Link for Amenities/Equipment  -->
-        <li>
-          <a href="{{ url_member_assets }}" class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
-            <i class="bi bi-box-seam"></i> Assets
-          </a>
-        </li>
+
+      {% url 'bookings:amenity_list' as url_facilities %}
+      {% url 'assets:asset_list' as url_member_assets %}
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+          <li>
+              <a href="{{ url_facilities }}"
+                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
+                  <i class="bi bi-building"></i>
+                  Facilities
+              </a>
+          </li>
+
+          <li>
+              <a href="{{ url_member_assets }}"
+                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
+                  <i class="bi bi-box-seam"></i>
+                  Assets
+              </a>
+          </li>
+
+      </ul>
         <!-- =========================================================
      ACCOUNT
 ========================================================== -->
