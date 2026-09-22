@@ -126,84 +126,46 @@
 
 
 
-                <!-- RATES -->
+                <<!-- RATES -->
                 <div class="row mt-2">
 
                     {% if user.role == 'HOMEOWNER' %}
 
+                        <!-- HOMEOWNER -->
                         <div class="col-12">
-
                             <div class="text-muted small">
                                 Member Rate
                             </div>
 
                             <div class="fw-semibold text-success">
-
                                 {% if amenity.rate_member == 0 %}
-
                                     Free
-
                                 {% else %}
-
-                                    PHP {{ amenity.rate_member }}
-
+                                    PHP {{ amenity.rate_member|floatformat:2 }}
                                 {% endif %}
-
                             </div>
-
                         </div>
 
                     {% else %}
 
-                        <div class="col-6">
-
+                        <!-- TENANT / NON-MEMBER -->
+                        <div class="col-12">
                             <div class="text-muted small">
-                                Member Rate
-                            </div>
-
-                            <div class="fw-semibold text-success">
-
-                                {% if amenity.rate_member == 0 %}
-
-                                    Free
-
-                                {% else %}
-
-                                    PHP {{ amenity.rate_member }}
-
-                                {% endif %}
-
-                            </div>
-
-                        </div>
-
-
-                        <div class="col-6">
-
-                            <div class="text-muted small">
-                                Non-Member Rate
+                                Rate
                             </div>
 
                             <div class="fw-semibold">
-
                                 {% if amenity.rate_non_member == 0 %}
-
                                     Free
-
                                 {% else %}
-
-                                    PHP {{ amenity.rate_non_member }}
-
+                                    PHP {{ amenity.rate_non_member|floatformat:2 }}
                                 {% endif %}
-
                             </div>
-
                         </div>
 
                     {% endif %}
 
                 </div>
-
                 <!-- =================================================
                      lights / FEES
                 ================================================== -->
@@ -219,12 +181,12 @@
                             PHP {{ amenity.lights_fee|floatformat:2 }}
                         {% endif %}
                     </div>
-
+                    {% if amenity.lights_start_time %}
                     <div class="text-muted small">
-                        per started hour after 6:00 PM
+                        per started hour after
+                        {{ amenity.lights_start_time|time:"h:i A" }}
                     </div>
-                </div>
-
+                    {% endif %}
 
                 <!-- DESCRIPTION -->
                 {% if amenity.description %}

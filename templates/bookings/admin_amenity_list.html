@@ -205,10 +205,13 @@
                 PHP {{ amenity.lights_fee|floatformat:2 }}
 
               {% endif %}
-
+              
+              {% if amenity.lights_start_time %}
               <div class="text-muted small">
-                / started hour after 6 PM
+                  / started hour after
+                  {{ amenity.lights_start_time|time:"h:i A" }}
               </div>
+              {% endif %}
 
             </td>
 
