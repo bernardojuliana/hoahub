@@ -18,14 +18,13 @@ Views defined here:
   admin_reject_payment → admin rejects a payment (member must resubmit)
 """
 
-from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.conf import settings
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
 import json
@@ -36,7 +35,7 @@ import re
 
 from bookings.models import Booking
 
-from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
+from .models import Due, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
@@ -729,7 +728,6 @@ def paymongo_webhook(request):
     )
 
     due_id = metadata.get("due_id")
-    member_id = metadata.get("member_id")
 
     if not due_id:
         return JsonResponse(
@@ -990,7 +988,11 @@ def admin_payments_list(request):
     return render(request, 'payments/admin_payments_list.html', {
         'payments':       page_obj,
         'page_obj':       page_obj,
-        'status_choices': PaymentStatus.choices,
+        'status_choices': [
+            (PaymentStatus.PENDING, 'Pending'),
+            (PaymentStatus.VERIFIED, 'Verified'),
+            (PaymentStatus.REJECTED, 'Rejected'),
+        ],
         'status_filter':  status_filter,
     })
 

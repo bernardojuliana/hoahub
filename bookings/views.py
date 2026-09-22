@@ -113,6 +113,17 @@ def auto_cancel_pending_bookings():
             '/bookings/my-bookings/',
         )
 
+        notify_admins(
+            "Booking automatically cancelled",
+            (
+                f"{booking.member.get_full_name() or booking.member.username}'s "
+                f"booking for {booking.amenity.name} on {booking.booking_date} "
+                f"was automatically cancelled because the booking date "
+                f"has already passed."
+            ),
+            '/bookings/admin/requests/',
+        )
+
     # ============================================================
     # 2. CANCEL PENDING BOOKINGS THAT CONFLICT
     #    WITH AN APPROVED BOOKING
@@ -163,6 +174,18 @@ def auto_cancel_pending_bookings():
                     f"booking for the same time has already been approved."
                 ),
                 '/bookings/my-bookings/',
+            )
+
+            notify_admins(
+                "Booking automatically cancelled",
+                (
+                    f"{pending.member.get_full_name() or pending.member.username}'s "
+                    f"booking for {pending.amenity.name} on {pending.booking_date} "
+                    f"({pending.time_range_display()}) was automatically "
+                    f"cancelled because another booking for the same time "
+                    f"has already been approved."
+                ),
+                '/bookings/admin/requests/',
             )
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
@@ -530,6 +553,31 @@ def booking_cancel(request, booking_id):
             )
 
             cancelled.save()
+
+            # Notify the member about the cancellation.
+            notify_user(
+                booking.member,
+                "Booking cancelled",
+                (
+                    f"Your booking for {booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()}) "
+                    f"has been cancelled."
+                ),
+                '/bookings/my-bookings/',
+            )
+
+            # Notify all active admins that the member cancelled.
+            notify_admins(
+                "Booking cancelled",
+                (
+                    f"{booking.member.get_full_name() or booking.member.username} "
+                    f"cancelled their booking for {booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()})."
+                ),
+                '/bookings/admin/requests/',
+            )
 
             messages.success(
                 request,
