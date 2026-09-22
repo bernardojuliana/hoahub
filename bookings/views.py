@@ -78,6 +78,8 @@ def auto_cancel_pending_bookings():
     1. The booking date has already passed.
     2. Another booking for the same amenity, date, and
        overlapping time has already been approved.
+
+    The member is notified when the booking is automatically cancelled.
     """
 
     today = timezone.now().date()
@@ -86,12 +88,30 @@ def auto_cancel_pending_bookings():
     # 1. CANCEL PENDING BOOKINGS WITH PAST DATES
     # ============================================================
 
-    Booking.objects.filter(
-        booking_date__lt=today,
-        status=BookingStatus.PENDING
-    ).update(
-        status=BookingStatus.CANCELLED
+    past_bookings = (
+        Booking.objects
+        .filter(
+            booking_date__lt=today,
+            status=BookingStatus.PENDING
+        )
+        .select_related('member', 'amenity')
     )
+
+    for booking in past_bookings:
+
+        booking.status = BookingStatus.CANCELLED
+        booking.save(update_fields=['status'])
+
+        notify_user(
+            booking.member,
+            "Booking automatically cancelled",
+            (
+                f"Your booking for {booking.amenity.name} "
+                f"on {booking.booking_date} was automatically "
+                f"cancelled because the booking date has already passed."
+            ),
+            '/bookings/my-bookings/',
+        )
 
     # ============================================================
     # 2. CANCEL PENDING BOOKINGS THAT CONFLICT
@@ -104,7 +124,7 @@ def auto_cancel_pending_bookings():
             status=BookingStatus.PENDING,
             booking_date__gte=today,
         )
-        .select_related('amenity')
+        .select_related('member', 'amenity')
     )
 
     for pending in pending_bookings:
@@ -128,9 +148,21 @@ def auto_cancel_pending_bookings():
         )
 
         if conflict_exists:
+
             pending.status = BookingStatus.CANCELLED
-            pending.save(
-                update_fields=['status']
+            pending.save(update_fields=['status'])
+
+            notify_user(
+                pending.member,
+                "Booking automatically cancelled",
+                (
+                    f"Your booking for {pending.amenity.name} "
+                    f"on {pending.booking_date} "
+                    f"({pending.time_range_display()}) "
+                    f"was automatically cancelled because another "
+                    f"booking for the same time has already been approved."
+                ),
+                '/bookings/my-bookings/',
             )
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
@@ -382,11 +414,8 @@ def my_bookings(request):
     Shows logged-in member's booking history.
     """
 
-    Booking.objects.filter(
-        booking_date__lt=timezone.now().date(),
-        status=BookingStatus.PENDING
-    ).update(status=BookingStatus.CANCELLED)
-
+    auto_cancel_pending_bookings()
+    
     bookings_qs = (
         Booking.objects
         .filter(
