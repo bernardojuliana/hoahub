@@ -212,15 +212,13 @@ def booking_submit(request, amenity_id):
                 booking.amenity = amenity
                 booking.status = BookingStatus.PENDING
 
-                # Refundable booking deposit for homeowners
+                # Refundable booking deposit for both homeowners and tenants
                 if (
-                    request.user.role == UserRole.HOMEOWNER
-                    and amenity.security_deposit
+                    amenity.security_deposit
                     and amenity.security_deposit > 0
                 ):
                     booking.deposit_status = 'PENDING'
-
-                booking.save()
+                    booking.save()
 
                 messages.success(
                     request,
@@ -921,17 +919,7 @@ def admin_return_deposit(
     if request.method != 'POST':
         return redirect('bookings:admin_bookings_list')
 
-    # ============================================================
-    # ONLY HOMEOWNER DEPOSITS ARE REFUNDABLE
-    # ============================================================
-
-    if booking.member.role != UserRole.HOMEOWNER:
-        messages.error(
-            request,
-            "Only homeowner booking deposits can be refunded."
-        )
-        return redirect('bookings:admin_bookings_list')
-
+    
     refund_amount = booking.amenity.security_deposit or 0
     if refund_amount <= 0:
         messages.error(

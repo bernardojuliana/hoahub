@@ -476,13 +476,12 @@ class Booking(models.Model):
         # SECURITY DEPOSIT
         # ----------------------------------------------------
 
-        if self.member.role == 'HOMEOWNER':
-            deposit = (
-                self.amenity.security_deposit
-                or Decimal('0.00')
-            )
-        else:
-            deposit = Decimal('0.00')
+        # Both HOMEOWNER and TENANT pay the security deposit.
+        deposit = (
+            self.amenity.security_deposit
+            or Decimal('0.00')
+        )
+
         return fee + deposit
             
     # ========================================================
