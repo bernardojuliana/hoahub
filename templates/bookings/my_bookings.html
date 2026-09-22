@@ -110,7 +110,9 @@
               {% endif %}
             </td>
             <td>
-              {% if booking.deposit_status == 'PENDING' %}
+              {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
+                <span class="text-muted small">Not Required</span>
+              {% elif booking.deposit_status == 'PENDING' %}
                 <span class="badge bg-warning text-dark">Pending Return</span>
               {% elif booking.deposit_status == 'RETURNED' %}
                 <span class="badge bg-success">Returned</span>
@@ -147,12 +149,21 @@
             </td>
             <td class="text-muted small">{{ booking.admin_remarks|default:"—" }}</td>
             <td>
+              {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
+                <a
+                  href="{% url 'bookings:my_bookings' %}?payment_for={{ booking.id }}"
+                  class="btn btn-primary btn-sm mb-1"
+                >
+                  <i class="bi bi-credit-card me-1"></i>Pay
+                </a>
+              {% endif %}
+
               {% if booking.status == 'PENDING' or booking.status == 'APPROVED' %}
-              <a href="{% url 'bookings:booking_cancel' booking.id %}" class="btn btn-outline-danger btn-sm">
-                <i class="bi bi-x-lg me-1"></i>Cancel
-              </a>
-              {% else %}
-              <span class="text-muted small">—</span>
+                <a href="{% url 'bookings:booking_cancel' booking.id %}" class="btn btn-outline-danger btn-sm">
+                  <i class="bi bi-x-lg me-1"></i>Cancel
+                </a>
+              {% elif booking.id not in unpaid_booking_ids %}
+                <span class="text-muted small">—</span>
               {% endif %}
             </td>
           </tr>

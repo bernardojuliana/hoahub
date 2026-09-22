@@ -317,12 +317,11 @@ def booking_submit(request, amenity_id):
                 booking.amenity = amenity
                 booking.status = BookingStatus.PENDING
 
-                # Refundable booking deposit for both homeowners and tenants
-                if (
-                    amenity.security_deposit
-                    and amenity.security_deposit > 0
-                ):
-                    booking.deposit_status = 'PENDING'
+                # The security deposit becomes PENDING only after
+                # the booking has actually been paid.
+                # A newly submitted/unpaid booking must not show
+                # "Pending Return".
+                booking.deposit_status = 'NOT_REQUIRED'
                 booking.save()
 
                 messages.success(
@@ -456,42 +455,97 @@ def my_bookings(request):
         request.GET.get('page')
     )
 
+    # ============================================================
+    # FIND UNPAID APPROVED BOOKINGS
+    # ============================================================
+    #
+    # An approved booking gets a Due record. The member should still
+    # be able to pay even when the page is opened without
+    # ?payment_for=<booking_id>.
+    #
+    # We also build unpaid_booking_ids so the table can show a
+    # Pay button directly beside every approved/unpaid booking.
+
     payment_booking = None
     payment_due = None
+    unpaid_booking_ids = set()
 
-    payment_booking_id = request.GET.get('payment_for')
+    approved_bookings = (
+        bookings_qs
+        .filter(status=BookingStatus.APPROVED)
+        .select_related('amenity')
+    )
 
-    if payment_booking_id:
+    unpaid_dues = (
+        Due.objects
+        .filter(
+            member=request.user,
+            due_type=DueType.AMENITY,
+            is_paid=False,
+        )
+        .order_by('-date_created')
+    )
 
-        payment_booking = (
-            Booking.objects
+    for approved_booking in approved_bookings:
+        if approved_booking.total_fee <= 0:
+            continue
+
+        expected_description = (
+            f"Amenity booking: "
+            f"{approved_booking.amenity.name} "
+            f"on "
+            f"{approved_booking.booking_date} "
+            f"("
+            f"{approved_booking.time_range_display()}"
+            f")"
+        )
+
+        matching_due = (
+            unpaid_dues
             .filter(
-                id=payment_booking_id,
-                member=request.user,
-            )
-            .select_related(
-                'amenity'
+                amount=approved_booking.total_fee,
+                description=expected_description,
             )
             .first()
         )
 
-        if payment_booking and payment_booking.total_fee > 0:
+        if matching_due:
+            unpaid_booking_ids.add(approved_booking.id)
+
+            # If the member explicitly selected a booking, use it.
+            if str(approved_booking.id) == request.GET.get('payment_for'):
+                payment_booking = approved_booking
+                payment_due = matching_due
+
+    # If there is no explicit payment_for, automatically show the
+    # first approved booking that still has an unpaid Due.
+    if not payment_booking:
+        for approved_booking in approved_bookings:
+            if approved_booking.id not in unpaid_booking_ids:
+                continue
+
+            expected_description = (
+                f"Amenity booking: "
+                f"{approved_booking.amenity.name} "
+                f"on "
+                f"{approved_booking.booking_date} "
+                f"("
+                f"{approved_booking.time_range_display()}"
+                f")"
+            )
 
             payment_due = (
-                Due.objects
+                unpaid_dues
                 .filter(
-                    member=request.user,
-                    due_type=DueType.AMENITY,
-                    amount=payment_booking.total_fee,
-                    is_paid=False,
-                    description__startswith=(
-                        f"Amenity booking: "
-                        f"{payment_booking.amenity.name}"
-                    ),
+                    amount=approved_booking.total_fee,
+                    description=expected_description,
                 )
-                .order_by('-date_created')
                 .first()
             )
+
+            if payment_due:
+                payment_booking = approved_booking
+                break
 
     return render(
         request,
@@ -501,6 +555,7 @@ def my_bookings(request):
             'page_obj': page_obj,
             'payment_booking': payment_booking,
             'payment_due': payment_due,
+            'unpaid_booking_ids': unpaid_booking_ids,
         }
     )
 # ------------------------------------------------------------
@@ -928,13 +983,11 @@ def admin_approve_booking(
                 BookingStatus.APPROVED
             )
 
-            # Keep the refundable security deposit active for
-            # both homeowners and tenants when a deposit exists.
-            if (
-                approved.amenity.security_deposit
-                and approved.amenity.security_deposit > 0
-            ):
-                approved.deposit_status = 'PENDING'
+            # Approval does not mean the booking has been paid.
+            # Keep the deposit as NOT_REQUIRED until the PayMongo
+            # payment is actually completed. The payment webhook
+            # should change it to PENDING after successful payment.
+            approved.deposit_status = 'NOT_REQUIRED'
 
             approved.save()
 
