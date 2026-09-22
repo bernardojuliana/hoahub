@@ -178,47 +178,71 @@ def booking_submit(request, amenity_id):
                 commit=False
             )
 
-            booking.member = (
-                request.user
-            )
+            # ============================================================
+            # CHECK ADMIN-DEFINED AVAILABLE BOOKING TIME
+            # ============================================================
 
-            booking.amenity = (
-                amenity
-            )
-
-            booking.status = (
-                BookingStatus.PENDING
-            )
-            
-        # Refundable booking fee for homeowners
-        if (
-            request.user.role == UserRole.HOMEOWNER
-            and amenity.rate_member > 0
+            if (
+                amenity.available_from
+                and booking.start_time < amenity.available_from
             ):
-            booking.deposit_status = 'PENDING'
-            booking.save()
-           
-            messages.success(
-                request,
-                f"Your booking request for "
-                f"'{amenity.name}' has been submitted. "
-                f"Please wait for admin approval."
-            )
+                form.add_error(
+                    'start_time',
+                    f"Booking cannot start before "
+                    f"{amenity.available_from.strftime('%I:%M %p')}."
+                )
 
-            notify_admins(
-                "New booking request",
-                (
-                    f"{request.user.get_full_name() or request.user.username} "
-                    f"requested {amenity.name} "
-                    f"on {booking.booking_date}."
-                ),
-                '/bookings/admin/requests/',
-            )
+            elif (
+                amenity.available_until
+                and booking.end_time > amenity.available_until
+            ):
+                form.add_error(
+                    'end_time',
+                    f"Booking cannot end after "
+                    f"{amenity.available_until.strftime('%I:%M %p')}."
+                )
 
-            return redirect(
-                f"{reverse('bookings:my_bookings')}"
-                f"?payment_for={booking.id}"
-            )
+            # ============================================================
+            # SAVE ONLY IF WITHIN AVAILABLE TIME
+            # ============================================================
+
+            if not form.errors:
+
+                booking.member = request.user
+                booking.amenity = amenity
+                booking.status = BookingStatus.PENDING
+
+                # Refundable booking deposit for homeowners
+                if (
+                    request.user.role == UserRole.HOMEOWNER
+                    and amenity.security_deposit
+                    and amenity.security_deposit > 0
+                ):
+                    booking.deposit_status = 'PENDING'
+
+                booking.save()
+
+                messages.success(
+                    request,
+                    f"Your booking request for "
+                    f"'{amenity.name}' has been submitted. "
+                    f"Please wait for admin approval."
+                )
+
+                notify_admins(
+                    "New booking request",
+                    (
+                        f"{request.user.get_full_name() or request.user.username} "
+                        f"requested {amenity.name} "
+                        f"on {booking.booking_date}."
+                    ),
+                    '/bookings/admin/requests/',
+                )
+
+                return redirect(
+                    f"{reverse('bookings:my_bookings')}"
+                    f"?payment_for={booking.id}"
+                )
 
     else:
 
@@ -240,8 +264,6 @@ def booking_submit(request, amenity_id):
                 ),
         }
     )
-
-
 # ------------------------------------------------------------
 # MEMBER — BOOKED TIME RANGES
 # ------------------------------------------------------------
@@ -910,8 +932,7 @@ def admin_return_deposit(
         )
         return redirect('bookings:admin_bookings_list')
 
-    refund_amount = booking.amenity.rate_member or 0
-
+    refund_amount = booking.amenity.security_deposit or 0
     if refund_amount <= 0:
         messages.error(
             request,

@@ -84,7 +84,7 @@ class Amenity(models.Model):
     )
 
     # Admin can set this amount when adding/editing an amenity.
-    # This is charged per started hour after 6:00 PM.
+    # This is charged per started hour during the configured lights period.
     lights_fee = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -309,9 +309,8 @@ class Booking(models.Model):
     def lights_fee(self):
         """
         Lights charge based on the admin-set lights fee
-        per started hour for usage after 6:00 PM.
+        per started hour during the configured lights period.
         """
-
         if not self.start_time or not self.end_time:
             return Decimal('0.00')
 
@@ -468,7 +467,7 @@ class Booking(models.Model):
             fee += base_rate
 
         # ----------------------------------------------------
-        # LIGHTS CHARGE AFTER 6:00 PM
+        # LIGHTS CHARGE
         # ----------------------------------------------------
 
         fee += self.lights_fee
