@@ -67,8 +67,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    
+    'cloudinary_storage',
+    'cloudinary',
 
-    # HOA Hub custom apps
+    # HOA Hub custom appsMEDIA_URL = '/media/'
     'accounts',    # User registration, login, roles (Admin, Homeowner, Tenant)
     'assets',      # Asset inventory and borrowing requests
     'payments',    # Dues, payment submissions, and verification
@@ -197,13 +200,24 @@ STATICFILES_DIRS = [
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # --- SECTION: Media Files ---
 # Purpose: Configure where uploaded files (payment proofs, photos, docs) are stored.
 # IMPORTANT: Media files are user-uploaded — never mix with static files!
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': config('CLOUDINARY_API_KEY'),
+    'API_SECRET': config('CLOUDINARY_API_SECRET'),
+}
+STORAGES = {
+    'default': {
+        'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 
 # --- SECTION: Default Primary Key ---
