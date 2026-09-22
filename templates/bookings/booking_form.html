@@ -52,96 +52,101 @@
 
 
         <!-- Amenity Info Summary -->
-      <div class="alert alert-light border mb-4">
+        <div class="alert alert-light border mb-4">
 
-        <div class="row text-center g-3">
+          <div class="row text-center g-3">
 
-          {% if user.role == 'HOMEOWNER' %}
+            {% if user.role == 'HOMEOWNER' %}
 
-            <!-- Member Rate -->
-            <div class="col-md-4">
+              <!-- Member Rate -->
+              <div class="col-md-4">
+                <div class="text-muted small">
+                  Member Rate
+                </div>
+
+                <div class="fw-semibold text-success">
+                  {% if amenity.rate_member == 0 %}
+                    Free
+                  {% else %}
+                    PHP {{ amenity.rate_member|floatformat:2 }}
+                  {% endif %}
+                </div>
+              </div>
+
+              <!-- Security Deposit -->
+              <div class="col-md-4">
+                <div class="text-muted small">
+                  Security Deposit
+                </div>
+
+                <div class="fw-semibold text-success">
+                  PHP {{ amenity.security_deposit|floatformat:2 }}
+                </div>
+
+                <div class="text-muted small">
+                  (Refundable)
+                </div>
+              </div>
+
+            {% else %}
+
+              <!-- Non-Member Rate -->
+              <div class="col-md-6">
+                <div class="text-muted small">
+                  Non-Member Rate
+                </div>
+
+                <div class="fw-semibold">
+                  {% if amenity.rate_non_member == 0 %}
+                    Free
+                  {% else %}
+                    PHP {{ amenity.rate_non_member|floatformat:2 }}
+                  {% endif %}
+                </div>
+              </div>
+
+            {% endif %}
+
+
+            <!-- Hourly Rate -->
+            {% if amenity.hourly_rate %}
+            <div class="{% if user.role == 'HOMEOWNER' %}col-md-4{% else %}col-md-6{% endif %}">
               <div class="text-muted small">
-                Member Rate
-              </div>
-
-              <div class="fw-semibold text-success">
-                {% if amenity.rate_member == 0 %}
-                  Free
-                {% else %}
-                  PHP {{ amenity.rate_member|floatformat:2 }}
-                {% endif %}
-              </div>
-            </div>
-
-
-            <!-- Security Deposit -->
-            <div class="col-md-4">
-              <div class="text-muted small">
-                Security Deposit
-              </div>
-
-              <div class="fw-semibold text-success">
-                PHP {{ amenity.security_deposit|floatformat:2 }}
-              </div>
-
-              <div class="text-muted small">
-                (Refundable)
-              </div>
-            </div>
-
-
-          {% else %}
-
-            <!-- Non-Member Rate -->
-            <div class="col-md-6">
-              <div class="text-muted small">
-                Non-Member Rate
+                Hourly Rate
               </div>
 
               <div class="fw-semibold">
-                {% if amenity.rate_non_member == 0 %}
-                  Free
-                {% else %}
-                  PHP {{ amenity.rate_non_member|floatformat:2 }}
-                {% endif %}
+                PHP {{ amenity.hourly_rate|floatformat:2 }} / hour
               </div>
             </div>
+            {% endif %}
 
-          {% endif %}
 
+            <!-- Lights Fee -->
+            {% if amenity.lights_fee %}
+            <div class="{% if user.role == 'HOMEOWNER' %}col-md-4{% else %}col-md-6{% endif %}">
+              <div class="text-muted small">
+                Lights Fee
+              </div>
 
-          <!-- Lights Fee -->
-          <div class="{% if user.role == 'HOMEOWNER' %}col-md-4{% else %}col-md-6{% endif %}">
-
-            <div class="text-muted small">
-              Lights Fee
-            </div>
-
-            <div class="fw-semibold">
-              {% if amenity.lights_fee == 0 %}
-                Free
-              {% else %}
+              <div class="fw-semibold">
                 PHP {{ amenity.lights_fee|floatformat:2 }}
+              </div>
+
+              {% if amenity.lights_start_time and amenity.lights_end_time %}
+              <div class="text-muted small">
+                per started hour from
+                {{ amenity.lights_start_time|time:"h:i A" }}
+                to
+                {{ amenity.lights_end_time|time:"h:i A" }}
+              </div>
               {% endif %}
             </div>
-
-            <div class="text-muted small">
-                {% if amenity.lights_start_time and amenity.lights_end_time %}
-                    per started hour from
-                    {{ amenity.lights_start_time|time:"h:i A" }}
-                    to
-                    {{ amenity.lights_end_time|time:"h:i A" }}
-                {% else %}py
-                    Lights charging period not set
-                {% endif %}
-            </div>
+            {% endif %}
 
           </div>
 
         </div>
-
-      </div>
-
       <!-- Booking Availability -->
       {% if amenity.available_from and amenity.available_until %}
       <div class="alert alert-info border mb-4">
