@@ -49,7 +49,6 @@ from .forms import (
     CancellationForm,
     BookingReviewForm,
     BookingRejectForm,
-    
 )
 
 from accounts.models import UserRole
