@@ -31,7 +31,7 @@ from django.shortcuts import (
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import JsonResponse, request
+from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
 
@@ -49,7 +49,7 @@ from .forms import (
     CancellationForm,
     BookingReviewForm,
     BookingRejectForm,
-    DepositReturnForm,
+    
 )
 
 from accounts.models import UserRole
@@ -69,17 +69,70 @@ from community.services import (
 )
 
 # ============================================================
-# HELPER — AUTO-CANCEL PAST BOOKINGS
+# HELPER — AUTO-CANCEL PENDING BOOKINGS
 # ============================================================
 
-def auto_cancel_past_bookings():
-    """Finds all PENDING bookings with past dates and automatically cancels them."""
+def auto_cancel_pending_bookings():
+    """
+    Automatically cancels pending bookings when:
+
+    1. The booking date has already passed.
+    2. Another booking for the same amenity, date, and
+       overlapping time has already been approved.
+    """
+
     today = timezone.now().date()
+
+    # ============================================================
+    # 1. CANCEL PENDING BOOKINGS WITH PAST DATES
+    # ============================================================
+
     Booking.objects.filter(
         booking_date__lt=today,
         status=BookingStatus.PENDING
-    ).update(status=BookingStatus.CANCELLED)
+    ).update(
+        status=BookingStatus.CANCELLED
+    )
 
+    # ============================================================
+    # 2. CANCEL PENDING BOOKINGS THAT CONFLICT
+    #    WITH AN APPROVED BOOKING
+    # ============================================================
+
+    pending_bookings = (
+        Booking.objects
+        .filter(
+            status=BookingStatus.PENDING,
+            booking_date__gte=today,
+        )
+        .select_related('amenity')
+    )
+
+    for pending in pending_bookings:
+
+        if not pending.start_time or not pending.end_time:
+            continue
+
+        conflict_exists = (
+            Booking.objects
+            .filter(
+                amenity=pending.amenity,
+                booking_date=pending.booking_date,
+                status=BookingStatus.APPROVED,
+                start_time__lt=pending.end_time,
+                end_time__gt=pending.start_time,
+            )
+            .exclude(
+                id=pending.id
+            )
+            .exists()
+        )
+
+        if conflict_exists:
+            pending.status = BookingStatus.CANCELLED
+            pending.save(
+                update_fields=['status']
+            )
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
@@ -218,7 +271,7 @@ def booking_submit(request, amenity_id):
                     and amenity.security_deposit > 0
                 ):
                     booking.deposit_status = 'PENDING'
-                    booking.save()
+                booking.save()
 
                 messages.success(
                     request,
@@ -651,7 +704,7 @@ def admin_bookings_list(request):
     """
 
     # Automatically cancel any pending bookings that have past dates
-    auto_cancel_past_bookings()
+    auto_cancel_pending_bookings()()
 
     # Get status and category filters from query parameters
     status_filter = request.GET.get('status', 'PENDING')
@@ -708,7 +761,12 @@ def admin_bookings_list(request):
         {
             'bookings': page_obj,
             'page_obj': page_obj,
-            'status_choices': BookingStatus.choices,
+            'status_choices': [
+                (BookingStatus.PENDING, 'Pending Approval'),
+                (BookingStatus.APPROVED, 'Approved'),
+                (BookingStatus.REJECTED, 'Rejected'),
+                (BookingStatus.CANCELLED, 'Cancelled'),
+            ],
             'status_filter': status_filter,
             'category_filter': category_filter,
         }
