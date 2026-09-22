@@ -902,7 +902,9 @@
 
     const end =
       toMinutes(endInput.value);
-
+    
+      const submitButton =
+    document.getElementById('submit-booking-btn');
 
     /*
      * ==============================
@@ -996,27 +998,76 @@
      * ==============================
      */
 
-    if (
-      start !== null &&
-      end !== null &&
-      end <= start
-    ) {
-
-      const message =
+   if (
+    start !== null &&
+    end !== null &&
+    end <= start
+) {
+    const message =
         'End time must be later than the start time.';
 
-      endInput.setCustomValidity(message);
+    endInput.setCustomValidity(message);
+    showValidationMessage(message);
 
-      showValidationMessage(message);
+    if (submitButton) {
+        submitButton.disabled = true;
+    }
 
-      return false;
+    return false;
+}
+
+
+/*
+ * ==============================
+ * 4. APPROVED BOOKING CONFLICT
+ * ==============================
+ */
+
+    if (
+        start !== null &&
+        end !== null &&
+        booked.length > 0
+    ) {
+        const hasConflict =
+            booked.some(function (slot) {
+                const bookedStart =
+                    toMinutes(slot.start);
+
+                const bookedEnd =
+                    toMinutes(slot.end);
+
+                return (
+                    start < bookedEnd &&
+                    end > bookedStart
+                );
+            });
+
+        if (hasConflict) {
+            if (submitButton) {
+                submitButton.disabled = true;
+            }
+
+            const message =
+                'The selected time overlaps an approved booking. Please choose another time.';
+
+            showValidationMessage(message);
+
+            return false;
+        }
     }
 
 
+/*
+ * ==============================
+ * VALID TIME
+ * ==============================
+ */
 
-    return true;
-  }
-
+if (submitButton) {
+    submitButton.disabled = false;
+}
+return true;
+}
 
   /*
    * Display currently unavailable
@@ -1379,6 +1430,7 @@ function handleBookingSubmit(event) {
     'Submit this booking request?'
   );
 }
+
 
 </script>
 
