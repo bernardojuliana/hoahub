@@ -971,6 +971,31 @@ def admin_refund_deposit(
         ]
     )
     
+    if refund_status == "succeeded":
+        Activity.objects.create(
+            user=borrow_request.member,
+            activity_type='REFUND',
+            title='Security Deposit Refunded',
+            description=(
+                f'Your security deposit of PHP '
+                f'{borrow_request.fee_amount} for '
+                f'{borrow_request.asset.name} '
+                f'was successfully refunded through PayMongo.'
+            ),
+            status='Refunded',
+        )
+    else:
+        Activity.objects.create(
+            user=borrow_request.member,
+            activity_type='REFUND',
+            title='Security Deposit Refund Initiated',
+            description=(
+                f'A security deposit refund of PHP '
+                f'{borrow_request.fee_amount} for '
+                f'{borrow_request.asset.name} was initiated through PayMongo.'
+            ),
+            status='Refund Initiated',
+        )
     Activity.objects.create(
         user=borrow_request.member,
         activity_type='REFUND',
@@ -981,8 +1006,7 @@ def admin_refund_deposit(
             f'{borrow_request.asset.name} was initiated through PayMongo.'
         ),
         status='Refund Initiated',
-    )
-
+    )   
     if refund_status == "succeeded":
         messages.success(
             request,
