@@ -960,8 +960,14 @@ def admin_refund_deposit(
     # final RETURNED status and notifications.
     borrow_request.deposit_return_reference = refund_id
     borrow_request.deposit_return_method = "PayMongo"
-    borrow_request.deposit_return_remarks = (
-        f"PayMongo refund initiated. Refund ID: {refund_id}."
+    if refund_status == "succeeded":
+        borrow_request.deposit_return_remarks = (
+            f"PayMongo refund completed successfully. "
+            f"Refund ID: {refund_id}."
+        )
+    else:
+        borrow_request.deposit_return_remarks = (
+            f"PayMongo refund initiated. Refund ID: {refund_id}."
     )
     borrow_request.save(
         update_fields=[
@@ -996,26 +1002,4 @@ def admin_refund_deposit(
             ),
             status='Refund Initiated',
         )
-    Activity.objects.create(
-        user=borrow_request.member,
-        activity_type='REFUND',
-        title='Security Deposit Refund Initiated',
-        description=(
-            f'A security deposit refund of PHP '
-            f'{borrow_request.fee_amount} for '
-            f'{borrow_request.asset.name} was initiated through PayMongo.'
-        ),
-        status='Refund Initiated',
-    )   
-    if refund_status == "succeeded":
-        messages.success(
-            request,
-            "PayMongo refund was created successfully. Waiting for confirmation webhook."
-        )
-    else:
-        messages.info(
-            request,
-            "PayMongo refund was initiated. The deposit will be marked returned after PayMongo confirms it."
-        )
-
     return redirect('assets:admin_borrow_requests')
