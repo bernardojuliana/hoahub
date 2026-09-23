@@ -191,34 +191,53 @@ def auto_cancel_pending_bookings():
     today = timezone.now().date()
 
     # ============================================================
-    # 1. CANCEL PENDING BOOKINGS WITH PAST DATES
+    # 1. CANCEL PENDING BOOKINGS WHOSE BOOKING DATE/TIME HAS PASSED
     # ============================================================
 
-    past_bookings = (
+    now = timezone.localtime()
+
+    pending_bookings = (
         Booking.objects
         .filter(
-            booking_date__lt=today,
-            status=BookingStatus.PENDING
+            status=BookingStatus.PENDING,
         )
         .select_related('member', 'amenity')
     )
 
-    for booking in past_bookings:
+    for booking in pending_bookings:
 
-        booking.status = BookingStatus.CANCELLED
-        booking.save(update_fields=['status'])
+        if not booking.start_time:
+            continue
 
-        notify_user(
-            booking.member,
-            "Booking automatically cancelled",
-            (
-                f"Your booking for {booking.amenity.name} "
-                f"on {booking.booking_date} was automatically "
-                f"cancelled because the booking date has already passed."
+        booking_start = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                booking.start_time,
             ),
-            '/bookings/my-bookings/',
+            timezone.get_current_timezone(),
         )
 
+        # If the scheduled booking start time has already passed,
+        # the admin can no longer approve the request.
+        if now >= booking_start:
+
+            booking.status = BookingStatus.CANCELLED
+            booking.save(
+                update_fields=['status']
+            )
+
+            notify_user(
+                booking.member,
+                "Booking automatically cancelled",
+                (
+                    f"Your booking for {booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()}) "
+                    f"was automatically cancelled because "
+                    f"the scheduled booking time has already passed."
+                ),
+                '/bookings/my-bookings/',
+            )
     # ============================================================
     # 2. CANCEL PENDING BOOKINGS THAT CONFLICT
     #    WITH AN APPROVED BOOKING
@@ -1568,12 +1587,17 @@ def admin_reject_booking(
                 commit=False
             )
 
-            rejected.status = (
-                BookingStatus.REJECTED
-            )
+            rejected.status = BookingStatus.REJECTED
+
+            # Rejected bookings with no successful payment
+            # must never appear as Pending Refund.
+            rejected.deposit_status = 'NOT_REQUIRED'
+            rejected.deposit_return_method = ''
+            rejected.deposit_return_reference = ''
+            rejected.deposit_returned_at = None
+            rejected.deposit_return_remarks = ''
 
             rejected.save()
-
 
             messages.warning(
                 request,

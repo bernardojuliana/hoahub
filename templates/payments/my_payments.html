@@ -95,21 +95,102 @@
 <h5 class="fw-semibold mb-3">
   <i class="bi bi-check-circle text-success me-2"></i>Paid Dues
 </h5>
+
 <div class="card border-0 shadow-sm mb-4">
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
-          <tr><th>Type</th><th>Description</th><th>Amount</th><th>Due Date</th><th>Status</th></tr>
+          <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Refund Details</th>
+          </tr>
         </thead>
+
         <tbody>
           {% for due in paid_dues %}
           <tr>
             <td>{{ due.get_due_type_display }}</td>
-            <td class="text-muted small">{{ due.description|default:"—" }}</td>
-            <td class="fw-bold">PHP {{ due.amount }}</td>
-            <td>{{ due.due_date|date:"M d, Y" }}</td>
-            <td><span class="badge bg-success">Paid</span></td>
+
+            <td class="text-muted small">
+              {{ due.description|default:"—" }}
+            </td>
+
+            <td class="fw-bold">
+              PHP {{ due.amount }}
+            </td>
+
+            <td>
+              {{ due.due_date|date:"M d, Y" }}
+            </td>
+
+            <td>
+              {% if due.refund_info %}
+                <span class="badge bg-success">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>
+                  Refunded
+                </span>
+              {% else %}
+                <span class="badge bg-success">
+                  <i class="bi bi-check-circle me-1"></i>
+                  Paid
+                </span>
+              {% endif %}
+            </td>
+
+            <td>
+              {% if due.refund_info %}
+
+                <div class="small">
+
+                  <div class="fw-semibold text-success mb-1">
+                    Refund completed
+                  </div>
+
+                  {% if due.refund_info.method %}
+                  <div>
+                    <strong>Method:</strong>
+                    {{ due.refund_info.method }}
+                  </div>
+                  {% endif %}
+
+                  {% if due.refund_info.reference %}
+                  <div>
+                    <strong>Reference:</strong>
+                    <span class="text-muted">
+                      {{ due.refund_info.reference }}
+                    </span>
+                  </div>
+                  {% endif %}
+
+                  {% if due.refund_info.date %}
+                  <div>
+                    <strong>Date:</strong>
+                    {{ due.refund_info.date|date:"M d, Y h:i A" }}
+                  </div>
+                  {% endif %}
+
+                  {% if due.refund_info.remarks %}
+                  <div class="text-muted mt-1">
+                    {{ due.refund_info.remarks }}
+                  </div>
+                  {% endif %}
+
+                </div>
+
+              {% else %}
+
+                <span class="text-muted small">
+                  No refund
+                </span>
+
+              {% endif %}
+            </td>
+
           </tr>
           {% endfor %}
         </tbody>

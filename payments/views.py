@@ -40,7 +40,6 @@ from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
 from accounts.models import UserRole, CustomUser
-from community.models import Notification
 from community.services import notify_admins, notify_user
 
 
@@ -90,6 +89,76 @@ def my_payments(request):
     # IMPORTANT: This flag is shown as a warning on their page
     is_delinquent = any(due.is_overdue() for due in unpaid_dues)
     update_member_good_standing(user)
+
+    # ---------------------------------------------------------
+    # REFUND DISPLAY DATA
+    # ---------------------------------------------------------
+    # Attach refund information to paid dues so the member can see
+    # when an amenity booking or borrowed-asset deposit was refunded.
+    for due in paid_dues:
+        description = due.description or ''
+        info = None
+
+        # Asset security-deposit refund
+        borrow_match = re.search(r'Borrow Request #(\d+)', description)
+        if borrow_match:
+            borrow_request_id = int(borrow_match.group(1))
+            asset_refund = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_request_id,
+                    member=user,
+                    fee_type='SECURITY_DEPOSIT',
+                    fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
+                    deposit_returned_at__isnull=False,
+                )
+                .first()
+            )
+            if asset_refund:
+                info = {
+                    'status': 'Refunded',
+                    'method': asset_refund.deposit_return_method or '',
+                    'reference': asset_refund.deposit_return_reference or '',
+                    'date': asset_refund.deposit_returned_at,
+                    'remarks': asset_refund.deposit_return_remarks or '',
+                }
+
+        # Amenity booking refund
+        if info is None:
+            booking_match = re.search(
+                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+                description
+            )
+            if booking_match:
+                amenity_name = booking_match.group(1)
+                booking_date = booking_match.group(2)
+                booking_time = booking_match.group(3)
+
+                booking_refunds = (
+                    Booking.objects
+                    .filter(
+                        member=user,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        deposit_status='RETURNED',
+                        deposit_returned_at__isnull=False,
+                    )
+                    .select_related('amenity')
+                    .order_by('-id')
+                )
+
+                for booking in booking_refunds:
+                    if booking.time_range_display() == booking_time:
+                        info = {
+                            'status': 'Refunded',
+                            'method': booking.deposit_return_method or '',
+                            'reference': booking.deposit_return_reference or '',
+                            'date': booking.deposit_returned_at,
+                            'remarks': booking.deposit_return_remarks or '',
+                        }
+                        break
+
+        due.refund_info = info
 
     return render(request, 'payments/my_payments.html', {
         'unpaid_dues':     unpaid_dues,
@@ -673,88 +742,6 @@ def paymongo_webhook(request):
                 status=200
             )
 
-        # -----------------------------------------------------
-        # Prevent duplicate refund notifications.
-        # PayMongo can send more than one successful refund event.
-        # -----------------------------------------------------
-        if booking.deposit_status == "RETURNED":
-            return JsonResponse(
-                {"received": True},
-                status=200
-            )
-
-        # -----------------------------------------------------
-        # Mark the booking as returned only after PayMongo
-        # confirms that the refund succeeded.
-        # -----------------------------------------------------
-        booking.deposit_return_reference = refund_id
-        booking.deposit_return_method = "PayMongo"
-        booking.deposit_returned_at = timezone.now()
-        booking.deposit_status = "RETURNED"
-
-        # PayMongo refund amount is returned in centavos.
-        refund_amount_centavos = refund_attributes.get("amount")
-
-        try:
-            refund_amount = (
-                float(refund_amount_centavos) / 100
-                if refund_amount_centavos is not None
-                else float(paymongo_transaction.amount)
-            )
-        except (TypeError, ValueError):
-            refund_amount = float(paymongo_transaction.amount)
-
-        booking.deposit_return_remarks = (
-            f"PayMongo refund successful. "
-            f"Refund ID: {refund_id}. "
-            f"Refund amount: PHP {refund_amount:,.2f}."
-        )
-
-        booking.save(
-            update_fields=[
-                "deposit_return_reference",
-                "deposit_return_method",
-                "deposit_returned_at",
-                "deposit_status",
-                "deposit_return_remarks",
-            ]
-        )
-
-        member_name = (
-            booking.member.get_full_name()
-            or booking.member.username
-        )
-
-        # -----------------------------------------------------
-        # NOTIFY MEMBER
-        # -----------------------------------------------------
-        notify_user(
-            booking.member,
-            "Booking refund successful",
-            (
-                f"Your refund of PHP {refund_amount:,.2f} "
-                f"for {booking.amenity.name} "
-                f"on {booking.booking_date} "
-                f"has been successfully refunded through PayMongo."
-            ),
-            "/bookings/my-bookings/",
-        )
-
-        # -----------------------------------------------------
-        # NOTIFY ADMINS
-        # -----------------------------------------------------
-        notify_admins(
-            "Booking refund completed",
-            (
-                f"{member_name}'s refund of "
-                f"PHP {refund_amount:,.2f} for "
-                f"{booking.amenity.name} on "
-                f"{booking.booking_date} was successfully "
-                f"refunded through PayMongo."
-            ),
-            "/bookings/admin/requests/?category=facility&status=APPROVED",
-        )
-
         return JsonResponse(
             {"received": True},
             status=200
@@ -811,7 +798,6 @@ def paymongo_webhook(request):
     )
 
     due_id = metadata.get("due_id")
-
     if not due_id:
         return JsonResponse(
             {"detail": "Due ID not found"},
@@ -841,51 +827,15 @@ def paymongo_webhook(request):
             status=404
         )
 
-    # Prevent duplicate payment processing.
-    # If PayMongo retries the webhook, make sure the notifications
-    # still exist but do not create duplicates.
+    # Prevent duplicate processing.
     if transaction.status == PayMongoTransactionStatus.PAID:
 
+        # Still save payment_id if an older transaction
+        # somehow became PAID without it.
         if not transaction.payment_id and payment_id:
             transaction.payment_id = payment_id
             transaction.save(
                 update_fields=["payment_id"]
-            )
-
-        payment_notification_title = "Payment successful"
-        payment_notification_message = (
-            f"Your payment for "
-            f"{transaction.due.get_due_type_display()} "
-            f"has been successfully received."
-        )
-
-        if not Notification.objects.filter(
-            recipient=transaction.due.member,
-            title=payment_notification_title,
-            message=payment_notification_message,
-        ).exists():
-            notify_user(
-                transaction.due.member,
-                payment_notification_title,
-                payment_notification_message,
-                "/payments/",
-            )
-
-        admin_notification_message = (
-            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
-            f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
-        )
-
-        if not Notification.objects.filter(
-            title="Payment received",
-            message=admin_notification_message,
-        ).filter(
-            recipient__role=UserRole.ADMIN,
-        ).exists():
-            notify_admins(
-                "Payment received",
-                admin_notification_message,
-                "/payments/admin/submissions/",
             )
 
         return JsonResponse(
@@ -991,29 +941,15 @@ def paymongo_webhook(request):
     # NOTIFY MEMBER
     # =========================================================
 
-    payment_notification_title = "Payment successful"
-    payment_notification_message = (
-        f"Your payment for "
-        f"{transaction.due.get_due_type_display()} "
-        f"has been successfully received."
-    )
-
-    # Notify the member.
     notify_user(
         transaction.due.member,
-        payment_notification_title,
-        payment_notification_message,
-        "/payments/",
-    )
-
-    # Notify all active admins.
-    notify_admins(
-        "Payment received",
+        "Payment successful",
         (
-            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
-            f"successfully paid ₱{transaction.amount:.2f} via PayMongo."
+            f"Your payment for "
+            f"{transaction.due.get_due_type_display()} "
+            f"has been successfully received."
         ),
-        "/payments/admin/submissions/",
+        "/payments/",
     )
 
     return JsonResponse(
@@ -1029,7 +965,7 @@ def paymongo_webhook(request):
 
 @admin_required
 def admin_dues_list(request):
-    """Admin views all dues. Can filter by member or payment status."""
+    """Admin views all dues with filter options and refund information."""
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
@@ -1046,16 +982,99 @@ def admin_dues_list(request):
         dues_qs = dues_qs.filter(is_paid=False)
 
     paginator = Paginator(dues_qs, 10)
-    page_obj  = paginator.get_page(request.GET.get('page'))
+    page_obj = paginator.get_page(request.GET.get('page'))
 
-    members = CustomUser.objects.filter(is_approved=True, is_active=True).order_by('last_name')
+    refund_info = {}
+
+    for due in page_obj.object_list:
+        description = due.description or ''
+        info = None
+
+        # Asset security-deposit refund
+        borrow_match = re.search(
+            r'Borrow Request #(\d+)',
+            description
+        )
+
+        if borrow_match:
+            borrow_request_id = int(borrow_match.group(1))
+
+            asset_refund = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_request_id,
+                    member=due.member,
+                    fee_type='SECURITY_DEPOSIT',
+                    fee_status__in=[
+                        FeeStatus.RETURNED,
+                        FeeStatus.REFUNDED,
+                    ],
+                    deposit_returned_at__isnull=False,
+                )
+                .first()
+            )
+
+            if asset_refund:
+                info = {
+                    'status': 'Refunded',
+                    'method': asset_refund.deposit_return_method or '',
+                    'reference': asset_refund.deposit_return_reference or '',
+                    'date': asset_refund.deposit_returned_at,
+                    'remarks': asset_refund.deposit_return_remarks or '',
+                }
+
+        # Amenity booking deposit refund
+        if info is None:
+            booking_match = re.search(
+                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+                description
+            )
+
+            if booking_match:
+                amenity_name = booking_match.group(1)
+                booking_date = booking_match.group(2)
+                booking_time = booking_match.group(3)
+
+                booking_refunds = (
+                    Booking.objects
+                    .filter(
+                        member=due.member,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        deposit_status='RETURNED',
+                        deposit_returned_at__isnull=False,
+                    )
+                    .order_by('-id')
+                )
+
+                for booking in booking_refunds:
+                    if booking.time_range_display() == booking_time:
+                        info = {
+                            'status': 'Refunded',
+                            'method': booking.deposit_return_method or '',
+                            'reference': booking.deposit_return_reference or '',
+                            'date': booking.deposit_returned_at,
+                            'remarks': booking.deposit_return_remarks or '',
+                        }
+                        break
+
+        due.refund_info = info
+
+        if info is not None:
+            refund_info[due.id] = info
+
+    members = CustomUser.objects.filter(
+        is_approved=True,
+        is_active=True
+    ).order_by('last_name')
 
     return render(request, 'payments/admin_dues_list.html', {
-        'dues':          page_obj,
-        'page_obj':      page_obj,
-        'members':       members,
+        'dues': page_obj,
+        'page_obj': page_obj,
+        'members': members,
         'member_filter': member_filter,
         'status_filter': status_filter,
+        'refund_info': refund_info,
     })
 
 
@@ -1121,11 +1140,7 @@ def admin_payments_list(request):
     return render(request, 'payments/admin_payments_list.html', {
         'payments':       page_obj,
         'page_obj':       page_obj,
-        'status_choices': [
-            (PaymentStatus.PENDING, 'Pending'),
-            (PaymentStatus.VERIFIED, 'Verified'),
-            (PaymentStatus.REJECTED, 'Rejected'),
-        ],
+        'status_choices': [(status.value, status.label) for status in PaymentStatus],
         'status_filter':  status_filter,
     })
 
