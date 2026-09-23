@@ -44,6 +44,8 @@ from .models import (
     BookingStatus,
 )
 
+from activity.models import Activity
+
 from .forms import (
     AmenityForm,
     BookingForm,
@@ -225,6 +227,20 @@ def auto_cancel_pending_bookings():
             booking.save(
                 update_fields=['status']
             )
+            
+            Activity.objects.create(
+                user=booking.member,
+                activity_type='BOOKING',
+                title='Booking Automatically Cancelled',
+                description=(
+                    f'Your booking for {booking.amenity.name} '
+                    f'on {booking.booking_date} '
+                    f'({booking.time_range_display()}) '
+                    f'was automatically cancelled because '
+                    f'the scheduled booking time has already passed.'
+                ),
+                status='Cancelled',
+            )
 
             notify_user(
                 booking.member,
@@ -276,6 +292,20 @@ def auto_cancel_pending_bookings():
 
             pending.status = BookingStatus.CANCELLED
             pending.save(update_fields=['status'])
+            
+            Activity.objects.create(
+                user=pending.member,
+                activity_type='BOOKING',
+                title='Booking Automatically Cancelled',
+                description=(
+                    f'Your booking for {pending.amenity.name} '
+                    f'on {pending.booking_date} '
+                    f'({pending.time_range_display()}) '
+                    f'was automatically cancelled because another '
+                    f'booking for the same time has already been approved.'
+                ),
+                status='Cancelled',
+            )
 
             notify_user(
                 pending.member,
@@ -428,6 +458,17 @@ def booking_submit(request, amenity_id):
                 ):
                     booking.deposit_status = 'PENDING'
                 booking.save()
+                
+                Activity.objects.create(
+                    user=request.user,
+                    activity_type='BOOKING',
+                    title='Booking Request Submitted',
+                    description=(
+                        f'Your booking request for {amenity.name} '
+                        f'on {booking.booking_date} was submitted.'
+                    ),
+                    status='Pending',
+                )
 
                 messages.success(
                     request,
@@ -655,6 +696,17 @@ def booking_cancel(request, booking_id):
             )
 
             cancelled.save()
+            
+            Activity.objects.create(
+                user=request.user,
+                activity_type='BOOKING',
+                title='Booking Cancelled',
+                description=(
+                    f'Your booking for {booking.amenity.name} '
+                    f'on {booking.booking_date} was cancelled.'
+                ),
+                status='Cancelled',
+            )
 
             messages.success(
                 request,
@@ -1037,6 +1089,17 @@ def admin_approve_booking(
                 approved.deposit_status = 'PENDING'
 
             approved.save()
+            
+            Activity.objects.create(
+                user=approved.member,
+                activity_type='BOOKING',
+                title='Booking Approved',
+                description=(
+                    f'Your booking for {approved.amenity.name} '
+                    f'on {approved.booking_date} was approved.'
+                ),
+                status='Approved',
+            )
 
 
             # =================================================
@@ -1598,6 +1661,17 @@ def admin_reject_booking(
             rejected.deposit_return_remarks = ''
 
             rejected.save()
+            
+            Activity.objects.create(
+                user=rejected.member,
+                activity_type='BOOKING',
+                title='Booking Rejected',
+                description=(
+                    f'Your booking for {rejected.amenity.name} '
+                    f'on {rejected.booking_date} was rejected.'
+                ),
+                status='Rejected',
+            )
 
             messages.warning(
                 request,

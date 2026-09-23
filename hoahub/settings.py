@@ -73,6 +73,7 @@ INSTALLED_APPS = [
 
     # HOA Hub custom appsMEDIA_URL = '/media/'
     'accounts',    # User registration, login, roles (Admin, Homeowner, Tenant)
+    'activity',    # Activity tracking
     'assets',      # Asset inventory and borrowing requests
     'payments',    # Dues, payment submissions, and verification
     'bookings',    # Amenity and event reservations

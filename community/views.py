@@ -35,6 +35,7 @@ from .models import (
 )
 from .forms import AnnouncementForm, ComplaintForm, ComplaintUpdateForm, DonationForm
 from accounts.models import UserRole
+from activity.models import Activity
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -177,6 +178,14 @@ def complaint_submit(request):
             complaint.submitted_by = request.user
             complaint.status = ComplaintStatus.RECEIVED
             complaint.save()
+            
+            Activity.objects.create(
+                user=request.user,
+                activity_type='COMPLAINT',
+                title='Complaint/Request Submitted',
+                description='Your complaint/request has been successfully submitted.',
+                status='Received',
+            )
             messages.success(
                 request,
                 "Your complaint/request has been submitted. "
@@ -237,7 +246,19 @@ def admin_complaint_update(request, complaint_id):
     if request.method == 'POST':
         form = ComplaintUpdateForm(request.POST, instance=complaint)
         if form.is_valid():
-            form.save()
+            updated_complaint = form.save()
+
+            Activity.objects.create(
+                user=complaint.submitted_by,
+                activity_type='COMPLAINT',
+                title='Complaint/Request Status Updated',
+                description=(
+                    f'Your complaint/request status was updated to '
+                    f'{updated_complaint.get_status_display()}.'
+                ),
+                status=updated_complaint.get_status_display(),
+            )
+
             messages.success(request, "Complaint status updated.")
             return redirect('community:admin_complaints_list')
     else:

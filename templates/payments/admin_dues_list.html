@@ -1,9 +1,10 @@
 <!--
-  FILE: templates/payments/admin_dues_list.html
-  WHAT IT IS: Admin dues management page
-  WHAT IT DOES: Shows all dues with filter options, and lets admin create or delete dues
-  WHY IT EXISTS: Admins need a central place to manage billing for all members
+FILE: templates/payments/admin_dues_list.html
+WHAT IT IS: Admin dues management page
+WHAT IT DOES: Shows all dues with filter options, and lets admin create or delete dues
+WHY IT EXISTS: Admins need a central place to manage billing for all members
 -->
+
 {% extends "base.html" %}
 
 {% block title %}Dues Management{% endblock %}
@@ -11,143 +12,272 @@
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <div>
-    <h3 class="fw-bold mb-0">
-      <i class="bi bi-cash-stack me-2 text-primary"></i>Dues Management
-    </h3>
-    <p class="text-muted small mb-0">Manage billing for all HOA members</p>
-  </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'payments:admin_payments_list' %}" class="btn btn-outline-primary">
-      <i class="bi bi-receipt me-1"></i>Payment Submissions
-    </a>
-    <form method="post" action="{% url 'payments:admin_generate_monthly_dues' %}">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-primary"
-        onclick="return confirm('Generate this month\\'s dues for all approved homeowner households?')">
-        <i class="bi bi-arrow-repeat me-1"></i>Generate Monthly Dues
-      </button>
-    </form>
-    <a href="{% url 'payments:admin_due_create' %}" class="btn btn-outline-secondary">
-      <i class="bi bi-plus-lg me-1"></i>Special Due
-    </a>
-  </div>
+
+    <div>
+        <h3 class="fw-bold mb-0">
+            <i class="bi bi-cash-stack me-2 text-primary"></i>
+            Dues Management
+        </h3>
+        <p class="text-muted small mb-0">
+            Manage billing for all HOA members
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+
+        <a href="{% url 'payments:admin_payments_list' %}"
+           class="btn btn-outline-primary">
+            <i class="bi bi-receipt me-1"></i>
+            Payment Submissions
+        </a>
+
+        <form method="post"
+              action="{% url 'payments:admin_generate_monthly_dues' %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="btn btn-primary"
+                    onclick="return confirm('Generate this month\'s dues for all approved homeowner households?')">
+                <i class="bi bi-arrow-repeat me-1"></i>
+                Generate Monthly Dues
+            </button>
+        </form>
+
+        <a href="{% url 'payments:admin_due_create' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-plus-lg me-1"></i>
+            Special Due
+        </a>
+
+    </div>
 </div>
 
 <!-- Filters -->
+
 <form method="get" class="row g-2 mb-4">
-  <div class="col-md-4">
-    <select name="member" class="form-select form-select-sm">
-      <option value="">All Members</option>
-      {% for member in members %}
-      <option value="{{ member.id }}" {% if member_filter == member.id|stringformat:"s" %}selected{% endif %}>
-        {{ member.get_full_name|default:member.username }}
-      </option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="col-md-3">
-    <select name="status" class="form-select form-select-sm">
-      <option value="">All Statuses</option>
-      <option value="unpaid" {% if status_filter == 'unpaid' %}selected{% endif %}>Unpaid</option>
-      <option value="paid"   {% if status_filter == 'paid'   %}selected{% endif %}>Paid</option>
-    </select>
-  </div>
-  <div class="col-md-2">
-    <button type="submit" class="btn btn-secondary btn-sm w-100">Filter</button>
-  </div>
-  <div class="col-md-2">
-    <a href="{% url 'payments:admin_dues_list' %}" class="btn btn-outline-secondary btn-sm w-100">Clear</a>
-  </div>
+
+    <div class="col-md-4">
+        <select name="member" class="form-select form-select-sm">
+            <option value="">All Members</option>
+
+            {% for member in members %}
+                <option value="{{ member.id }}"
+                    {% if member_filter == member.id|stringformat:"s" %}selected{% endif %}>
+                    {{ member.get_full_name|default:member.username }}
+                </option>
+            {% endfor %}
+
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+
+            <option value="">All Statuses</option>
+
+            <option value="unpaid"
+                {% if status_filter == 'unpaid' %}selected{% endif %}>
+                Unpaid
+            </option>
+
+            <option value="paid"
+                {% if status_filter == 'paid' %}selected{% endif %}>
+                Paid
+            </option>
+
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <button type="submit"
+                class="btn btn-secondary btn-sm w-100">
+            Filter
+        </button>
+    </div>
+
+    <div class="col-md-2">
+        <a href="{% url 'payments:admin_dues_list' %}"
+           class="btn btn-outline-secondary btn-sm w-100">
+            Clear
+        </a>
+    </div>
+
 </form>
 
 {% if dues %}
+
 <div class="card border-0 shadow-sm">
-  <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Member</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Due Date</th>
-            <th>Description</th>
-            <th>Status</th>
-            <th>Refund</th>
-            <th class="text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for due in dues %}
-          <tr>
-            <td class="fw-semibold">{{ due.member.get_full_name|default:due.member.username }}</td>
-            <td>{{ due.get_due_type_display }}</td>
-            <td class="fw-bold">PHP {{ due.amount }}</td>
-            <td>
-              {{ due.due_date|date:"M d, Y" }}
-              {% if due.is_overdue %}<span class="badge bg-danger ms-1">Overdue</span>{% endif %}
-            </td>
-            <td class="text-muted small">{{ due.description|truncatechars:40|default:"—" }}</td>
-            <td>
-              {% if due.is_paid %}
-                <span class="badge bg-success">Paid</span>
-              {% else %}
-                <span class="badge bg-warning text-dark">Unpaid</span>
-              {% endif %}
-            </td>
-            <td>
-              {% with refund=due.refund_info %}
-                {% if refund %}
-                  <span class="badge bg-info text-dark">{{ refund.status }}</span>
-                  {% if refund.method %}
-                    <div class="small text-muted mt-1">{{ refund.method }}</div>
-                  {% endif %}
-                  {% if refund.reference %}
-                    <div class="small text-muted">Ref: {{ refund.reference }}</div>
-                  {% endif %}
-                  {% if refund.date %}
-                    <div class="small text-muted">{{ refund.date|date:"M d, Y" }}</div>
-                  {% endif %}
-                {% else %}
-                  <span class="text-muted">—</span>
-                {% endif %}
-              {% endwith %}
-            </td>
-            <td class="text-center">
-              <form method="post" action="{% url 'payments:admin_due_delete' due.id %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-danger btn-sm"
-                  onclick="return confirm('Delete this due record? This cannot be undone.')">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Member</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Due Date</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Refund</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for due in dues %}
+
+                    <tr>
+
+                        <td class="fw-semibold">
+                            {{ due.member.get_full_name|default:due.member.username }}
+                        </td>
+
+                        <td>
+                            {{ due.get_due_type_display }}
+                        </td>
+
+                        <td class="fw-bold">
+                            PHP {{ due.amount }}
+                        </td>
+
+                        <td>
+                            {{ due.due_date|date:"M d, Y" }}
+
+                            {% if due.is_overdue %}
+                                <span class="badge bg-danger ms-1">
+                                    Overdue
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td class="text-muted small">
+                            {{ due.description|truncatechars:40|default:"—" }}
+                        </td>
+
+                        <td>
+                            {% if due.is_paid %}
+                                <span class="badge bg-success">
+                                    Paid
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">
+                                    Unpaid
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- REFUND -->
+
+                        <td>
+
+                            {% with refund=due.refund_info %}
+
+                                {% if refund %}
+
+                                    <span class="badge bg-info text-dark">
+                                        {{ refund.status }}
+                                    </span>
+
+                                    {% if refund.method %}
+                                        <div class="small text-muted mt-1">
+                                            {{ refund.method }}
+                                        </div>
+                                    {% endif %}
+
+                                    {% if refund.reference %}
+                                        <div class="small text-muted">
+                                            Ref: {{ refund.reference }}
+                                        </div>
+                                    {% endif %}
+
+                                    {% if refund.date %}
+                                        <div class="small text-muted">
+                                            {{ refund.date|date:"M d, Y" }}
+                                        </div>
+                                    {% endif %}
+
+                                {% else %}
+
+                                    <span class="text-muted">
+                                        —
+                                    </span>
+
+                                {% endif %}
+
+                            {% endwith %}
+
+                        </td>
+
+                        <!-- ACTIONS -->
+
+                        <td class="text-center">
+
+                            <form method="post"
+                                  action="{% url 'payments:admin_due_delete' due.id %}">
+
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-outline-danger btn-sm"
+                                        onclick="return confirm('Delete this due record? This cannot be undone.')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
     </div>
-  </div>
 </div>
 
 {% else %}
-<div class="card border-0 shadow-sm">
-  <div class="card-body text-center py-5">
-    <i class="bi bi-cash-stack text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No dues found</h5>
-    <p class="text-muted">Generate monthly dues automatically or create a special assessment when needed.</p>
-    <form method="post" action="{% url 'payments:admin_generate_monthly_dues' %}" class="d-inline">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-primary"
-        onclick="return confirm('Generate this month\\'s dues for all approved homeowner households?')">
-        Generate Monthly Dues
-      </button>
-    </form>
-  </div>
-</div>
-{% endif %}
 
+<div class="card border-0 shadow-sm">
+
+    <div class="card-body text-center py-5">
+
+        <i class="bi bi-cash-stack text-muted"
+           style="font-size:3rem;"></i>
+
+        <h5 class="mt-3">
+            No dues found
+        </h5>
+
+        <p class="text-muted">
+            Generate monthly dues automatically or create a special assessment when needed.
+        </p>
+
+        <form method="post"
+              action="{% url 'payments:admin_generate_monthly_dues' %}"
+              class="d-inline">
+
+            {% csrf_token %}
+
+            <button type="submit"
+                    class="btn btn-primary"
+                    onclick="return confirm('Generate this month\'s dues for all approved homeowner households?')">
+                Generate Monthly Dues
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+{% endif %}
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 

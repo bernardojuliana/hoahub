@@ -33,6 +33,7 @@ import hashlib
 import requests
 import re
 
+from activity.models import Activity
 from bookings.models import Booking
 
 from .models import Due, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
@@ -854,6 +855,18 @@ def paymongo_webhook(request):
     transaction.date_paid = timezone.now()
 
     transaction.save()
+    
+    Activity.objects.create(
+        user=transaction.member,
+        activity_type='PAYMENT',
+        title='Payment Successful',
+        description=(
+            f'Your payment of PHP {transaction.amount} '
+            f'for {transaction.due.get_due_type_display()} '
+            f'was successfully received through PayMongo.'
+        ),
+        status='Paid',
+    )
 
     print(
         "PAYMONGO PAYMENT SAVED:",
@@ -861,6 +874,7 @@ def paymongo_webhook(request):
         transaction.status,
         transaction.payment_id
     )
+    
 
     # =========================================================
     # CREATE PAYMENT SUBMISSION RECORD
@@ -1087,8 +1101,22 @@ def admin_due_create(request):
     if request.method == 'POST':
         form = DueForm(request.POST)
         if form.is_valid():
-            form.save()
-            update_member_good_standing(form.cleaned_data['member'])
+            created_due = form.save()
+
+            Activity.objects.create(
+                user=created_due.member,
+                activity_type='DUES',
+                title='New Due Posted',
+                description=(
+                    f'A new {created_due.get_due_type_display()} '
+                    f'due of PHP {created_due.amount} has been posted '
+                    f'to your account.'
+                ),
+                status='Unpaid',
+            )
+
+            update_member_good_standing(created_due.member)
+            
             notify_user(
                 form.cleaned_data['member'],
                 "New due posted",
@@ -1163,6 +1191,18 @@ def admin_verify_payment(request, payment_id):
             verified_payment.status        = PaymentStatus.VERIFIED
             verified_payment.date_reviewed = timezone.now()
             verified_payment.save()
+            
+            Activity.objects.create(
+                user=payment.member,
+                activity_type='PAYMENT',
+                title='Payment Verified',
+                description=(
+                    f'Your payment of PHP {payment.amount_paid} '
+                    f'for {payment.due.get_due_type_display()} '
+                    f'was verified by the admin.'
+                ),
+                status='Verified',
+            )
 
             # Mark the due as paid now that payment is verified
             due = payment.due
@@ -1230,6 +1270,18 @@ def admin_reject_payment(request, payment_id):
             rejected_payment.status        = PaymentStatus.REJECTED
             rejected_payment.date_reviewed = timezone.now()
             rejected_payment.save()
+            
+            Activity.objects.create(
+                user=payment.member,
+                activity_type='PAYMENT',
+                title='Payment Rejected',
+                description=(
+                    f'Your payment of PHP {payment.amount_paid} '
+                    f'for {payment.due.get_due_type_display()} '
+                    f'was rejected by the admin.'
+                ),
+                status='Rejected',
+            )
 
             messages.warning(
                 request,

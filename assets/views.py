@@ -14,8 +14,9 @@ from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
 
-import requests
 
+import requests
+from activity.models import Activity
 from .models import (
     Asset,
     BorrowRequest,
@@ -202,6 +203,17 @@ def borrow_request_submit(request, asset_id):
                 borrow_request.fee_status = FeeStatus.NOT_APPLICABLE
 
             borrow_request.save()
+            
+            Activity.objects.create(
+                user=request.user,
+                activity_type='ASSET',
+                title='Asset Borrow Request Submitted',
+                description=(
+                    f'Your request to borrow {asset.name} '
+                    f'({quantity_requested} unit(s)) was submitted.'
+                ),
+                status='Pending',
+            )
 
             messages.success(
                 request,
@@ -557,6 +569,17 @@ def admin_approve_request(
             # Approve request
             updated.status = BorrowStatus.APPROVED
             updated.save()
+            
+            Activity.objects.create(
+                user=borrow_request.member,
+                activity_type='ASSET',
+                title='Asset Borrow Request Approved',
+                description=(
+                    f'Your request to borrow {borrow_request.asset.name} '
+                    f'({borrow_request.quantity_requested} unit(s)) was approved.'
+                ),
+                status='Approved',
+            )
             # Create payment due for asset borrowing
             if (
                 borrow_request.fee_amount > 0
@@ -628,8 +651,19 @@ def admin_reject_request(
             updated.status = (
                 BorrowStatus.REJECTED
             )
-
+            
             updated.save()
+            
+            Activity.objects.create(
+                user=borrow_request.member,
+                activity_type='ASSET',
+                title='Asset Borrow Request Rejected',
+                description=(
+                    f'Your request to borrow {borrow_request.asset.name} '
+                    f'({borrow_request.quantity_requested} unit(s)) was rejected.'
+                ),
+                status='Rejected',
+            )
 
             messages.warning(
                 request,
@@ -662,6 +696,18 @@ def admin_mark_returned(
         )
 
         borrow_request.save()
+        
+        Activity.objects.create(
+            user=borrow_request.member,
+            activity_type='ASSET',
+            title='Asset Returned',
+            description=(
+                f'{borrow_request.asset.name} '
+                f'({borrow_request.quantity_requested} unit(s)) '
+                f'was successfully returned.'
+            ),
+            status='Returned',
+        )
 
         asset = borrow_request.asset
 
@@ -726,6 +772,17 @@ def admin_mark_fee_paid(
             )
 
             borrow_request.save()
+            
+            Activity.objects.create(
+                user=borrow_request.member,
+                activity_type='ASSET',
+                title='Asset Borrowing Fee Paid',
+                description=(
+                    f'Payment for borrowing {borrow_request.asset.name} '
+                    f'was marked as paid.'
+                ),
+                status='Paid',
+            )
 
             messages.success(
                 request,
@@ -912,6 +969,18 @@ def admin_refund_deposit(
             "deposit_return_method",
             "deposit_return_remarks",
         ]
+    )
+    
+    Activity.objects.create(
+        user=borrow_request.member,
+        activity_type='REFUND',
+        title='Security Deposit Refund Initiated',
+        description=(
+            f'A security deposit refund of PHP '
+            f'{borrow_request.fee_amount} for '
+            f'{borrow_request.asset.name} was initiated through PayMongo.'
+        ),
+        status='Refund Initiated',
     )
 
     if refund_status == "succeeded":
