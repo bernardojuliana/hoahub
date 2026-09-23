@@ -622,7 +622,11 @@ def paymongo_webhook(request):
                     fee_type="SECURITY_DEPOSIT",
                     fee_amount=paymongo_transaction.amount,
                     status="RETURNED",
-                    fee_status=FeeStatus.PAID,
+                    fee_status__in=[
+                        FeeStatus.PAID,
+                        FeeStatus.RETURNED,
+                        FeeStatus.REFUNDED,
+                    ],
                 )
                 .select_related(
                     "member",
@@ -630,10 +634,10 @@ def paymongo_webhook(request):
                 )
                 .first()
             )
-
         if asset_borrow_request:
 
-            # Prevent duplicate processing.
+            # Update the existing Activity if the refund has already
+            # been recorded as returned/refunded.
             if (
                 asset_borrow_request.fee_status
                 in [
@@ -642,11 +646,40 @@ def paymongo_webhook(request):
                 ]
                 and asset_borrow_request.deposit_returned_at
             ):
+                refund_activity = (
+                    Activity.objects
+                    .filter(
+                        user=asset_borrow_request.member,
+                        activity_type='REFUND',
+                        title='Security Deposit Refund Initiated',
+                        description__icontains=asset_borrow_request.asset.name,
+                    )
+                    .order_by('-created_at')
+                    .first()
+                )
+
+                if refund_activity:
+                    refund_activity.title = 'Security Deposit Refunded'
+                    refund_activity.description = (
+                        f'Your security deposit of PHP '
+                        f'{asset_borrow_request.fee_amount} for '
+                        f'{asset_borrow_request.asset.name} '
+                        f'was successfully refunded through PayMongo.'
+                    )
+                    refund_activity.status = 'Refunded'
+                    refund_activity.save(
+                        update_fields=[
+                            'title',
+                            'description',
+                            'status',
+                        ]
+                    )
+
                 return JsonResponse(
                     {"received": True},
                     status=200
                 )
-
+                
             asset_borrow_request.deposit_return_reference = refund_id
             asset_borrow_request.deposit_return_method = "PayMongo"
             asset_borrow_request.deposit_returned_at = timezone.now()
