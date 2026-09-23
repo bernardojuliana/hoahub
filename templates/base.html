@@ -475,6 +475,14 @@
             My Profile
         </a>
     </li>
+    <!-- My Activity -->
+    <li>
+        <a href="{% url 'activity:my_activity' %}"
+          class="nav-link {% if request.path == '/activity/my-activity/' %}active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            My Activity
+        </a>
+    </li>
 
     <!-- Help -->
     <li>

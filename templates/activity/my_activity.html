@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}My Activity{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-clock-history me-2 text-primary"></i>
+                My Activity
+            </h3>
+            <p class="text-muted small mb-0">
+                A complete timeline of your bookings, payments, assets,
+                complaints, dues, refunds, and other activities.
+            </p>
+        </div>
+
+        <a href="{% url 'my_activity' %}"
+           class="btn btn-outline-primary">
+            <i class="bi bi-arrow-clockwise me-1"></i>
+            Refresh
+        </a>
+    </div>
+
+
+    <!-- Filter -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get">
+
+                <div class="row align-items-end g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Filter Activities
+                        </label>
+
+                        <select name="type"
+                                class="form-select"
+                                onchange="this.form.submit()">
+
+                            <option value="">
+                                All Activities
+                            </option>
+
+                            {% for value, label in activity_types %}
+                                <option value="{{ value }}"
+                                    {% if selected_type == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Activity Count -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <div>
+            <span class="fw-semibold">
+                {{ activity_count }}
+            </span>
+
+            <span class="text-muted">
+                {% if activity_count == 1 %}
+                    activity
+                {% else %}
+                    activities
+                {% endif %}
+            </span>
+        </div>
+
+    </div>
+
+
+    <!-- Activities -->
+    {% if activities %}
+
+        <div class="d-flex flex-column gap-3">
+
+            {% for activity in activities %}
+
+                <div class="card border-0 shadow-sm">
+
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-start gap-3">
+
+                            <!-- Icon -->
+                            <div class="rounded-circle bg-light d-flex
+                                        align-items-center justify-content-center"
+                                 style="width: 48px; height: 48px; min-width: 48px;">
+
+                                {% if activity.activity_type == 'BOOKING' %}
+                                    <i class="bi bi-calendar-check text-primary fs-5"></i>
+
+                                {% elif activity.activity_type == 'PAYMENT' %}
+                                    <i class="bi bi-credit-card text-success fs-5"></i>
+
+                                {% elif activity.activity_type == 'REFUND' %}
+                                    <i class="bi bi-arrow-counterclockwise text-info fs-5"></i>
+
+                                {% elif activity.activity_type == 'ASSET' %}
+                                    <i class="bi bi-box-seam text-warning fs-5"></i>
+
+                                {% elif activity.activity_type == 'COMPLAINT' %}
+                                    <i class="bi bi-exclamation-circle text-danger fs-5"></i>
+
+                                {% elif activity.activity_type == 'DUES' %}
+                                    <i class="bi bi-receipt text-secondary fs-5"></i>
+
+                            
+                                {% else %}
+                                    <i class="bi bi-activity text-primary fs-5"></i>
+                                {% endif %}
+
+                            </div>
+
+
+                            <!-- Activity Details -->
+                            <div class="flex-grow-1">
+
+                                <div class="d-flex justify-content-between
+                                            align-items-start gap-3">
+
+                                    <div>
+
+                                        <h6 class="fw-bold mb-1">
+                                            {{ activity.title }}
+                                        </h6>
+
+                                        <div class="text-muted small">
+                                            {{ activity.get_activity_type_display }}
+                                            &nbsp;•&nbsp;
+                                            {{ activity.created_at|date:"M d, Y • h:i A" }}
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Status -->
+                                    {% if activity.status %}
+
+                                        {% with status=activity.status|lower %}
+
+                                            {% if status == 'approved' or status == 'paid' or status == 'verified' or status == 'refunded' or status == 'resolved' or status == 'returned' or status == 'completed' %}
+
+                                                <span class="badge bg-success-subtle text-success">
+                                                    {{ activity.status }}
+                                                </span>
+
+                                            {% elif status == 'pending' or status == 'received' or status == 'in progress' %}
+
+                                                <span class="badge bg-warning-subtle text-warning-emphasis">
+                                                    {{ activity.status }}
+                                                </span>
+
+                                            {% elif status == 'rejected' or status == 'cancelled' or status == 'failed' or status == 'overdue' %}
+
+                                                <span class="badge bg-danger-subtle text-danger">
+                                                    {{ activity.status }}
+                                                </span>
+
+                                            {% else %}
+
+                                                <span class="badge bg-secondary-subtle text-secondary">
+                                                    {{ activity.status }}
+                                                </span>
+
+                                            {% endif %}
+
+                                        {% endwith %}
+
+                                    {% endif %}
+
+                                </div>
+
+
+                                {% if activity.description %}
+
+                                    <p class="text-muted small mb-0 mt-2">
+                                        {{ activity.description }}
+                                    </p>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+
+            <nav class="mt-4">
+
+                <ul class="pagination justify-content-center">
+
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?type={{ selected_type }}&page={{ page_obj.previous_page_number }}">
+                                Previous
+                            </a>
+                        </li>
+                    {% endif %}
+
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            {{ page_obj.number }}
+                        </span>
+                    </li>
+
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?type={{ selected_type }}&page={{ page_obj.next_page_number }}">
+                                Next
+                            </a>
+                        </li>
+                    {% endif %}
+
+                </ul>
+
+            </nav>
+
+        {% endif %}
+
+
+    {% else %}
+
+        <!-- Empty State -->
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-body text-center py-5">
+
+                <i class="bi bi-clock-history text-muted"
+                   style="font-size: 3rem;"></i>
+
+                <h5 class="fw-bold mt-3">
+                    No activities found
+                </h5>
+
+                <p class="text-muted mb-0">
+                    Your bookings, payments, asset requests,
+                    complaints, and other activities will appear here.
+                </p>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
