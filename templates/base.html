@@ -1,1813 +1,790 @@
 ﻿{% load static %}
-
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
   <meta charset="UTF-8" />
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
   <title>{% block title %}Del Nacia Ville 4{% endblock %} | HOA Management System</title>
 
-
-
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
-
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
 
-
-
   <style>
-
     /* =========================================================
-     
-            PIXEL-LOCKED SIDEBAR
-     
-            Prevents page-specific CSS/rem sizing from changing it.
-     
-            ========================================================= */
-     
-     
-     
-     .admin-sidebar,
-     
-     .member-sidebar {
-     
-     width: 210px !important;
-     
-     min-width: 210px !important;
-     
-     max-width: 210px !important;
-     
-     height: 100vh !important;
-     
-     
-     
-     position: fixed !important;
-     
-     top: 0 !important;
-     
-     left: 0 !important;
-     
-     z-index: 1040 !important;
-     
-     
-     
-     display: flex !important;
-     
-     flex-direction: column !important;
-     
-     
-     
-     background: #1a2332 !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     overflow-x: hidden !important;
-     
-     overflow-y: auto !important;
-     
-     
-     
-     scrollbar-gutter: stable;
-     
-     scrollbar-width: thin;
-     
-     }
-     
-     
-     
-     .admin-sidebar::-webkit-scrollbar,
-     
-     .member-sidebar::-webkit-scrollbar {
-     
-     width: 4px !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar::-webkit-scrollbar-thumb,
-     
-     .member-sidebar::-webkit-scrollbar-thumb {
-     
-     background: rgba(255,255,255,0.12) !important;
-     
-     border-radius: 4px !important;
-     
-     }
-     
-     
-     
+       PIXEL-LOCKED SIDEBAR
+       Prevents page-specific CSS/rem sizing from changing it.
+       ========================================================= */
+
+    .admin-sidebar,
+    .member-sidebar {
+      width: 210px !important;
+      min-width: 210px !important;
+      max-width: 210px !important;
+      height: 100vh !important;
+
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      z-index: 1040 !important;
+
+      display: flex !important;
+      flex-direction: column !important;
+
+      background: #1a2332 !important;
+      box-sizing: border-box !important;
+
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+    }
+
+    .admin-sidebar::-webkit-scrollbar,
+    .member-sidebar::-webkit-scrollbar {
+      width: 4px !important;
+    }
+
+    .admin-sidebar::-webkit-scrollbar-thumb,
+    .member-sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.12) !important;
+      border-radius: 4px !important;
+    }
+
     /* Brand block */
-     
-     .admin-sidebar .sidebar-brand,
-     
-     .member-sidebar .sidebar-brand {
-     
-     width: 100% !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     padding: 16px 12px 13px !important;
-     
-     margin: 0 !important;
-     
-     
-     
-     border-bottom: 1px solid rgba(255,255,255,0.07) !important;
-     
-     flex-shrink: 0 !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar .sidebar-brand a,
-     
-     .member-sidebar .sidebar-brand a {
-     
-     font-size: 16px !important;
-     
-     line-height: 22px !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar .sidebar-brand,
+    .member-sidebar .sidebar-brand {
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      padding: 16px 12px 13px !important;
+      margin: 0 !important;
+
+      border-bottom: 1px solid rgba(255,255,255,0.07) !important;
+      flex-shrink: 0 !important;
+    }
+
+    .admin-sidebar .sidebar-brand a,
+    .member-sidebar .sidebar-brand a {
+      font-size: 16px !important;
+      line-height: 22px !important;
+    }
+
     /* Main sidebar nav container */
-     
-     .admin-sidebar nav,
-     
-     .member-sidebar nav {
-     
-     width: 100% !important;
-     
-     min-width: 0 !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     padding: 8px !important;
-     
-     margin: 0 !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar nav,
+    .member-sidebar nav {
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+
+      padding: 8px !important;
+      margin: 0 !important;
+    }
+
     /* Remove Bootstrap spacing from ULs */
-     
-     .admin-sidebar ul.nav,
-     
-     .member-sidebar ul.nav {
-     
-     gap: 0 !important;
-     
-     margin: 0 !important;
-     
-     padding: 0 !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar ul.nav.mb-1,
-     
-     .member-sidebar ul.nav.mb-1 {
-     
-     margin-bottom: 0 !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar ul.nav,
+    .member-sidebar ul.nav {
+      gap: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .admin-sidebar ul.nav.mb-1,
+    .member-sidebar ul.nav.mb-1 {
+      margin-bottom: 0 !important;
+    }
+
     /* Section labels — exact same height everywhere */
-     
-     .admin-sidebar .sidebar-section-label,
-     
-     .member-sidebar .sidebar-section-label {
-     
-     height: 34px !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     margin: 0 !important;
-     
-     padding: 15px 10px 5px !important;
-     
-     
-     
-     font-size: 11px !important;
-     
-     line-height: 14px !important;
-     
-     font-weight: 600 !important;
-     
-     
-     
-     text-transform: uppercase !important;
-     
-     letter-spacing: 1px !important;
-     
-     color: rgba(255,255,255,0.3) !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar .sidebar-section-label,
+    .member-sidebar .sidebar-section-label {
+      height: 34px !important;
+      box-sizing: border-box !important;
+
+      margin: 0 !important;
+      padding: 15px 10px 5px !important;
+
+      font-size: 11px !important;
+      line-height: 14px !important;
+      font-weight: 600 !important;
+
+      text-transform: uppercase !important;
+      letter-spacing: 1px !important;
+      color: rgba(255,255,255,0.3) !important;
+    }
+
     /* Every menu item: exact fixed height */
-     
-     .admin-sidebar .nav-link,
-     
-     .member-sidebar .nav-link {
-     
-     width: 100% !important;
-     
-     height: 38px !important;
-     
-     min-height: 38px !important;
-     
-     max-height: 38px !important;
-     
-     
-     
-     box-sizing: border-box !important;
-     
-     margin: 0 !important;
-     
-     padding: 8px 10px !important;
-     
-     
-     
-     display: flex !important;
-     
-     align-items: center !important;
-     
-     
-     
-     gap: 8px !important;
-     
-     
-     
-     border-radius: 6px !important;
-     
-     
-     
-     font-size: 14px !important;
-     
-     line-height: 20px !important;
-     
-     font-weight: 400 !important;
-     
-     
-     
-     color: rgba(255,255,255,0.65) !important;
-     
-     white-space: nowrap !important;
-     
-     
-     
-     transition: background 0.14s, color 0.14s !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar .nav-link:hover,
-     
-     .member-sidebar .nav-link:hover {
-     
-     background: rgba(255,255,255,0.07) !important;
-     
-     color: #fff !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar .nav-link.active,
-     
-     .member-sidebar .nav-link.active {
-     
-     background: #0d6efd !important;
-     
-     color: #fff !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar .nav-link i,
-     
-     .member-sidebar .nav-link i {
-     
-     width: 18px !important;
-     
-     min-width: 18px !important;
-     
-     max-width: 18px !important;
-     
-     
-     
-     margin: 0 !important;
-     
-     padding: 0 !important;
-     
-     
-     
-     font-size: 16px !important;
-     
-     line-height: 20px !important;
-     
-     text-align: center !important;
-     
-     
-     
-     flex-shrink: 0 !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar .nav-link,
+    .member-sidebar .nav-link {
+      width: 100% !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+
+      box-sizing: border-box !important;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+
+      display: flex !important;
+      align-items: center !important;
+
+      gap: 8px !important;
+
+      border-radius: 6px !important;
+
+      font-size: 14px !important;
+      line-height: 20px !important;
+      font-weight: 400 !important;
+
+      color: rgba(255,255,255,0.65) !important;
+      white-space: nowrap !important;
+
+      transition: background 0.14s, color 0.14s !important;
+    }
+
+    .admin-sidebar .nav-link:hover,
+    .member-sidebar .nav-link:hover {
+      background: rgba(255,255,255,0.07) !important;
+      color: #fff !important;
+    }
+
+    .admin-sidebar .nav-link.active,
+    .member-sidebar .nav-link.active {
+      background: #0d6efd !important;
+      color: #fff !important;
+    }
+
+    .admin-sidebar .nav-link i,
+    .member-sidebar .nav-link i {
+      width: 18px !important;
+      min-width: 18px !important;
+      max-width: 18px !important;
+
+      margin: 0 !important;
+      padding: 0 !important;
+
+      font-size: 16px !important;
+      line-height: 20px !important;
+      text-align: center !important;
+
+      flex-shrink: 0 !important;
+    }
+
     /* Footer */
-     
-     .admin-sidebar .sidebar-footer,
-     
-     .member-sidebar .sidebar-footer {
-     
-     width: 100% !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     padding: 10px 12px !important;
-     
-     margin: 0 !important;
-     
-     
-     
-     border-top: 1px solid rgba(255,255,255,0.07) !important;
-     
-     flex-shrink: 0 !important;
-     
-     }
-     
-     
-     
+    .admin-sidebar .sidebar-footer,
+    .member-sidebar .sidebar-footer {
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      padding: 10px 12px !important;
+      margin: 0 !important;
+
+      border-top: 1px solid rgba(255,255,255,0.07) !important;
+      flex-shrink: 0 !important;
+    }
+
     /* MAIN LAYOUT */
-     
-     .admin-main,
-     
-     .member-main {
-     
-     margin-left: 210px !important;
-     
-     width: calc(100% - 210px) !important;
-     
-     max-width: calc(100% - 210px) !important;
-     
-     min-width: 0 !important;
-     
-     min-height: 100vh !important;
-     
-     
-     
-     display: flex !important;
-     
-     flex-direction: column !important;
-     
-     
-     
-     background: #f0f2f5 !important;
-     
-     overflow-x: hidden !important;
-     
-     box-sizing: border-box !important;
-     
-     }
-     
-     
-     
-     .admin-topbar,
-     
-     .member-topbar {
-     
-     width: 100% !important;
-     
-     box-sizing: border-box !important;
-     
-     
-     
-     background: #fff !important;
-     
-     border-bottom: 1px solid #e5e7eb !important;
-     
-     
-     
-     padding: 10px 24px !important;
-     
-     
-     
-     display: flex !important;
-     
-     align-items: center !important;
-     
-     justify-content: space-between !important;
-     
-     
-     
-     position: sticky !important;
-     
-     top: 0 !important;
-     
-     z-index: 1030 !important;
-     
-     gap: 16px !important;
-     
-     }
-     
-     
-     
-     .admin-content,
-     
-     .member-content {
-     
-     flex: 1 !important;
-     
-     width: 100% !important;
-     
-     box-sizing: border-box !important;
-     
-     padding: 20px 12px !important;
-     
-     }
-     
-     
-     
-    /* =========================================================
-     
-            MOBILE RESPONSIVE SIDEBAR
-     
-            Desktop stays unchanged; on phones the sidebar is hidden
-     
-            and opened with the mobile menu button.
-     
-            ========================================================= */
-     
-     
-     
-     .mobile-menu-btn {
-     
-     display: none !important;
-     
-     }
-     
-     
-     
-     .sidebar-overlay {
-     
-     display: none;
-     
-     }
-     
-     
-     
-     @media (max-width: 767.98px) {
-     
-     html,
-     
-     body {
-     
-     width: 100% !important;
-     
-     max-width: 100% !important;
-     
-     overflow-x: hidden !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar,
-     
-     .member-sidebar {
-     
-     width: min(82vw, 280px) !important;
-     
-     min-width: 0 !important;
-     
-     max-width: 280px !important;
-     
-     height: 100dvh !important;
-     
-     left: 0 !important;
-     
-     transform: translateX(-100%) !important;
-     
-     transition: transform 0.22s ease !important;
-     
-     box-shadow: 4px 0 18px rgba(0,0,0,0.18) !important;
-     
-     z-index: 1060 !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar.mobile-open,
-     
-     .member-sidebar.mobile-open {
-     
-     transform: translateX(0) !important;
-     
-     }
-     
-     
-     
-     .sidebar-overlay {
-     
-     position: fixed !important;
-     
-     inset: 0 !important;
-     
-     width: 100vw !important;
-     
-     height: 100dvh !important;
-     
-     background: rgba(0,0,0,0.38) !important;
-     
-     z-index: 1050 !important;
-     
-     }
-     
-     
-     
-     .sidebar-overlay.mobile-open {
-     
-     display: block !important;
-     
-     }
-     
-     
-     
-     .admin-main,
-     
-     .member-main {
-     
-     margin-left: 0 !important;
-     
-     width: 100% !important;
-     
-     max-width: 100% !important;
-     
-     min-width: 0 !important;
-     
-     }
-     
-     
-     
-     .admin-topbar,
-     
-     .member-topbar {
-     
-     min-height: 56px !important;
-     
-     padding: 8px 12px !important;
-     
-     gap: 8px !important;
-     
-     }
-     
-     
-     
-     .mobile-menu-btn {
-     
-     display: inline-flex !important;
-     
-     align-items: center !important;
-     
-     justify-content: center !important;
-     
-     width: 40px !important;
-     
-     height: 40px !important;
-     
-     flex: 0 0 40px !important;
-     
-     padding: 0 !important;
-     
-     border: 1px solid #dee2e6 !important;
-     
-     background: #fff !important;
-     
-     color: #343a40 !important;
-     
-     border-radius: 8px !important;
-     
-     font-size: 20px !important;
-     
-     }
-     
-     
-     
-     .mobile-menu-btn:active {
-     
-     background: #f1f3f5 !important;
-     
-     }
-     
-     
-     
-     .mobile-close-btn {
-     
-     display: flex !important;
-     
-     align-items: center !important;
-     
-     justify-content: center !important;
-     
-     position: absolute !important;
-     
-     top: 12px !important;
-     
-     right: 10px !important;
-     
-     width: 34px !important;
-     
-     height: 34px !important;
-     
-     border: 0 !important;
-     
-     background: transparent !important;
-     
-     color: rgba(255,255,255,0.75) !important;
-     
-     font-size: 20px !important;
-     
-     z-index: 2 !important;
-     
-     }
-     
-     
-     
-     .admin-sidebar .sidebar-brand,
-     
-     .member-sidebar .sidebar-brand {
-     
-     padding-right: 48px !important;
-     
-     }
-     
-     
-     
-     .mobile-topbar-user {
-     
-     min-width: 0 !important;
-     
-     max-width: 55vw !important;
-     
-     overflow: hidden !important;
-     
-     }
-     
-     
-     
-     .mobile-topbar-user .mobile-user-name {
-     
-     display: none !important;
-     
-     }
-     
-     
-     
-     .admin-topbar > .text-muted,
-     
-     .member-topbar > .text-muted {
-     
-     min-width: 0 !important;
-     
-     overflow: hidden !important;
-     
-     white-space: nowrap !important;
-     
-     text-overflow: ellipsis !important;
-     
-     }
-     
-     
-     
-     .admin-topbar > div:last-child,
-     
-     .member-topbar > div:last-child {
-     
-     min-width: 0 !important;
-     
-     max-width: 52vw !important;
-     
-     overflow: hidden !important;
-     
-     }
-     
-     
-     
-     .admin-topbar > div:last-child .badge,
-     
-     .member-topbar > div:last-child .badge {
-     
-     display: none !important;
-     
-     }
-     
-     
-     
-     .admin-topbar > div:last-child > span,
-     
-     .member-topbar > div:last-child > span {
-     
-     display: none !important;
-     
-     }
-     
-     
-     
-     .admin-topbar > div:last-child > a.btn-outline-secondary:last-child {
-     
-     display: none !important;
-     
-     }
-     
-     
-     
-     .admin-content,
-     
-     .member-content {
-     
-     width: 100% !important;
-     
-     max-width: 100% !important;
-     
-     padding: 14px 10px !important;
-     
-     overflow-x: hidden !important;
-     
-     }
-     
-     
-     
-     .admin-content > *,
-     
-     .member-content > * {
-     
-     max-width: 100% !important;
-     
-     }
-     
-     
-     
-     footer {
-     
-     font-size: 11px !important;
-     
-     line-height: 16px !important;
-     
-     padding: 10px 8px !important;
-     
-     word-break: normal !important;
-     
-     }
-     
-     }
-     
-     
-     
-     @media (min-width: 768px) {
-     
-     .mobile-close-btn {
-     
-     display: none !important;
-     
-     }
-     
-     }
-     
-     
-     
-     .return-page-btn {
-     
-     font-size: 11px !important;
-     
-     line-height: 14px !important;
-     
-     padding: 3px 7px !important;
-     
-     }
-     
-   
-    /* ===== PROFESSIONAL UI THEME ===== */
-    :root {
-      --ui-primary: #2563eb;
-      --ui-primary-hover: #1d4ed8;
-      --ui-page: #f0f2f5;
-      --ui-surface: #ffffff;
-      --ui-soft: #f8fafc;
-      --ui-text: #1e293b;
-      --ui-border: #dce3ec;
-    }
-
-    html, body {
-      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-      color: var(--ui-text);
-    }
-
-    body,
     .admin-main,
     .member-main {
-      background: var(--ui-page) !important;
+      margin-left: 210px !important;
+      width: calc(100% - 210px) !important;
+      max-width: calc(100% - 210px) !important;
+      min-width: 0 !important;
+      min-height: 100vh !important;
+
+      display: flex !important;
+      flex-direction: column !important;
+
+      background: #f0f2f5 !important;
+      overflow-x: hidden !important;
+      box-sizing: border-box !important;
     }
 
     .admin-topbar,
     .member-topbar {
-      background: var(--ui-surface) !important;
-      border-bottom-color: var(--ui-border) !important;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      width: 100% !important;
+      box-sizing: border-box !important;
+
+      background: #fff !important;
+      border-bottom: 1px solid #e5e7eb !important;
+
+      padding: 10px 24px !important;
+
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 1030 !important;
+      gap: 16px !important;
     }
 
     .admin-content,
     .member-content {
-      padding-top: 22px !important;
-      padding-bottom: 24px !important;
+      flex: 1 !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 20px 12px !important;
     }
 
-    .btn {
-      border-radius: 9px;
-      font-weight: 500;
-      transition: all 0.16s ease;
+    .return-page-btn {
+      font-size: 11px !important;
+      line-height: 14px !important;
+      padding: 3px 7px !important;
     }
 
-    .btn-primary {
-      background: #2563eb;
-      border-color: #2563eb;
+    /* ===== GLOBAL PROFESSIONAL LIGHT + DARK THEME ===== */
+    :root {
+      --ui-primary:#2563eb; --ui-primary-hover:#1d4ed8;
+      --ui-light-page:#f8fafc; --ui-light-surface:#fff; --ui-light-soft:#f1f5f9;
+      --ui-light-header:#eff6ff; --ui-light-hover:#dbeafe;
+      --ui-light-text:#1e293b; --ui-light-border:#e2e8f0;
+      --ui-dark-page:#0f172a; --ui-dark-surface:#1e293b; --ui-dark-header:#273449;
+      --ui-dark-row:#243247; --ui-dark-text:#e2e8f0; --ui-dark-border:#334155;
     }
 
-    .btn-primary:hover,
-    .btn-primary:focus {
-      background: #1d4ed8;
-      border-color: #1d4ed8;
+    html,body {
+      font-family:"Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif !important;
     }
 
-    .btn-outline-secondary {
-      border-color: var(--ui-border);
-      color: #475569;
-      background: #ffffff;
+    /* LIGHT */
+    html:not(.dark-mode),html:not(.dark-mode) body {
+      background:#f8fafc !important; color:#1e293b !important;
+    }
+    html:not(.dark-mode) .admin-main,html:not(.dark-mode) .member-main {
+      background:#f8fafc !important;
+    }
+    html:not(.dark-mode) .admin-topbar,html:not(.dark-mode) .member-topbar {
+      background:#fff !important; color:#1e293b !important; border-bottom-color:#e2e8f0 !important;
+    }
+    html:not(.dark-mode) .admin-sidebar,html:not(.dark-mode) .member-sidebar {
+      background:#0f172a !important; color:#e2e8f0 !important;
+    }
+    html:not(.dark-mode) .admin-sidebar .nav-link,html:not(.dark-mode) .member-sidebar .nav-link {
+      color:#cbd5e1 !important; border-radius:8px !important;
+    }
+    html:not(.dark-mode) .admin-sidebar .nav-link:hover,html:not(.dark-mode) .member-sidebar .nav-link:hover {
+      background:#1e293b !important; color:#fff !important;
+    }
+    html:not(.dark-mode) .admin-sidebar .nav-link.active,html:not(.dark-mode) .member-sidebar .nav-link.active {
+      background:#2563eb !important; color:#fff !important;
+    }
+    html:not(.dark-mode) .admin-sidebar .sidebar-section-label,html:not(.dark-mode) .member-sidebar .sidebar-section-label {
+      color:#94a3b8 !important;
     }
 
-    .form-control,
-    .form-select,
-    .input-group-text {
-      border-color: var(--ui-border);
-      border-radius: 8px;
-      min-height: 40px;
+    html:not(.dark-mode) .card,html:not(.dark-mode) .card-body,html:not(.dark-mode) .card-header,
+    html:not(.dark-mode) .card-footer,html:not(.dark-mode) .table-responsive,
+    html:not(.dark-mode) .modal-content,html:not(.dark-mode) .dropdown-menu,
+    html:not(.dark-mode) .list-group-item {
+      background:#fff !important; color:#1e293b !important; border-color:#e2e8f0 !important;
+    }
+    html:not(.dark-mode) .card,html:not(.dark-mode) .table-responsive {
+      border-radius:14px !important; box-shadow:0 4px 18px rgba(15,23,42,.06) !important;
     }
 
-    .form-control:focus,
-    .form-select:focus {
-      border-color: #93b4f8;
-      box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.12);
+    html:not(.dark-mode) .table {
+      --bs-table-bg:#fff !important; --bs-table-color:#1e293b !important;
+      --bs-table-border-color:#e2e8f0 !important; --bs-table-striped-bg:#f8fafc !important;
+      --bs-table-striped-color:#1e293b !important; --bs-table-hover-bg:#dbeafe !important;
+      --bs-table-hover-color:#1e293b !important; color:#1e293b !important;
+    }
+    html:not(.dark-mode) .table > :not(caption) > * > * {
+      background-color:#fff !important; color:#1e293b !important; border-color:#e2e8f0 !important;
+    }
+    html:not(.dark-mode) .table thead th,html:not(.dark-mode) .table-light > * {
+      background:#eff6ff !important; color:#1e3a8a !important;
+    }
+    html:not(.dark-mode) .table tbody tr:nth-child(even) > * {
+      background:#f8fafc !important;
+    }
+    html:not(.dark-mode) .table tbody tr:hover > * {
+      background:#dbeafe !important;
     }
 
-    .card {
-      border: 1px solid var(--ui-border);
-      border-radius: 14px;
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
-      overflow: hidden;
+    html:not(.dark-mode) .form-control,html:not(.dark-mode) .form-select,
+    html:not(.dark-mode) .input-group-text {
+      background:#fff !important; color:#1e293b !important; border-color:#cbd5e1 !important;
+    }
+    html:not(.dark-mode) .form-control::placeholder { color:#94a3b8 !important; }
+    html:not(.dark-mode) .btn-primary {
+      background:#2563eb !important; border-color:#2563eb !important; color:#fff !important;
+    }
+    html:not(.dark-mode) .btn-primary:hover {
+      background:#1d4ed8 !important; border-color:#1d4ed8 !important;
+    }
+    html:not(.dark-mode) .btn-outline-secondary {
+      background:#fff !important; color:#475569 !important; border-color:#cbd5e1 !important;
+    }
+    html:not(.dark-mode) .btn-outline-secondary:hover {
+      background:#f1f5f9 !important; color:#1e293b !important;
+    }
+    html:not(.dark-mode) .bg-white { background:#fff !important; }
+    html:not(.dark-mode) footer {
+      background:#fff !important; color:#64748b !important; border-top-color:#e2e8f0 !important;
     }
 
-    .card-header {
-      background: #ffffff;
-      border-bottom: 1px solid var(--ui-border);
-      font-weight: 600;
+    /* DARK */
+    html.dark-mode,html.dark-mode body {
+      background:#0f172a !important; color:#e2e8f0 !important;
+    }
+    html.dark-mode .admin-main,html.dark-mode .member-main {
+      background:#0f172a !important;
+    }
+    html.dark-mode .admin-topbar,html.dark-mode .member-topbar {
+      background:#1e293b !important; color:#e2e8f0 !important; border-bottom-color:#334155 !important;
+    }
+    html.dark-mode .admin-sidebar,html.dark-mode .member-sidebar {
+      background:#0b1120 !important; color:#e2e8f0 !important;
+    }
+    html.dark-mode .admin-sidebar .nav-link,html.dark-mode .member-sidebar .nav-link {
+      color:#cbd5e1 !important;
+    }
+    html.dark-mode .admin-sidebar .nav-link:hover,html.dark-mode .member-sidebar .nav-link:hover {
+      background:#1e293b !important; color:#fff !important;
+    }
+    html.dark-mode .admin-sidebar .nav-link.active,html.dark-mode .member-sidebar .nav-link.active {
+      background:#3b82f6 !important; color:#fff !important;
+    }
+    html.dark-mode .admin-sidebar .sidebar-section-label,html.dark-mode .member-sidebar .sidebar-section-label {
+      color:#94a3b8 !important;
     }
 
-    .alert {
-      border-radius: 10px;
+    html.dark-mode .card,html.dark-mode .card-body,html.dark-mode .card-header,
+    html.dark-mode .card-footer,html.dark-mode .table-responsive,
+    html.dark-mode .modal-content,html.dark-mode .dropdown-menu,
+    html.dark-mode .list-group-item {
+      background:#1e293b !important; color:#e2e8f0 !important; border-color:#334155 !important;
     }
-
-    .table-responsive {
-      border: 1px solid var(--ui-border);
-      border-radius: 12px;
-      background: #ffffff;
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
-    }
-
-    .table {
-      margin-bottom: 0;
-      color: var(--ui-text);
-    }
-
-    .table > :not(caption) > * > * {
-      border-bottom-color: var(--ui-border);
-      vertical-align: middle;
-    }
-
-    .table thead th {
-      background: #e8f0fe;
-      color: #334155;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .table tbody tr:nth-child(even) {
-      background: #f8fafc;
-    }
-
-    .table tbody tr:hover {
-      background: #e0ecff;
-    }
-
-    .theme-toggle {
-      width: 36px;
-      height: 36px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      border: 1px solid var(--ui-border);
-      border-radius: 9px;
-      background: #ffffff;
-      color: #475569;
-      flex: 0 0 36px;
-    }
-
-    .theme-toggle:hover {
-      background: #f8fafc;
-      color: #2563eb;
-    }
-
-    /* ===== DARK MODE ===== */
-    html.dark-mode,
-    html.dark-mode body {
-      background: #0f172a !important;
-      color: #e2e8f0 !important;
-    }
-
-    html.dark-mode .admin-main,
-    html.dark-mode .member-main {
-      background: #0f172a !important;
-    }
-
-    html.dark-mode .admin-topbar,
-    html.dark-mode .member-topbar,
-    html.dark-mode .card,
-    html.dark-mode .card-header,
-    html.dark-mode .table-responsive,
-    html.dark-mode .theme-toggle,
-    html.dark-mode .btn-outline-secondary,
-    html.dark-mode .form-control,
-    html.dark-mode .form-select,
-    html.dark-mode .input-group-text {
-      background: #1e293b !important;
-      color: #e2e8f0 !important;
-      border-color: #334155 !important;
-    }
-
-    html.dark-mode .card-header {
-      background: #273449 !important;
-    }
-
-    html.dark-mode .text-dark,
-    html.dark-mode .text-secondary,
-    html.dark-mode .text-muted {
-      color: #94a3b8 !important;
-    }
+    html.dark-mode .card-header { background:#273449 !important; }
 
     html.dark-mode .table {
-      color: #e2e8f0 !important;
+      --bs-table-bg:#1e293b !important; --bs-table-color:#e2e8f0 !important;
+      --bs-table-border-color:#334155 !important; --bs-table-striped-bg:#243247 !important;
+      --bs-table-striped-color:#e2e8f0 !important; --bs-table-hover-bg:#2f4058 !important;
+      --bs-table-hover-color:#fff !important; color:#e2e8f0 !important;
     }
-
-    html.dark-mode .table thead th {
-      background: #273449 !important;
-      color: #e2e8f0 !important;
-      border-color: #334155 !important;
-    }
-
-    html.dark-mode .table tbody tr,
-    html.dark-mode .table tbody tr:nth-child(even) {
-      background: #1e293b !important;
-    }
-
-    html.dark-mode .table tbody tr:hover {
-      background: #243247 !important;
-    }
-
     html.dark-mode .table > :not(caption) > * > * {
-      border-color: #334155 !important;
+      background-color:#1e293b !important; color:#e2e8f0 !important; border-color:#334155 !important;
+    }
+    html.dark-mode .table thead th,html.dark-mode .table-light > * {
+      background:#273449 !important; color:#e2e8f0 !important; border-color:#334155 !important;
+    }
+    html.dark-mode .table tbody tr:nth-child(even) > * {
+      background:#243247 !important;
+    }
+    html.dark-mode .table tbody tr:hover > * {
+      background:#2f4058 !important; color:#fff !important;
     }
 
+    html.dark-mode .form-control,html.dark-mode .form-select,html.dark-mode .input-group-text {
+      background:#1e293b !important; color:#e2e8f0 !important; border-color:#475569 !important;
+    }
+    html.dark-mode .form-control::placeholder { color:#64748b !important; }
+    html.dark-mode .btn-outline-secondary {
+      background:#1e293b !important; color:#cbd5e1 !important; border-color:#475569 !important;
+    }
+    html.dark-mode .btn-outline-secondary:hover {
+      background:#273449 !important; color:#fff !important;
+    }
+    html.dark-mode .bg-white,html.dark-mode .bg-light {
+      background:#1e293b !important; color:#e2e8f0 !important;
+    }
+    html.dark-mode .text-dark { color:#e2e8f0 !important; }
+    html.dark-mode .text-secondary,html.dark-mode .text-muted { color:#94a3b8 !important; }
     html.dark-mode footer {
-      background: #1e293b !important;
-      color: #94a3b8 !important;
-      border-color: #334155 !important;
+      background:#1e293b !important; color:#94a3b8 !important; border-top-color:#334155 !important;
+    }
+    html.dark-mode .alert-success {
+      background:#143b2a !important; color:#bbf7d0 !important; border-color:#166534 !important;
+    }
+    html.dark-mode .alert-danger {
+      background:#451a1a !important; color:#fecaca !important; border-color:#991b1b !important;
+    }
+    html.dark-mode .alert-warning {
+      background:#422006 !important; color:#fde68a !important; border-color:#92400e !important;
+    }
+    html.dark-mode .alert-info {
+      background:#082f49 !important; color:#bae6fd !important; border-color:#0369a1 !important;
     }
 
-    html.dark-mode .admin-sidebar,
-    html.dark-mode .member-sidebar {
-      background: #0b1120 !important;
-    }
-
-    @media (max-width: 767.98px) {
-      .admin-content,
-      .member-content {
-        padding: 14px 10px !important;
-      }
-
-      .card {
-        border-radius: 12px;
-      }
-
-      .table-responsive {
-        border-radius: 10px;
-      }
-
-      .theme-toggle {
-        width: 34px;
-        height: 34px;
-        flex-basis: 34px;
-      }
+    @media (max-width:767.98px) {
+      .admin-content,.member-content { padding:14px 10px !important; }
     }
 
   </style>
-     
-     
-     
-     {% block extra_head %}{% endblock %}
-     
-       <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  {% block extra_head %}{% endblock %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
 </head>
-     
-     
-     
-     {% if user.is_authenticated and user.role == 'ADMIN' %}
-     
-     <body>
-     
-     <div class="d-flex">
-     
-     <aside class="admin-sidebar">
-     
-     <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
-     
-     <i class="bi bi-x-lg"></i>
-     
-     </button>
-     
-     <div class="sidebar-brand">
-     
-     <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
-     
-     <i class="bi bi-house-fill fs-5"></i>
-     
-     <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
-     
-     </a>
-     
-     <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
-     
-     </div>
-     
-     <nav class="px-2 py-2 flex-grow-1">
-     
-     {% url 'dashboard:home' as url_home %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_home }}" class="nav-link {% if request.path == url_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Members</div>
-     
-     {% url 'accounts:pending_approvals' as url_approvals %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     
-     
-     <!-- User Approvals -->
-     
-     <li>
-     
-     <a href="{{ url_approvals }}"
-     
-     class="nav-link {% if request.path == url_approvals and request.GET.tab != 'all' %}active{% endif %}">
-     
-     <i class="bi bi-person-check"></i>
-     
-     User Approvals
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     <!-- All Members -->
-     
-     <li>
-     
-     <a href="{{ url_approvals }}?tab=all"
-     
-     class="nav-link {% if request.path == url_approvals and request.GET.tab == 'all' %}active{% endif %}">
-     
-     <i class="bi bi-people"></i>
-     
-     All Members
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Finance</div>
-     
-     {% url 'payments:admin_dues_list' as url_dues %}
-     
-     {% url 'payments:admin_payments_list' as url_payments %}
-     
-     {% url 'payments:admin_payment_settings' as url_pay_settings %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}"><i class="bi bi-receipt"></i> Dues Management</a></li>
-     
-     <li><a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> Payment Submissions</a></li>
-     
-     <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Monthly Due Settings</a></li>
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Community</div>
-     
-     {% url 'community:announcements_list' as url_announcements %}
-     
-     {% url 'community:admin_complaints_list' as url_complaints %}
-     
-     {% url 'community:donations_list' as url_donations %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_announcements }}" class="nav-link {% if request.path == url_announcements %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
-     
-     <li><a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> Complaints</a></li>
-     
-     <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Facilities & Assets</div>
-     
-     
-     
-     {% url 'bookings:amenity_list' as url_facilities %}
-     
-     {% url 'assets:asset_list' as url_member_assets %}
-     
-     
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     
-     
-     <li>
-     
-     <a href="{{ url_facilities }}"
-     
-     class="nav-link {% if request.path == url_facilities %}active{% endif %}">
-     
-     <i class="bi bi-building"></i>
-     
-     Facilities
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     <li>
-     
-     <a href="{{ url_member_assets }}"
-     
-     class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
-     
-     <i class="bi bi-box-seam"></i>
-     
-     Assets
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Analytics</div>
-     
-     {% url 'dashboard:reports_home' as url_reports %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}"><i class="bi bi-bar-chart"></i> Reports</a></li>
-     
-     <li><a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link"><i class="bi bi-download"></i> Export CSV</a></li>
-     
-     <!-- =========================================================
-     
-          ACCOUNT
-     
-     ========================================================== -->
-     
-     
-     
-     <div class="sidebar-section-label">
-     
-     Account
-     
-     </div>
-     
-     
-     
-     {% url 'accounts:profile' as url_admin_profile %}
-     
-     {% url 'dashboard:tutorial' as url_admin_help %}
-     
-     
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     
-     
-     <!-- My Profile -->
-     
-     <li>
-     
-     <a href="{{ url_admin_profile }}"
-     
-     class="nav-link {% if request.path == url_admin_profile %}active{% endif %}">
-     
-     <i class="bi bi-person"></i>
-     
-     My Profile
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     <!-- Help -->
-     
-     <li>
-     
-     <a href="{{ url_admin_help }}"
-     
-     class="nav-link {% if request.path == url_admin_help %}active{% endif %}">
-     
-     <i class="bi bi-question-circle"></i>
-     
-     Help
-     
-     </a>
-     
-     </li>
-     
-     </ul>
-     
-     </nav>
-     
-     <div class="sidebar-footer">
-     
-     <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
-     
-     {% csrf_token %}
-     
-     <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
-     
-     <i class="bi bi-box-arrow-right"></i> Logout
-     
-     </button>
-     
-     </form>
-     
-     </div>
-     
-     </aside>
-     
-     <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
-     
-     
-     
-     <div class="admin-main">
-     
-     <header class="admin-topbar">
-     
-     <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
-     
-     <i class="bi bi-list"></i>
-     
-     </button>
-     
-     <div class="text-muted small d-flex align-items-center gap-1">
-     
-     <i class="bi bi-house text-secondary"></i>
-     
-     <span class="text-secondary">/</span>
-     
-     <span>{% block breadcrumb %}{% endblock %}</span>
-     
-     </div>
-     
-     <div class="d-flex align-items-center gap-2">
-     
-     <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+
+{% if user.is_authenticated and user.role == 'ADMIN' %}
+<body>
+<div class="d-flex">
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+        <i class="bi bi-house-fill fs-5"></i>
+        <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
+      </a>
+      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
+    </div>
+    <nav class="px-2 py-2 flex-grow-1">
+      {% url 'dashboard:home' as url_home %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_home }}" class="nav-link {% if request.path == url_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+      </ul>
+      <div class="sidebar-section-label">Members</div>
+      {% url 'accounts:pending_approvals' as url_approvals %}
+      <ul class="nav flex-column gap-1 mb-1">
+
+        <!-- User Approvals -->
+        <li>
+          <a href="{{ url_approvals }}"
+             class="nav-link {% if request.path == url_approvals and request.GET.tab != 'all' %}active{% endif %}">
+            <i class="bi bi-person-check"></i>
+            User Approvals
+          </a>
+        </li>
+
+        <!-- All Members -->
+        <li>
+          <a href="{{ url_approvals }}?tab=all"
+             class="nav-link {% if request.path == url_approvals and request.GET.tab == 'all' %}active{% endif %}">
+            <i class="bi bi-people"></i>
+            All Members
+          </a>
+        </li>
+
+      </ul>
+      <div class="sidebar-section-label">Finance</div>
+      {% url 'payments:admin_dues_list' as url_dues %}
+      {% url 'payments:admin_payments_list' as url_payments %}
+      {% url 'payments:admin_payment_settings' as url_pay_settings %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_dues }}" class="nav-link {% if request.path == url_dues %}active{% endif %}"><i class="bi bi-receipt"></i> Dues Management</a></li>
+        <li><a href="{{ url_payments }}" class="nav-link {% if request.path == url_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> Payment Submissions</a></li>
+        <li><a href="{{ url_pay_settings }}" class="nav-link {% if request.path == url_pay_settings %}active{% endif %}"><i class="bi bi-gear"></i> Monthly Due Settings</a></li>
+      </ul>
+      <div class="sidebar-section-label">Community</div>
+      {% url 'community:announcements_list' as url_announcements %}
+      {% url 'community:admin_complaints_list' as url_complaints %}
+      {% url 'community:donations_list' as url_donations %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_announcements }}" class="nav-link {% if request.path == url_announcements %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
+        <li><a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> Complaints</a></li>
+        <li><a href="{{ url_donations }}" class="nav-link {% if request.path == url_donations %}active{% endif %}"><i class="bi bi-heart"></i> Donations</a></li>
+      </ul>
+      <div class="sidebar-section-label">Facilities & Assets</div>
+
+      {% url 'bookings:amenity_list' as url_facilities %}
+      {% url 'assets:asset_list' as url_member_assets %}
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+          <li>
+              <a href="{{ url_facilities }}"
+                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
+                  <i class="bi bi-building"></i>
+                  Facilities
+              </a>
+          </li>
+
+          <li>
+              <a href="{{ url_member_assets }}"
+                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
+                  <i class="bi bi-box-seam"></i>
+                  Assets
+              </a>
+          </li>
+
+      </ul>
+      <div class="sidebar-section-label">Analytics</div>
+      {% url 'dashboard:reports_home' as url_reports %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_reports }}" class="nav-link {% if request.path == url_reports %}active{% endif %}"><i class="bi bi-bar-chart"></i> Reports</a></li>
+        <li><a href="{% url 'dashboard:export_payments_csv' %}" class="nav-link"><i class="bi bi-download"></i> Export CSV</a></li>
+        <!-- =========================================================
+     ACCOUNT
+========================================================== -->
+
+<div class="sidebar-section-label">
+    Account
+</div>
+
+{% url 'accounts:profile' as url_admin_profile %}
+{% url 'dashboard:tutorial' as url_admin_help %}
+
+<ul class="nav flex-column gap-1 mb-1">
+
+    <!-- My Profile -->
+    <li>
+        <a href="{{ url_admin_profile }}"
+           class="nav-link {% if request.path == url_admin_profile %}active{% endif %}">
+            <i class="bi bi-person"></i>
+            My Profile
+        </a>
+    </li>
+
+    <!-- Help -->
+    <li>
+        <a href="{{ url_admin_help }}"
+           class="nav-link {% if request.path == url_admin_help %}active{% endif %}">
+            <i class="bi bi-question-circle"></i>
+            Help
+        </a>
+    </li>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div class="text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-house text-secondary"></i>
+        <span class="text-secondary">/</span>
+        <span>{% block breadcrumb %}{% endblock %}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"
+                style="width:36px;height:36px;border:1px solid #cbd5e1;border-radius:9px;background:transparent;">
           <i class="bi bi-moon-stars-fill"></i>
         </button>
         <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
-     
-     <i class="bi bi-bell"></i>
-     
-     {% if unread_notifications_count %}
-     
-     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
-     
-     {% endif %}
-     
-     </a>
-     
-     {% if user.profile_picture %}
-     
-     <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
-     
-     {% else %}
-     
-     <i class="bi bi-person-circle fs-5 text-secondary"></i>
-     
-     {% endif %}
-     
-     <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
-     
-     <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>
-     
-     <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
-     
-     <i class="bi bi-person me-1"></i>Profile
-     
-     </a>
-     
-     </div>
-     
-     </header>
-     
-     {% if messages %}
-     
-     <div class="px-4 mt-3">
-     
-     {% for message in messages %}
-     
-     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-     
-     {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-     
-     </div>
-     
-     {% endfor %}
-     
-     </div>
-     
-     {% endif %}
-     
-     <main class="admin-content">
-     
-     {% else %}
-     
-     <body>
-     
-     <div class="d-flex">
-     
-     <aside class="member-sidebar">
-     
-     <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
-     
-     <i class="bi bi-x-lg"></i>
-     
-     </button>
-     
-     <div class="sidebar-brand">
-     
-     <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
-     
-     <i class="bi bi-house-fill fs-5"></i>
-     
-     <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
-     
-     </a>
-     
-     <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
-     
-     </div>
-     
-     <nav class="px-2 py-2 flex-grow-1">
-     
-     {% url 'dashboard:home' as url_member_home %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_member_home }}" class="nav-link {% if request.path == url_member_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Community</div>
-     
-     {% url 'community:announcements_list' as url_member_ann %}
-     
-     {% url 'community:my_complaints' as url_member_complaints %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_member_ann }}" class="nav-link {% if request.path == url_member_ann %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
-     
-     <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
-     
-     </ul>
-     
-     <div class="sidebar-section-label">Finance</div>
-     
-     {% url 'payments:my_payments' as url_member_payments %}
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     <li><a href="{{ url_member_payments }}" class="nav-link {% if request.path == url_member_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> My Payments</a></li>
-     
-     </ul>
-     
-     
-     
-     <div class="sidebar-section-label">Facilities & Assets</div>
-     
-     
-     
-     {% url 'bookings:amenity_list' as url_facilities %}
-     
-     {% url 'assets:asset_list' as url_member_assets %}
-     
-     
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     
-     
-     <li>
-     
-     <a href="{{ url_facilities }}"
-     
-     class="nav-link {% if request.path == url_facilities %}active{% endif %}">
-     
-     <i class="bi bi-building"></i>
-     
-     Facilities
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     <li>
-     
-     <a href="{{ url_member_assets }}"
-     
-     class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
-     
-     <i class="bi bi-box-seam"></i>
-     
-     Assets
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     </ul>
-     
-     <!-- =========================================================
-     
-          ACCOUNT
-     
-     ========================================================== -->
-     
-     
-     
-     <div class="sidebar-section-label">
-     
-     Account
-     
-     </div>
-     
-     
-     
-     {% url 'accounts:profile' as url_member_profile %}
-     
-     {% url 'dashboard:tutorial' as url_member_help %}
-     
-     
-     
-     <ul class="nav flex-column gap-1 mb-1">
-     
-     
-     
-     <!-- My Profile -->
-     
-     <li>
-     
-     <a href="{{ url_member_profile }}"
-     
-     class="nav-link {% if request.path == url_member_profile %}active{% endif %}">
-     
-     <i class="bi bi-person"></i>
-     
-     My Profile
-     
-     </a>
-     
-     </li>
-     
-     <!-- My Activity -->
-     
-     <li>
-     
-     <a href="{% url 'activity:my_activity' %}"
-     
-     class="nav-link {% if request.path == '/activity/my-activity/' %}active{% endif %}">
-     
-     <i class="bi bi-clock-history"></i>
-     
-     My Activity
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     <!-- Help -->
-     
-     <li>
-     
-     <a href="{{ url_member_help }}"
-     
-     class="nav-link {% if request.path == url_member_help %}active{% endif %}">
-     
-     <i class="bi bi-question-circle"></i>
-     
-     Help
-     
-     </a>
-     
-     </li>
-     
-     
-     
-     </ul>
-     
-     </ul>
-     
-     </nav>
-     
-     <div class="sidebar-footer">
-     
-     <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
-     
-     {% csrf_token %}
-     
-     <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
-     
-     <i class="bi bi-box-arrow-right"></i> Logout
-     
-     </button>
-     
-     </form>
-     
-     </div>
-     
-     </aside>
-     
-     <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
-     
-     
-     
-     <div class="member-main">
-     
-     <header class="member-topbar">
-     
-     <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
-     
-     <i class="bi bi-list"></i>
-     
-     </button>
-     
-     <div class="text-muted small d-flex align-items-center gap-1">
-     
-     <i class="bi bi-house text-secondary"></i>
-     
-     <span class="text-secondary ms-1">DNV4 </span>
-     
-     </div>
-     
-     <div class="d-flex align-items-center gap-2">
-     
-     {% if user.is_authenticated %}
-     
-     <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <i class="bi bi-bell"></i>
+          {% if unread_notifications_count %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
+          {% endif %}
+        </a>
+        {% if user.profile_picture %}
+          <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+        {% else %}
+          <i class="bi bi-person-circle fs-5 text-secondary"></i>
+        {% endif %}
+        <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+        <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
+          <i class="bi bi-person me-1"></i>Profile
+        </a>
+      </div>
+    </header>
+    {% if messages %}
+    <div class="px-4 mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <main class="admin-content">
+{% else %}
+<body>
+<div class="d-flex">
+  <aside class="member-sidebar">
+    <div class="sidebar-brand">
+      <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
+        <i class="bi bi-house-fill fs-5"></i>
+        <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
+      </a>
+      <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
+    </div>
+    <nav class="px-2 py-2 flex-grow-1">
+      {% url 'dashboard:home' as url_member_home %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_home }}" class="nav-link {% if request.path == url_member_home %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+      </ul>
+      <div class="sidebar-section-label">Community</div>
+      {% url 'community:announcements_list' as url_member_ann %}
+      {% url 'community:my_complaints' as url_member_complaints %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_ann }}" class="nav-link {% if request.path == url_member_ann %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
+        <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
+      </ul>
+      <div class="sidebar-section-label">Finance</div>
+      {% url 'payments:my_payments' as url_member_payments %}
+      <ul class="nav flex-column gap-1 mb-1">
+        <li><a href="{{ url_member_payments }}" class="nav-link {% if request.path == url_member_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> My Payments</a></li>
+      </ul>
+      
+       <div class="sidebar-section-label">Facilities & Assets</div>
+
+      {% url 'bookings:amenity_list' as url_facilities %}
+      {% url 'assets:asset_list' as url_member_assets %}
+
+      <ul class="nav flex-column gap-1 mb-1">
+
+          <li>
+              <a href="{{ url_facilities }}"
+                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
+                  <i class="bi bi-building"></i>
+                  Facilities
+              </a>
+          </li>
+
+          <li>
+              <a href="{{ url_member_assets }}"
+                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
+                  <i class="bi bi-box-seam"></i>
+                  Assets
+              </a>
+          </li>
+
+      </ul>
+        <!-- =========================================================
+     ACCOUNT
+========================================================== -->
+
+<div class="sidebar-section-label">
+    Account
+</div>
+
+{% url 'accounts:profile' as url_member_profile %}
+{% url 'dashboard:tutorial' as url_member_help %}
+
+<ul class="nav flex-column gap-1 mb-1">
+
+    <!-- My Profile -->
+    <li>
+        <a href="{{ url_member_profile }}"
+           class="nav-link {% if request.path == url_member_profile %}active{% endif %}">
+            <i class="bi bi-person"></i>
+            My Profile
+        </a>
+    </li>
+    <!-- My Activity -->
+    <li>
+        <a href="{% url 'activity:my_activity' %}"
+          class="nav-link {% if request.path == '/activity/my-activity/' %}active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            My Activity
+        </a>
+    </li>
+
+    <!-- Help -->
+    <li>
+        <a href="{{ url_member_help }}"
+           class="nav-link {% if request.path == url_member_help %}active{% endif %}">
+            <i class="bi bi-question-circle"></i>
+            Help
+        </a>
+    </li>
+
+</ul>
+      </ul>
+    </nav>
+    <div class="sidebar-footer">
+      <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-100 border-0 text-start" style="background:rgba(255,255,255,0.05);cursor:pointer;">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="member-main">
+    <header class="member-topbar">
+      <div class="text-muted small d-flex align-items-center gap-1">
+        <i class="bi bi-house text-secondary"></i>
+        <span class="text-secondary ms-1">DNV4 </span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        {% if user.is_authenticated %}
+          <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"
+                style="width:36px;height:36px;border:1px solid #cbd5e1;border-radius:9px;background:transparent;">
           <i class="bi bi-moon-stars-fill"></i>
         </button>
         <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
-     
-     <i class="bi bi-bell"></i>
-     
-     {% if unread_notifications_count %}
-     
-     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
-     
-     {% endif %}
-     
-     </a>
-     
-     {% if user.profile_picture %}
-     
-     <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
-     
-     {% else %}
-     
-     <i class="bi bi-person-circle fs-5 text-secondary"></i>
-     
-     {% endif %}
-     
-     <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
-     
-     {% if user.role %}<span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>{% endif %}
-     
-     {% else %}
-     
-     <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
-     
-     {% endif %}
-     
-     </div>
-     
-     </header>
-     
-     {% if messages %}
-     
-     <div class="px-4 mt-3">
-     
-     {% for message in messages %}
-     
-     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-     
-     {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-     
-     </div>
-     
-     {% endfor %}
-     
-     </div>
-     
-     {% endif %}
-     
-     <main class="member-content">
-     
-     {% endif %}
-     
-     
-     
-     {% url 'dashboard:home' as global_dashboard_url %}
-     
-     {% if user.is_authenticated and request.path != global_dashboard_url %}
-     
-     <div class="mb-3">
-     
-     <button type="button"
-     
-     class="btn btn-outline-secondary btn-sm return-page-btn"
-     
-     onclick="history.back()">
-     
-     <i class="bi bi-arrow-left me-1"></i>
-     
-     Return
-     
-     </button>
-     
-     </div>
-     
-     {% endif %}
-     
-     
-     
-     {% block content %}{% endblock %}
-     
-     
-     
-     {% if user.is_authenticated and user.role == 'ADMIN' %}
-     
-     </main>
-     
-     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
-     
-     &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
-     
-     </footer>
-     
-     </div>
-     
-     </div>
-     
-     {% else %}
-     
-     </main>
-     
-     <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
-     
-     &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
-     
-     </footer>
-     
-     </div>
-     
-     </div>
-     
-     {% endif %}
-     
-     
-     
-     <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+            <i class="bi bi-bell"></i>
+            {% if unread_notifications_count %}
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </a>
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
+          {% else %}
+            <i class="bi bi-person-circle fs-5 text-secondary"></i>
+          {% endif %}
+          <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
+          {% if user.role %}<span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>{% endif %}
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+        {% endif %}
+      </div>
+    </header>
+    {% if messages %}
+    <div class="px-4 mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <main class="member-content">
+{% endif %}
+
+{% url 'dashboard:home' as global_dashboard_url %}
+{% if user.is_authenticated and request.path != global_dashboard_url %}
+  <div class="mb-3">
+    <button type="button"
+            class="btn btn-outline-secondary btn-sm return-page-btn"
+            onclick="history.back()">
+      <i class="bi bi-arrow-left me-1"></i>
+      Return
+    </button>
+  </div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+{% if user.is_authenticated and user.role == 'ADMIN' %}
+    </main>
+    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+      &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
+    </footer>
+  </div>
+</div>
+{% else %}
+    </main>
+    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+      &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
+    </footer>
+  </div>
+</div>
+{% endif %}
+
 <script>
 (function () {
   var KEY = 'hoa_theme';
-
   function applyTheme(theme) {
     var dark = theme === 'dark';
     document.documentElement.classList.toggle('dark-mode', dark);
-
     document.querySelectorAll('.theme-toggle').forEach(function (button) {
       var icon = button.querySelector('i');
-
-      if (icon) {
-        icon.className = dark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
-      }
-
+      if (icon) icon.className = dark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
       button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
       button.setAttribute('aria-label', button.title);
     });
   }
-
   var saved = localStorage.getItem(KEY);
-
-  if (saved !== 'dark' && saved !== 'light') {
-    saved = 'light';
-  }
-
+  if (saved !== 'dark' && saved !== 'light') saved = 'light';
   applyTheme(saved);
-
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.theme-toggle').forEach(function (button) {
       button.addEventListener('click', function () {
-        var next = document.documentElement.classList.contains('dark-mode')
-          ? 'light'
-          : 'dark';
-
+        var next = document.documentElement.classList.contains('dark-mode') ? 'light' : 'dark';
         localStorage.setItem(KEY, next);
         applyTheme(next);
       });
@@ -1816,383 +793,145 @@
 })();
 </script>
 
-     
-     {% block extra_scripts %}{% endblock %}
-     
-     
-     
-     <script>
-     
-     (function () {
-     
-     var capsCount = 0, capsTimer = null;
-     
-     document.addEventListener('keydown', function (e) {
-     
-     if (e.key !== 'CapsLock') return;
-     
-     capsCount++;
-     
-     clearTimeout(capsTimer);
-     
-     if (capsCount >= 3) { capsCount = 0; fillForms(); }
-     
-     else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
-     
-     });
-     
-     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-     
-     function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-     
-     function isoDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.toISOString().split('T')[0]; }
-     
-     function pad(n) { return n < 10 ? '0' + n : '' + n; }
-     
-     var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza','Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
-     
-     var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez','Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
-     
-     var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia','Dahlia','Jasmine','Molave','Narra','Acacia'];
-     
-     var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights','Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
-     
-     var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-     
-     function fake() {
-     
-     var fn=pick(FIRST),ln=pick(LAST),yr=new Date().getFullYear(),n=rand(1,9),st=pick(STREETS),mon=pick(MONTHS);
-     
-     var qty=rand(5,20),amtBase=rand(5,50)*100,cap=pick([20,30,40,50,80,100,120,150,200]);
-     
-     var refNum='GC-'+yr+pad(rand(1,12))+pad(rand(1,28))+rand(10000,99999);
-     
-     var annTitle='General Assembly — '+mon+' '+yr;
-     
-     return {
-     
-     username:fn.toLowerCase()+ln.toLowerCase().replace(/\s/g,'')+rand(10,99),
-     
-     password:'Pass'+rand(1000,9999)+'!',password1:'Pass'+rand(1000,9999)+'!',password2:null,
-     
-     first_name:fn,last_name:ln,
-     
-     email:fn.toLowerCase()+'.'+ln.toLowerCase().replace(/\s/g,'')+'@email.com',
-     
-     address:'Blk '+rand(1,15)+' Lot '+rand(1,20)+', '+st+' St., '+pick(SUBD),
-     
-     contact_number:'09'+pick(['17','18','19','55','65','75','85','91','92','93','94','95'])+String(rand(1000000,9999999)),
-     
-     subject:'Broken street light near Gate '+n,
-     
-     description:'This issue has been ongoing for '+rand(2,14)+' days and poses a safety hazard.',
-     
-     donor_name:pick(['Mr.','Ms.','Mrs.','Engr.','Dr.'])+' '+fn+' '+ln,
-     
-     amount:amtBase.toFixed(2),amount_paid:amtBase.toFixed(2),
-     
-     item_description:'Assorted cleaning supplies and mop sets',
-     
-     fund_allocation:'For clubhouse maintenance and general repairs',
-     
-     title:annTitle,
-     
-     content:'Dear HOA Members,\n\nThis is to inform all residents that '+annTitle.toLowerCase()+'.\n\nThank you.\n\nHOA Administration',
-     
-     admin_notes:'Reviewed. Will coordinate with the maintenance team this week.',
-     
-     name:'Folding Tables (Set of '+rand(4,20)+')',
-     
-     location:'Clubhouse, Ground Floor',quantity:String(qty),quantity_available:String(qty-rand(0,3)),
-     
-     quantity_requested:String(rand(1,3)),purpose:'Birthday party for family and close friends',
-     
-     number_of_guests:String(rand(10,cap)),reference_number:refNum,
-     
-     rate_member:String(rand(2,10)*100),rate_non_member:String(rand(11,15)*100),capacity:String(cap),
-     
-     booking_date:isoDate(rand(3,14)),borrow_date:isoDate(rand(1,7)),return_date:isoDate(rand(8,20)),
-     
-     date_received:isoDate(-rand(0,5)),due_date:isoDate(rand(14,60)),
-     
-     };
-     
-     }
-     
-     function fillForms() {
-     
-     var forms=document.querySelectorAll('form'),filled=0;
-     
-     forms.forEach(function(form){
-     
-     if(form.id==='sidebarLogoutForm'||form.id==='logoutForm') return;
-     
-     var fields=form.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select');
-     
-     if(!fields.length) return;
-     
-     var data=fake(),pw1=null;
-     
-     fields.forEach(function(el){
-     
-     var name=el.name;
-     
-     if(!name||name==='csrfmiddlewaretoken') return;
-     
-     if(el.tagName==='SELECT'){var opts=Array.prototype.filter.call(el.options,function(o){return o.value!==''});if(opts.length)el.value=pick(opts).value;}
-     
-     else if(el.type==='checkbox'){el.checked=Math.random()>0.3;}
-     
-     else if(el.type==='date'){el.value=data[name]||isoDate(rand(3,14));}
-     
-     else if(el.type==='number'){el.value=data[name]||String(rand(1,10));}
-     
-     else if(el.type==='password'){if(name==='password1'){pw1='Pass'+rand(1000,9999)+'!';el.value=pw1;}else if(name==='password2'&&pw1){el.value=pw1;}else{el.value=data[name]||'Pass'+rand(1000,9999)+'!';}}
-     
-     else{if(data[name]!==undefined&&data[name]!==null)el.value=data[name];}
-     
-     filled++;
-     
-     });
-     
-     });
-     
-     flash(filled>0?'🎲 Random data filled (3\xd7 CapsLock)':'No fillable form found');
-     
-     }
-     
-     function flash(msg){
-     
-     var div=document.createElement('div');div.textContent=msg;
-     
-     div.style.cssText='position:fixed;top:70px;right:20px;z-index:9999;background:#198754;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
-     
-     document.body.appendChild(div);
-     
-     setTimeout(function(){div.style.opacity='0';},1600);
-     
-     setTimeout(function(){div.remove();},2200);
-     
-     }
-     
-     })();
-     
-     </script>
-     
-     
-     
-     
-     
-     
-     
-     
-     
-     <script>
-     
-     (function () {
-     
-     function getSidebar() {
-     
-     return document.querySelector('.admin-sidebar, .member-sidebar');
-     
-     }
-     
-     
-     
-     function getOverlay() {
-     
-     return document.querySelector('.sidebar-overlay');
-     
-     }
-     
-     
-     
-     window.openMobileSidebar = function () {
-     
-     if (window.innerWidth > 767.98) return;
-     
-     
-     
-     var sidebar = getSidebar();
-     
-     var overlay = getOverlay();
-     
-     
-     
-     if (sidebar) sidebar.classList.add('mobile-open');
-     
-     if (overlay) overlay.classList.add('mobile-open');
-     
-     document.body.style.overflow = 'hidden';
-     
-     };
-     
-     
-     
-     window.closeMobileSidebar = function () {
-     
-     var sidebar = getSidebar();
-     
-     var overlay = getOverlay();
-     
-     
-     
-     if (sidebar) sidebar.classList.remove('mobile-open');
-     
-     if (overlay) overlay.classList.remove('mobile-open');
-     
-     document.body.style.overflow = '';
-     
-     };
-     
-     
-     
-     document.addEventListener('keydown', function (e) {
-     
-     if (e.key === 'Escape') closeMobileSidebar();
-     
-     });
-     
-     
-     
-     document.addEventListener('click', function (e) {
-     
-     var link = e.target.closest('.admin-sidebar a, .member-sidebar a');
-     
-     if (link && window.innerWidth <= 767.98) {
-     
-     closeMobileSidebar();
-     
-     }
-     
-     });
-     
-     
-     
-     window.addEventListener('resize', function () {
-     
-     if (window.innerWidth > 767.98) {
-     
-     closeMobileSidebar();
-     
-     }
-     
-     });
-     
-     })();
-     
-     </script>
-     
-     
-     
-     <script>
-     
-     (function () {
-     
-     function setupSidebarPosition() {
-     
-     const sidebar = document.querySelector('.admin-sidebar, .member-sidebar');
-     
-     if (!sidebar) return;
-     
-     
-     
-     const key = sidebar.classList.contains('admin-sidebar')
-     
-     ? 'hoa_admin_sidebar_exact_scroll'
-     
-     : 'hoa_member_sidebar_exact_scroll';
-     
-     
-     
-     function savePosition() {
-     
-     sessionStorage.setItem(key, String(sidebar.scrollTop));
-     
-     }
-     
-     
-     
-     function restorePosition() {
-     
-     const saved = sessionStorage.getItem(key);
-     
-     if (saved === null) return;
-     
-     
-     
-     const position = parseInt(saved, 10);
-     
-     if (Number.isNaN(position)) return;
-     
-     
-     
-     sidebar.scrollTop = position;
-     
-     }
-     
-     
-     
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+
+<script>
+(function () {
+  var capsCount = 0, capsTimer = null;
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'CapsLock') return;
+    capsCount++;
+    clearTimeout(capsTimer);
+    if (capsCount >= 3) { capsCount = 0; fillForms(); }
+    else { capsTimer = setTimeout(function () { capsCount = 0; }, 800); }
+  });
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function isoDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.toISOString().split('T')[0]; }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var FIRST = ['Juan','Maria','Jose','Ana','Pedro','Rosa','Carlo','Liza','Marco','Elena','Ramon','Cynthia','Angelo','Maricel','Dante','Rowena'];
+  var LAST  = ['Santos','Reyes','Cruz','Garcia','Torres','Flores','Lopez','Mendoza','Ramos','Dela Cruz','Aquino','Bautista','Villanueva','Castillo'];
+  var STREETS = ['Sampaguita','Orchid','Ilang-Ilang','Rosal','Camia','Dahlia','Jasmine','Molave','Narra','Acacia'];
+  var SUBD   = ['Villa Verde','Green Meadows','Sta. Monica Villas','Rosario Heights','Golden Gate','Palm Grove','Sunrise Village','Lakeview Homes'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function fake() {
+    var fn=pick(FIRST),ln=pick(LAST),yr=new Date().getFullYear(),n=rand(1,9),st=pick(STREETS),mon=pick(MONTHS);
+    var qty=rand(5,20),amtBase=rand(5,50)*100,cap=pick([20,30,40,50,80,100,120,150,200]);
+    var refNum='GC-'+yr+pad(rand(1,12))+pad(rand(1,28))+rand(10000,99999);
+    var annTitle='General Assembly — '+mon+' '+yr;
+    return {
+      username:fn.toLowerCase()+ln.toLowerCase().replace(/\s/g,'')+rand(10,99),
+      password:'Pass'+rand(1000,9999)+'!',password1:'Pass'+rand(1000,9999)+'!',password2:null,
+      first_name:fn,last_name:ln,
+      email:fn.toLowerCase()+'.'+ln.toLowerCase().replace(/\s/g,'')+'@email.com',
+      address:'Blk '+rand(1,15)+' Lot '+rand(1,20)+', '+st+' St., '+pick(SUBD),
+      contact_number:'09'+pick(['17','18','19','55','65','75','85','91','92','93','94','95'])+String(rand(1000000,9999999)),
+      subject:'Broken street light near Gate '+n,
+      description:'This issue has been ongoing for '+rand(2,14)+' days and poses a safety hazard.',
+      donor_name:pick(['Mr.','Ms.','Mrs.','Engr.','Dr.'])+' '+fn+' '+ln,
+      amount:amtBase.toFixed(2),amount_paid:amtBase.toFixed(2),
+      item_description:'Assorted cleaning supplies and mop sets',
+      fund_allocation:'For clubhouse maintenance and general repairs',
+      title:annTitle,
+      content:'Dear HOA Members,\n\nThis is to inform all residents that '+annTitle.toLowerCase()+'.\n\nThank you.\n\nHOA Administration',
+      admin_notes:'Reviewed. Will coordinate with the maintenance team this week.',
+      name:'Folding Tables (Set of '+rand(4,20)+')',
+      location:'Clubhouse, Ground Floor',quantity:String(qty),quantity_available:String(qty-rand(0,3)),
+      quantity_requested:String(rand(1,3)),purpose:'Birthday party for family and close friends',
+      number_of_guests:String(rand(10,cap)),reference_number:refNum,
+      rate_member:String(rand(2,10)*100),rate_non_member:String(rand(11,15)*100),capacity:String(cap),
+      booking_date:isoDate(rand(3,14)),borrow_date:isoDate(rand(1,7)),return_date:isoDate(rand(8,20)),
+      date_received:isoDate(-rand(0,5)),due_date:isoDate(rand(14,60)),
+    };
+  }
+  function fillForms() {
+    var forms=document.querySelectorAll('form'),filled=0;
+    forms.forEach(function(form){
+      if(form.id==='sidebarLogoutForm'||form.id==='logoutForm') return;
+      var fields=form.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=submit]):not([type=button]),textarea,select');
+      if(!fields.length) return;
+      var data=fake(),pw1=null;
+      fields.forEach(function(el){
+        var name=el.name;
+        if(!name||name==='csrfmiddlewaretoken') return;
+        if(el.tagName==='SELECT'){var opts=Array.prototype.filter.call(el.options,function(o){return o.value!==''});if(opts.length)el.value=pick(opts).value;}
+        else if(el.type==='checkbox'){el.checked=Math.random()>0.3;}
+        else if(el.type==='date'){el.value=data[name]||isoDate(rand(3,14));}
+        else if(el.type==='number'){el.value=data[name]||String(rand(1,10));}
+        else if(el.type==='password'){if(name==='password1'){pw1='Pass'+rand(1000,9999)+'!';el.value=pw1;}else if(name==='password2'&&pw1){el.value=pw1;}else{el.value=data[name]||'Pass'+rand(1000,9999)+'!';}}
+        else{if(data[name]!==undefined&&data[name]!==null)el.value=data[name];}
+        filled++;
+      });
+    });
+    flash(filled>0?'🎲 Random data filled (3\xd7 CapsLock)':'No fillable form found');
+  }
+  function flash(msg){
+    var div=document.createElement('div');div.textContent=msg;
+    div.style.cssText='position:fixed;top:70px;right:20px;z-index:9999;background:#198754;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-family:inherit;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:1;transition:opacity .5s;';
+    document.body.appendChild(div);
+    setTimeout(function(){div.style.opacity='0';},1600);
+    setTimeout(function(){div.remove();},2200);
+  }
+})();
+</script>
+
+
+
+
+<script>
+(function () {
+  function setupSidebarPosition() {
+    const sidebar = document.querySelector('.admin-sidebar, .member-sidebar');
+    if (!sidebar) return;
+
+    const key = sidebar.classList.contains('admin-sidebar')
+      ? 'hoa_admin_sidebar_exact_scroll'
+      : 'hoa_member_sidebar_exact_scroll';
+
+    function savePosition() {
+      sessionStorage.setItem(key, String(sidebar.scrollTop));
+    }
+
+    function restorePosition() {
+      const saved = sessionStorage.getItem(key);
+      if (saved === null) return;
+
+      const position = parseInt(saved, 10);
+      if (Number.isNaN(position)) return;
+
+      sidebar.scrollTop = position;
+    }
+
     /* Save continuously and immediately before navigation */
-     
-     sidebar.addEventListener('scroll', savePosition, { passive: true });
-     
-     
-     
-     sidebar.querySelectorAll('a[href]').forEach(function (link) {
-     
-     link.addEventListener('mousedown', savePosition);
-     
-     link.addEventListener('click', savePosition);
-     
-     });
-     
-     
-     
+    sidebar.addEventListener('scroll', savePosition, { passive: true });
+
+    sidebar.querySelectorAll('a[href]').forEach(function (link) {
+      link.addEventListener('mousedown', savePosition);
+      link.addEventListener('click', savePosition);
+    });
+
     /* Restore after layout has settled */
-     
-     requestAnimationFrame(function () {
-     
-     restorePosition();
-     
-     
-     
-     requestAnimationFrame(function () {
-     
-     restorePosition();
-     
-     
-     
-     setTimeout(restorePosition, 50);
-     
-     });
-     
-     });
-     
-     
-     
-     window.addEventListener('pageshow', restorePosition);
-     
-     }
-     
-     
-     
-     if (document.readyState === 'loading') {
-     
-     document.addEventListener('DOMContentLoaded', setupSidebarPosition);
-     
-     } else {
-     
-     setupSidebarPosition();
-     
-     }
-     
-     })();
-     
-     </script>
-     
-     
-     
-     </body>
-     
-     </html>
+    requestAnimationFrame(function () {
+      restorePosition();
+
+      requestAnimationFrame(function () {
+        restorePosition();
+
+        setTimeout(restorePosition, 50);
+      });
+    });
+
+    window.addEventListener('pageshow', restorePosition);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupSidebarPosition);
+  } else {
+    setupSidebarPosition();
+  }
+})();
+</script>
+
+</body>
+</html>
