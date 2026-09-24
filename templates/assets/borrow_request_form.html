@@ -82,6 +82,7 @@ WHY IT EXISTS: Members need to submit asset borrowing requests
             <div class="text-muted small">
                 Max available: {{ asset.quantity_available }}
             </div>
+
             <div
               id="quantity-error"
               class="text-danger small mt-1 d-none"
@@ -173,14 +174,6 @@ WHY IT EXISTS: Members need to submit asset borrowing requests
                 class="btn btn-outline-secondary"
             >
                 Cancel
-            </a>
-
-            </div>
-            <a
-              href="{% url 'assets:asset_list' %}"
-              class="btn btn-outline-secondary"
-            >
-              Cancel
             </a>
 
           </div>
