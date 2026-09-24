@@ -242,7 +242,21 @@
     }
 
     @media (max-width: 767.98px) {
-      
+
+      /* Mobile horizontal scrolling for wide content */
+      .admin-content .table-responsive,
+      .member-content .table-responsive {
+          width: 100%;
+          max-width: 100%;
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
+      }
+
+      .admin-content table,
+      .member-content table {
+          min-width: max-content;
+      }
+            
       html,
       body {
           width: 100% !important;
@@ -418,10 +432,12 @@
     }
 
     .table-responsive {
-      border-radius: 12px !important;
-      overflow: hidden;
+    border-radius: 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
     }
-
+    
     .btn {
       border-radius: 9px !important;
     }
