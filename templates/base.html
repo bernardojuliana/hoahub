@@ -243,20 +243,28 @@
 
     @media (max-width: 767.98px) {
 
-      /* Mobile horizontal scrolling for wide content */
+          /* Mobile horizontal scrolling for wide content */
+    /* Mobile horizontal scrolling for wide content */
+
+      /* Tables scroll inside their own container only */
+
       .admin-content .table-responsive,
       .member-content .table-responsive {
           width: 100%;
           max-width: 100%;
           overflow-x: auto !important;
+          overflow-y: hidden !important;
           -webkit-overflow-scrolling: touch;
       }
 
+      /* Let tables compact to the available width first */
       .admin-content table,
       .member-content table {
-          min-width: max-content;
+          width: 100%;
+          max-width: 100%;
       }
-            
+
+      /* Prevent the whole website from horizontal scrolling */
       html,
       body {
           width: 100% !important;
