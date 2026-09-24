@@ -5,7 +5,9 @@ from django.utils import timezone
 
 from accounts.models import CustomUser, UserRole
 from community.services import notify_user
+from activity.models import Activity
 from .models import Due, DueType, PaymentSettings
+
 
 
 def member_has_debt(member):
@@ -83,6 +85,18 @@ def generate_monthly_dues(*, billing_date=None):
         )
         if was_created:
             created += 1
+
+            Activity.objects.create(
+                user=member,
+                activity_type='DUES',
+                title='Monthly Dues Posted',
+                description=(
+                    f'Your monthly dues for {period_label} '
+                    f'amounting to PHP {amount} have been posted.'
+                ),
+                status='Unpaid',
+            )
+
             notify_user(
                 member,
                 "Monthly dues generated",
