@@ -102,7 +102,11 @@
 
             <!-- RETURN DATE -->
             <td>
-              {{ req.return_date|date:"M d, Y" }}
+              {% if req.return_date %}
+                  {{ req.return_date|date:"M d, Y" }}
+              {% else %}
+                  <span class="text-muted">Not yet set</span>
+              {% endif %}
             </td>
 
 
@@ -329,12 +333,14 @@
                            name="admin_remarks"
                            value="">
 
-                    <button type="submit"
-                            class="btn btn-success btn-sm"
-                            onclick="return confirm('Approve this borrow request?')">
-
-                      <i class="bi bi-check-lg"></i>
-
+                    <button
+                        type="button"
+                        class="btn btn-success btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#approveModal{{ req.id }}"
+                        title="Approve Request"
+                    >
+                        <i class="bi bi-check-lg"></i>
                     </button>
 
                   </form>
@@ -406,6 +412,166 @@
 
   </div>
 </div>
+
+<!-- ========================================================= -->
+<!-- APPROVAL MODALS -->
+<!-- ========================================================= -->
+
+{% for req in borrow_requests %}
+
+    {% if req.status == 'PENDING' %}
+
+        <div
+            class="modal fade"
+            id="approveModal{{ req.id }}"
+            tabindex="-1"
+            aria-hidden="true"
+        >
+
+            <div class="modal-dialog modal-dialog-centered">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title">
+                            <i class="bi bi-check-circle me-2 text-success"></i>
+                            Approve Borrow Request
+                        </h5>
+
+                        <button
+                            type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                        ></button>
+
+                    </div>
+
+
+                    <form
+                        method="post"
+                        action="{% url 'assets:admin_approve_request' req.id %}"
+                    >
+
+                        {% csrf_token %}
+
+                        <div class="modal-body">
+
+                            <div class="mb-3">
+                                <div class="text-muted small">
+                                    Member
+                                </div>
+
+                                <div class="fw-semibold">
+                                    {{ req.member.get_full_name|default:req.member.username }}
+                                </div>
+                            </div>
+
+
+                            <div class="mb-3">
+                                <div class="text-muted small">
+                                    Asset
+                                </div>
+
+                                <div class="fw-semibold">
+                                    {{ req.asset.name }}
+                                </div>
+                            </div>
+
+
+                            <div class="mb-3">
+                                <div class="text-muted small">
+                                    Borrow Date
+                                </div>
+
+                                <div class="fw-semibold">
+                                    {{ req.borrow_date|date:"M d, Y" }}
+                                </div>
+                            </div>
+
+
+                            <!-- ADMIN SETS RETURN DATE -->
+                            <div class="mb-3">
+
+                                <label
+                                    for="returnDate{{ req.id }}"
+                                    class="form-label fw-semibold"
+                                >
+                                    Return Date
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input
+                                    type="date"
+                                    name="return_date"
+                                    id="returnDate{{ req.id }}"
+                                    class="form-control"
+                                    min="{{ req.borrow_date|date:'Y-m-d' }}"
+                                    required
+                                >
+
+                                <div class="form-text">
+                                    Set the date when the member is expected
+                                    to return the asset.
+                                </div>
+
+                            </div>
+
+
+                            <!-- ADMIN REMARKS -->
+                            <div class="mb-3">
+
+                                <label
+                                    for="adminRemarks{{ req.id }}"
+                                    class="form-label fw-semibold"
+                                >
+                                    Remarks
+                                </label>
+
+                                <textarea
+                                    name="admin_remarks"
+                                    id="adminRemarks{{ req.id }}"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Add a note for the member (optional)"
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="modal-footer">
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="btn btn-success"
+                            >
+                                <i class="bi bi-check-lg me-1"></i>
+                                Approve Request
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+{% endfor %}
 
 <!-- ========================================================= -->
 <!-- DAMAGE REPORT MODALS -->

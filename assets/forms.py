@@ -73,34 +73,33 @@ class AssetForm(forms.ModelForm):
         return cleaned_data
 
 
-# --- SECTION: Borrow Request Form (Member) ---
-# Purpose: Member submits this to request borrowing an asset.
-
 class BorrowRequestForm(forms.ModelForm):
     """Form for members to submit a borrow request for an asset."""
 
     class Meta:
         model = BorrowRequest
-        fields = ['quantity_requested', 'purpose', 'borrow_date', 'return_date']
+        fields = ['quantity_requested', 'purpose', 'borrow_date']
         widgets = {
-            'quantity_requested': forms.NumberInput(attrs={'class': 'form-control', 'min': 1}),
-            'purpose':            forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Why do you need this asset?'}),
-            'borrow_date':        forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'return_date':        forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'quantity_requested': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': 1
+                }
+            ),
+            'purpose': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Why do you need this asset?'
+                }
+            ),
+            'borrow_date': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date'
+                }
+            ),
         }
-
-    def clean(self):
-        """Make sure return date is after borrow date."""
-        cleaned_data = super().clean()
-        borrow_date = cleaned_data.get('borrow_date')
-        return_date = cleaned_data.get('return_date')
-
-        if borrow_date and return_date:
-            if return_date < borrow_date:
-                raise forms.ValidationError(
-                    "Return date must be on or after the borrow date."
-                )
-        return cleaned_data
 
 
 # --- SECTION: Admin Remarks Form ---
@@ -119,6 +118,46 @@ class AdminRemarksForm(forms.ModelForm):
                 'placeholder': 'Add a note for the member (optional)'
             })
         }
+        
+# --- SECTION: Admin Borrow Approval Form ---
+# Purpose: Admin sets the return date when approving a borrow request.
+
+class AdminBorrowApprovalForm(forms.ModelForm):
+    """Form used by admins to set the return date and approve a request."""
+
+    class Meta:
+        model = BorrowRequest
+        fields = ['return_date', 'admin_remarks']
+        widgets = {
+            'return_date': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date'
+                }
+            ),
+            'admin_remarks': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Add a note for the member (optional)'
+                }
+            ),
+        }
+
+    def clean_return_date(self):
+        return_date = self.cleaned_data.get('return_date')
+
+        if not return_date:
+            raise forms.ValidationError(
+                "Return date is required."
+            )
+
+        if self.instance.borrow_date and return_date < self.instance.borrow_date:
+            raise forms.ValidationError(
+                "Return date must be on or after the borrow date."
+            )
+
+        return return_date
 
 
 class AdminRejectRemarksForm(AdminRemarksForm):

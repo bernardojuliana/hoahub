@@ -150,7 +150,9 @@ class BorrowRequest(models.Model):
         help_text="Date they plan to use the asset"
     )
     return_date = models.DateField(
-        help_text="Date they plan to return the asset"
+        null=True,
+        blank=True,
+        help_text="Return date set by admin"
     )
     status = models.CharField(
         max_length=20,

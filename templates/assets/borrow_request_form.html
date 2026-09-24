@@ -146,35 +146,8 @@ WHY IT EXISTS: Members need to submit asset borrowing requests
                 {{ form.borrow_date.errors.0 }}
               </div>
               {% endif %}
-
             </div>
-
-
-            <!-- Return Date -->
-            <div class="col-md-6">
-
-              <label class="form-label fw-semibold">
-                Return Date
-                <span class="text-danger">*</span>
-              </label>
-
-              {{ form.return_date }}
-
-              <div
-                id="return-date-error"
-                class="text-danger small mt-1 d-none"
-              ></div>
-
-              {% if form.return_date.errors %}
-              <div class="text-danger small mt-1">
-                {{ form.return_date.errors.0 }}
-              </div>
-              {% endif %}
-
-            </div>
-
-          </div>
-
+    
 
           <!-- Form Errors -->
           {% if form.non_field_errors %}
@@ -235,8 +208,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const borrowDateInput =
         document.querySelector('[name="borrow_date"]');
 
-    const returnDateInput =
-        document.querySelector('[name="return_date"]');
 
     const borrowDateError =
         document.getElementById("borrow-date-error");
@@ -275,13 +246,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // Date Limits
     if (borrowDateInput) {
         borrowDateInput.setAttribute(
-            "min",
-            todayString
-        );
-    }
-
-    if (returnDateInput) {
-        returnDateInput.setAttribute(
             "min",
             todayString
         );

@@ -30,6 +30,7 @@ from .forms import (
     AssetForm,
     BorrowRequestForm,
     AdminRemarksForm,
+    AdminBorrowApprovalForm,
     DamageReportForm
 )
 
@@ -548,10 +549,10 @@ def admin_approve_request(
     )
 
     if request.method == 'POST':
-        form = AdminRemarksForm(
-            request.POST,
-            instance=borrow_request
-        )
+        form = AdminBorrowApprovalForm(
+        request.POST,
+        instance=borrow_request
+    )
 
         if form.is_valid():
             asset = borrow_request.asset
