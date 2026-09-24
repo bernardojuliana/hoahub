@@ -227,6 +227,180 @@
       padding: 20px 12px !important;
     }
 
+    /* =========================================================
+       MOBILE RESPONSIVE SIDEBAR
+       Desktop stays unchanged; on phones the sidebar is hidden
+       and opened with the mobile menu button.
+       ========================================================= */
+
+    .mobile-menu-btn {
+      display: none !important;
+    }
+
+    .sidebar-overlay {
+      display: none;
+    }
+
+    @media (max-width: 767.98px) {
+      html,
+      body {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+      }
+
+      .admin-sidebar,
+      .member-sidebar {
+        width: min(82vw, 280px) !important;
+        min-width: 0 !important;
+        max-width: 280px !important;
+        height: 100dvh !important;
+        left: 0 !important;
+        transform: translateX(-100%) !important;
+        transition: transform 0.22s ease !important;
+        box-shadow: 4px 0 18px rgba(0,0,0,0.18) !important;
+        z-index: 1060 !important;
+      }
+
+      .admin-sidebar.mobile-open,
+      .member-sidebar.mobile-open {
+        transform: translateX(0) !important;
+      }
+
+      .sidebar-overlay {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        background: rgba(0,0,0,0.38) !important;
+        z-index: 1050 !important;
+      }
+
+      .sidebar-overlay.mobile-open {
+        display: block !important;
+      }
+
+      .admin-main,
+      .member-main {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      .admin-topbar,
+      .member-topbar {
+        min-height: 56px !important;
+        padding: 8px 12px !important;
+        gap: 8px !important;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 40px !important;
+        height: 40px !important;
+        flex: 0 0 40px !important;
+        padding: 0 !important;
+        border: 1px solid #dee2e6 !important;
+        background: #fff !important;
+        color: #343a40 !important;
+        border-radius: 8px !important;
+        font-size: 20px !important;
+      }
+
+      .mobile-menu-btn:active {
+        background: #f1f3f5 !important;
+      }
+
+      .mobile-close-btn {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        position: absolute !important;
+        top: 12px !important;
+        right: 10px !important;
+        width: 34px !important;
+        height: 34px !important;
+        border: 0 !important;
+        background: transparent !important;
+        color: rgba(255,255,255,0.75) !important;
+        font-size: 20px !important;
+        z-index: 2 !important;
+      }
+
+      .admin-sidebar .sidebar-brand,
+      .member-sidebar .sidebar-brand {
+        padding-right: 48px !important;
+      }
+
+      .mobile-topbar-user {
+        min-width: 0 !important;
+        max-width: 55vw !important;
+        overflow: hidden !important;
+      }
+
+      .mobile-topbar-user .mobile-user-name {
+        display: none !important;
+      }
+
+      .admin-topbar > .text-muted,
+      .member-topbar > .text-muted {
+        min-width: 0 !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+        text-overflow: ellipsis !important;
+      }
+
+      .admin-topbar > div:last-child,
+      .member-topbar > div:last-child {
+        min-width: 0 !important;
+        max-width: 52vw !important;
+        overflow: hidden !important;
+      }
+
+      .admin-topbar > div:last-child .badge,
+      .member-topbar > div:last-child .badge {
+        display: none !important;
+      }
+
+      .admin-topbar > div:last-child > span,
+      .member-topbar > div:last-child > span {
+        display: none !important;
+      }
+
+      .admin-topbar > div:last-child > a.btn-outline-secondary:last-child {
+        display: none !important;
+      }
+
+      .admin-content,
+      .member-content {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 14px 10px !important;
+        overflow-x: hidden !important;
+      }
+
+      .admin-content > *,
+      .member-content > * {
+        max-width: 100% !important;
+      }
+
+      footer {
+        font-size: 11px !important;
+        line-height: 16px !important;
+        padding: 10px 8px !important;
+        word-break: normal !important;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .mobile-close-btn {
+        display: none !important;
+      }
+    }
+
     .return-page-btn {
       font-size: 11px !important;
       line-height: 14px !important;
@@ -241,6 +415,9 @@
 <body>
 <div class="d-flex">
   <aside class="admin-sidebar">
+    <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
+      <i class="bi bi-x-lg"></i>
+    </button>
     <div class="sidebar-brand">
       <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
         <i class="bi bi-house-fill fs-5"></i>
@@ -364,9 +541,13 @@
       </form>
     </div>
   </aside>
+  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
 
   <div class="admin-main">
     <header class="admin-topbar">
+      <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <div class="text-muted small d-flex align-items-center gap-1">
         <i class="bi bi-house text-secondary"></i>
         <span class="text-secondary">/</span>
@@ -405,6 +586,9 @@
 <body>
 <div class="d-flex">
   <aside class="member-sidebar">
+    <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
+      <i class="bi bi-x-lg"></i>
+    </button>
     <div class="sidebar-brand">
       <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
         <i class="bi bi-house-fill fs-5"></i>
@@ -505,9 +689,13 @@
       </form>
     </div>
   </aside>
+  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
 
   <div class="member-main">
     <header class="member-topbar">
+      <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <div class="text-muted small d-flex align-items-center gap-1">
         <i class="bi bi-house text-secondary"></i>
         <span class="text-secondary ms-1">DNV4 </span>
@@ -659,6 +847,55 @@
 
 
 
+
+<script>
+(function () {
+  function getSidebar() {
+    return document.querySelector('.admin-sidebar, .member-sidebar');
+  }
+
+  function getOverlay() {
+    return document.querySelector('.sidebar-overlay');
+  }
+
+  window.openMobileSidebar = function () {
+    if (window.innerWidth > 767.98) return;
+
+    var sidebar = getSidebar();
+    var overlay = getOverlay();
+
+    if (sidebar) sidebar.classList.add('mobile-open');
+    if (overlay) overlay.classList.add('mobile-open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeMobileSidebar = function () {
+    var sidebar = getSidebar();
+    var overlay = getOverlay();
+
+    if (sidebar) sidebar.classList.remove('mobile-open');
+    if (overlay) overlay.classList.remove('mobile-open');
+    document.body.style.overflow = '';
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMobileSidebar();
+  });
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('.admin-sidebar a, .member-sidebar a');
+    if (link && window.innerWidth <= 767.98) {
+      closeMobileSidebar();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 767.98) {
+      closeMobileSidebar();
+    }
+  });
+})();
+</script>
 
 <script>
 (function () {
