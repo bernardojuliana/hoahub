@@ -10,6 +10,21 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
 {% block title %}My Bookings{% endblock %}
 
 {% block content %}
+<style>
+.booking-cancel-btn {
+    width: auto !important;
+    min-width: 82px !important;
+    max-width: none !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+}
+</style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h3 class="fw-bold mb-0">
@@ -317,12 +332,36 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
 
               {% if booking.status == 'PENDING' or booking.status == 'APPROVED' %}
 
-                <a
-                  href="{% url 'bookings:booking_cancel' booking.id %}"
-                  class="btn btn-outline-danger btn-sm"
-                >
-                  <i class="bi bi-x-lg me-1"></i>Cancel
-                </a>
+                {% if booking.booking_date and booking.end_time %}
+
+                  {% now "Y-m-d" as today_date %}
+                  {% now "H:i" as current_time %}
+
+                  {% if booking.booking_date|date:"Y-m-d" > today_date or booking.booking_date|date:"Y-m-d" == today_date and booking.end_time|time:"H:i" > current_time %}
+
+                    <a
+                        href="{% url 'bookings:booking_cancel' booking.id %}"
+                        class="btn btn-outline-danger btn-sm"                    >
+                        <i class="bi bi-x-lg me-1"></i>Cancel
+                    </a>
+                  {% else %}
+
+                    <span class="text-muted small">
+                      <i class="bi bi-lock me-1"></i>Cancellation closed
+                    </span>
+
+                  {% endif %}
+
+                {% else %}
+
+                  <a
+                    href="{% url 'bookings:booking_cancel' booking.id %}"
+                    class="btn btn-outline-danger btn-sm"
+                  >
+                    <i class="bi bi-x-lg me-1"></i>Cancel
+                  </a>
+
+                {% endif %}
 
               {% elif booking.deposit_status == 'RETURNED' %}
 

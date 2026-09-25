@@ -42,14 +42,15 @@
 
 
     <!-- Add Facility -->
-    <a
-      href="{% url 'bookings:admin_amenity_add' %}"
-      class="btn btn-primary"
-    >
-      <i class="bi bi-plus-lg me-1"></i>
-      Add Facility
-    </a>
-
+    <button
+        type="button"
+        class="btn btn-primary"
+        data-bs-toggle="modal"
+        data-bs-target="#addAmenityModal"
+        >
+        <i class="bi bi-plus-lg me-1"></i>
+        Add a Facility
+    </button>
   </div>
 
 </div>
@@ -78,7 +79,7 @@
             <th>Non-Member Rate</th>
             <th>Per Hour</th>
             <th>Lights Fee</th>
-
+            <th>Deposit</th>
             <th>Status</th>
 
             <th class="text-center">
@@ -187,100 +188,121 @@
               {% endif %}
             </td>
 
+          
 
-            <!-- =================================================
-                 LIGHTS FEE
-            ================================================== -->
+          <!-- =================================================
+              LIGHTS FEE
+          ================================================== -->
 
-            <td>
+          <td>
 
-              {% if amenity.lights_fee == 0 %}
+            {% if amenity.lights_fee == 0 %}
 
-                <span class="text-success">
-                  Free
-                </span>
+              <span class="text-success">
+                Free
+              </span>
 
-              {% else %}
+            {% else %}
 
-                PHP {{ amenity.lights_fee|floatformat:2 }}
+              PHP {{ amenity.lights_fee|floatformat:2 }}
 
-              {% endif %}
-              
-              {% if amenity.lights_start_time %}
+            {% endif %}
+
+            {% if amenity.lights_start_time %}
               <div class="text-muted small">
-                  / started hour after
-                  {{ amenity.lights_start_time|time:"h:i A" }}
+                / started hour after
+                {{ amenity.lights_start_time|time:"h:i A" }}
               </div>
-              {% endif %}
+            {% endif %}
 
-            </td>
+          </td>
 
+          <!-- =================================================
+              SECURITY DEPOSIT
+          ================================================== -->
 
-            <!-- =================================================
-                 STATUS
-            ================================================== -->
+          <td>
 
-            <td>
+            {% if amenity.security_deposit and amenity.security_deposit > 0 %}
 
-              {% if amenity.is_active %}
+              PHP {{ amenity.security_deposit|floatformat:2 }}
 
-                <span class="badge bg-success">
-                  Active
-                </span>
-
-              {% else %}
-
-                <span class="badge bg-secondary">
-                  Inactive
-                </span>
-
-              {% endif %}
-
-            </td>
-
-
-            <!-- =================================================
-                 ACTIONS
-            ================================================== -->
-
-            <td class="text-center">
-
-              <div class="d-flex gap-1 justify-content-center">
-
-                <!-- Edit -->
-                <a
-                  href="{% url 'bookings:admin_amenity_edit' amenity.id %}"
-                  class="btn btn-outline-primary btn-sm"
-                  title="Edit Facility"
-                >
-                  <i class="bi bi-pencil"></i>
-                </a>
-
-
-                <!-- Delete -->
-                <form
-                  method="post"
-                  action="{% url 'bookings:admin_amenity_delete' amenity.id %}"
-                  class="d-inline"
-                >
-
-                  {% csrf_token %}
-
-                  <button
-                    type="submit"
-                    class="btn btn-outline-danger btn-sm"
-                    title="Delete Facility"
-                    onclick="return confirm('Delete \'{{ amenity.name }}\'?')"
-                  >
-                    <i class="bi bi-trash"></i>
-                  </button>
-
-                </form>
-
+              <div class="text-muted small">
+                Refundable
               </div>
 
-            </td>
+            {% else %}
 
+              <span class="text-success">
+                Not Required
+              </span>
+
+            {% endif %}
+
+          </td>
+
+                    <!-- =================================================
+              STATUS
+          ================================================== -->
+
+          <td>
+
+            {% if amenity.is_active %}
+
+              <span class="badge bg-success">
+                Active
+              </span>
+
+            {% else %}
+
+              <span class="badge bg-secondary">
+                Inactive
+              </span>
+
+            {% endif %}
+
+          </td>
+
+
+          <!-- =================================================
+              ACTIONS
+          ================================================== -->
+
+          <td class="text-center">
+            <div class="amenity-actions">
+              <!-- Edit -->
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm amenity-edit-btn"
+                title="Edit Facility"
+                data-bs-toggle="modal"
+                data-bs-target="#editAmenityModal"
+                data-edit-url="{% url 'bookings:admin_amenity_edit' amenity.id %}?modal=1"
+                data-edit-name="{{ amenity.name|escape }}"
+              >
+                <i class="bi bi-pencil"></i>
+              </button>
+
+              <!-- Delete -->
+              <form
+                method="post"
+                action="{% url 'bookings:admin_amenity_delete' amenity.id %}"
+                class="d-inline"
+                onsubmit="return confirm('Are you sure you want to delete this facility?');"
+              >
+                {% csrf_token %}
+                <button
+                  type="submit"
+                  class="btn btn-outline-danger btn-sm"
+                  title="Delete Facility"
+                >
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+
+            </div>
+
+          </td>
           </tr>
 
           {% endfor %}
@@ -320,18 +342,246 @@
       Add your first HOA facility to make it available for booking.
     </p>
 
-    <a
-      href="{% url 'bookings:admin_amenity_add' %}"
+    <button
+      type="button"
       class="btn btn-primary mt-2"
+      data-bs-toggle="modal"
+      data-bs-target="#addAmenityModal"
     >
       <i class="bi bi-plus-lg me-1"></i>
       Add First Facility
-    </a>
+    </button>
 
   </div>
 
 </div>
 
 {% endif %}
+<script>
+window.addEventListener("message", function (event) {
+
+    if (event.origin !== window.location.origin) {
+        return;
+    }
+
+    if (!event.data || !event.data.type) {
+        return;
+    }
+
+    const type = event.data.type;
+
+    if (
+        type !== "amenity-cancel" &&
+        type !== "amenity-success"
+    ) {
+        return;
+    }
+
+    const addModalElement =
+        document.getElementById("addAmenityModal");
+
+    const editModalElement =
+        document.getElementById("editAmenityModal");
+
+    /*
+     * Close whichever modal contains the iframe
+     * that sent the message.
+     */
+    let modalElement = null;
+
+    if (
+        event.source &&
+        addModalElement &&
+        addModalElement.querySelector("iframe") &&
+        addModalElement.querySelector("iframe").contentWindow === event.source
+    ) {
+        modalElement = addModalElement;
+    }
+
+    if (
+        event.source &&
+        editModalElement &&
+        editModalElement.querySelector("iframe") &&
+        editModalElement.querySelector("iframe").contentWindow === event.source
+    ) {
+        modalElement = editModalElement;
+    }
+
+    if (!modalElement) {
+        return;
+    }
+
+    bootstrap.Modal
+        .getOrCreateInstance(modalElement)
+        .hide();
+
+    if (type === "amenity-success") {
+        setTimeout(function () {
+            window.location.reload();
+        }, 300);
+    }
+});
+</script>
+
+<!-- EDIT AMENITY MODAL -->
+<div
+    class="modal fade"
+    id="editAmenityModal"
+    tabindex="-1"
+    aria-labelledby="editAmenityModalLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold" id="editAmenityModalLabel">
+                        <i class="bi bi-pencil-square me-2 text-primary"></i>
+                        Edit Facility
+                    </h5>
+                    <div class="text-muted small" id="editAmenityModalSubtitle">
+                        Update facility details
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <iframe
+                    id="editAmenityModalFrame"
+                    src="about:blank"
+                    title="Edit Facility"
+                    class="amenity-modal-frame"
+                ></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const editModal = document.getElementById("editAmenityModal");
+    const editFrame = document.getElementById("editAmenityModalFrame");
+    const editSubtitle = document.getElementById("editAmenityModalSubtitle");
+
+    if (editModal) {
+        editModal.addEventListener("show.bs.modal", function (event) {
+            const button = event.relatedTarget;
+            if (!button || !editFrame) return;
+
+            editFrame.src = button.getAttribute("data-edit-url");
+            if (editSubtitle) {
+                editSubtitle.textContent =
+                    "Update " + (button.getAttribute("data-edit-name") || "Facility");
+            }
+        });
+
+        editModal.addEventListener("hidden.bs.modal", function () {
+            if (editFrame) editFrame.src = "about:blank";
+            if (editSubtitle) editSubtitle.textContent = "Update facility details";
+        });
+    }
+
+    window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (!event.data || !event.data.type) return;
+
+        if (event.data.type === "amenity-cancel" || event.data.type === "amenity-success") {
+            if (editModal) {
+                bootstrap.Modal.getOrCreateInstance(editModal).hide();
+            }
+
+            if (event.data.type === "amenity-success") {
+                setTimeout(function () { window.location.reload(); }, 300);
+            }
+        }
+    });
+});
+</script>
+
+<!-- ADD AMENITY MODAL -->
+<div
+    class="modal fade"
+    id="addAmenityModal"
+    tabindex="-1"
+    aria-labelledby="addAmenityModalLabel"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <h5
+                        class="modal-title fw-bold"
+                        id="addAmenityModalLabel"
+                    >
+                        <i class="bi bi-plus-circle me-2 text-primary"></i>
+                        Add Facility
+                    </h5>
+
+                    <div class="text-muted small">
+                        Add a new facility to the HOA system
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+            </div>
+
+            <div class="modal-body p-0">
+
+                <iframe
+                    src="{% url 'bookings:admin_amenity_add' %}?modal=1"
+                    title="Add Facility"
+                    class="amenity-modal-frame"
+                ></iframe>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .amenity-modal-frame {
+        width: 100%;
+        height: 75vh;
+        border: 0;
+        display: block;
+        overflow: hidden;
+    }
+
+    #editAmenityModal .modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 14px;
+    }
+
+    #addAmenityModal .modal-content {
+        overflow: hidden;
+        border: 0;
+        border-radius: 14px;
+    }
+
+    @media (max-width: 576px) {
+        .amenity-modal-frame {
+            height: 80vh;
+        }
+
+        #addAmenityModal .modal-dialog {
+            margin: 8px;
+        }
+
+        #addAmenityModal .modal-header {
+            padding: 12px 14px;
+        }
+    }
+</style>
 
 {% endblock %}

@@ -314,9 +314,7 @@
 
                         <!-- DEPOSIT -->
                         <td>
-
-                            {% if booking.deposit_status == 'PENDING' %}
-
+                            {% if booking.status == 'APPROVED' and booking.deposit_status == 'PENDING' %}
                                 <span class="badge bg-warning text-dark">
                                     Pending Return
                                 </span>
@@ -436,9 +434,7 @@
                             {% else %}
 
                                 <!-- SECURITY DEPOSIT RETURN -->
-
-                                {% if booking.deposit_status == 'PENDING' %}
-                                <button
+                                 {% if booking.status == 'APPROVED' and booking.deposit_status == 'PENDING' %}                                <button
                                 type="button"
                                 class="btn btn-outline-success btn-sm"
                                 data-bs-toggle="modal"
@@ -475,9 +471,7 @@ RETURN DEPOSIT MODALS
 ============================================================ -->
 
 {% for booking in bookings %}
-
-    {% if booking.deposit_status == 'PENDING' %}
-
+    {% if booking.status == 'APPROVED' and booking.deposit_status == 'PENDING' %}
         <div
             class="modal fade"
             id="returnDepositModal{{ booking.id }}"

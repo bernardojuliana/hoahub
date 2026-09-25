@@ -8,11 +8,68 @@
 
 {% block title %}{{ form_title }}{% endblock %}
 
+{% block extra_head %}
+{% if request.GET.modal %}
+<style>
+    .member-sidebar,
+    .admin-sidebar,
+    .member-topbar,
+    .admin-topbar,
+    .mobile-menu-btn,
+    .desktop-sidebar-toggle,
+    .return-page-btn {
+        display: none !important;
+    }
+
+    .member-main,
+    .admin-main {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        background: transparent !important;
+    }
+
+    .member-content,
+    .admin-content {
+        padding: 16px !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    footer {
+        display: none !important;
+    }
+
+    body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow-x: hidden !important;
+    }
+
+    .amenity-modal-card {
+        width: 100%;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    @media (max-width: 576px) {
+        .admin-content,
+        .member-content {
+            padding: 10px !important;
+        }
+    }
+</style>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-md-8">
-    <div class="card border-0 shadow-sm">
-      <div class="card-body p-4">
+    <div class="card border-0 shadow-sm amenity-modal-card">
+        <div class="card-body p-4">
 
         <h5 class="fw-bold mb-4">
           <i class="bi bi-building me-2 text-primary"></i>{{ form_title }}
@@ -218,12 +275,27 @@
               Save Amenity
             </button>
 
+            {% if request.GET.modal %}
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              onclick="window.parent.postMessage(
+                  { type: 'amenity-cancel' },
+                  window.location.origin
+              );"
+            >
+              <i class="bi bi-x-lg me-1"></i>
+              Cancel
+            </button>
+            {% else %}
             <a
               href="{% url 'bookings:admin_amenity_list' %}"
               class="btn btn-outline-secondary"
             >
+              <i class="bi bi-x-lg me-1"></i>
               Cancel
             </a>
+            {% endif %}
           </div>
 
         </form>
@@ -232,4 +304,15 @@
     </div>
   </div>
 </div>
+
+{% if modal_success %}
+<script>
+    window.parent.postMessage(
+        {
+            type: 'amenity-success'
+        },
+        window.location.origin
+    );
+</script>
+{% endif %}
 {% endblock %}

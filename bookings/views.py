@@ -29,6 +29,7 @@ from django.shortcuts import (
 )
 
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -228,6 +229,7 @@ def auto_cancel_pending_bookings():
                 update_fields=['status']
             )
             
+
             Activity.objects.create(
                 user=booking.member,
                 activity_type='BOOKING',
@@ -319,6 +321,17 @@ def auto_cancel_pending_bookings():
                 ),
                 '/bookings/my-bookings/',
             )
+            notify_admins(
+            "Booking Automatically Cancelled",
+            (
+                f"{pending.member.get_full_name() or pending.member.username} "
+                f"had a booking for {pending.amenity.name} "
+                f"on {pending.booking_date} "
+                f"({pending.time_range_display()}) automatically cancelled "
+                f"because another booking for the same time has already been approved."
+            ),
+            "/bookings/admin/requests/?category=facility&status=ALL",
+        )
 # ============================================================
 # HELPER — ADMIN ACCESS CHECK
 # ============================================================
@@ -360,7 +373,7 @@ def admin_required(view_func):
 # ------------------------------------------------------------
 # MEMBER — AMENITY LIST
 # ------------------------------------------------------------
-
+@xframe_options_sameorigin
 @login_required
 def amenity_list(request):
     """Shows active amenities and facilities filtered by type to members."""
@@ -389,6 +402,7 @@ def amenity_list(request):
 # ------------------------------------------------------------
 
 @login_required
+@xframe_options_sameorigin
 def booking_submit(request, amenity_id):
     """
     Shows the booking form for a specific amenity
@@ -456,8 +470,8 @@ def booking_submit(request, amenity_id):
                     amenity.security_deposit
                     and amenity.security_deposit > 0
                 ):
-                    booking.deposit_status = 'PENDING'
-                booking.save()
+                    booking.deposit_status = 'NOT_REQUIRED'
+                    booking.save()
                 
                 Activity.objects.create(
                     user=request.user,
@@ -487,6 +501,12 @@ def booking_submit(request, amenity_id):
                     '/bookings/admin/requests/',
                 )
 
+                if request.GET.get('modal') == '1':
+                    return redirect(
+                        f"{reverse('bookings:booking_submit', args=[amenity.id])}"
+                        f"?modal=1&success=1"
+                    )
+
                 return redirect(
                     f"{reverse('bookings:my_bookings')}"
                     f"?payment_for={booking.id}"
@@ -515,7 +535,7 @@ def booking_submit(request, amenity_id):
 # ------------------------------------------------------------
 # MEMBER — BOOKED TIME RANGES
 # ------------------------------------------------------------
-
+@xframe_options_sameorigin
 @login_required
 def booked_slots(request, amenity_id):
     """
@@ -678,6 +698,27 @@ def booking_cancel(request, booking_id):
             'bookings:my_bookings'
         )
 
+    # Cancellation is allowed only until the booking's scheduled END time.
+    now = timezone.localtime()
+
+    if booking.booking_date and booking.end_time:
+        booking_end = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                booking.end_time,
+            ),
+            timezone.get_current_timezone(),
+        )
+
+        if now >= booking_end:
+            messages.warning(
+                request,
+                "This booking can no longer be cancelled because its scheduled time has ended."
+            )
+            return redirect(
+                'bookings:my_bookings'
+            )
+
     if request.method == 'POST':
 
         form = CancellationForm(
@@ -696,7 +737,32 @@ def booking_cancel(request, booking_id):
             )
 
             cancelled.save()
-            
+
+            # Notify the user
+            notify_user(
+                booking.member,
+                "Booking Cancelled",
+                (
+                    f"Your booking for {booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()}) "
+                    f"has been cancelled."
+                ),
+                "/bookings/my-bookings/",
+            )
+
+            # Notify all admins
+            notify_admins(
+                "Booking Cancelled",
+                (
+                    f"{booking.member.get_full_name() or booking.member.username} "
+                    f"cancelled the booking for "
+                    f"{booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()})."
+                ),
+                "/bookings/admin/requests/?category=facility&status=ALL",
+            )            
             Activity.objects.create(
                 user=request.user,
                 activity_type='BOOKING',
@@ -744,6 +810,7 @@ def booking_cancel(request, booking_id):
 # ADMIN — AMENITY LIST
 # ------------------------------------------------------------
 
+
 @admin_required
 def admin_amenity_list(request):
     """Admin sees all amenities."""
@@ -762,7 +829,7 @@ def admin_amenity_list(request):
 # ------------------------------------------------------------
 # ADMIN — ADD AMENITY
 # ------------------------------------------------------------
-
+@xframe_options_sameorigin
 @admin_required
 def admin_amenity_add(request):
     """Admin adds a new amenity."""
@@ -805,6 +872,7 @@ def admin_amenity_add(request):
 # ADMIN — EDIT AMENITY
 # ------------------------------------------------------------
 
+@xframe_options_sameorigin
 @admin_required
 def admin_amenity_edit(
     request,
@@ -835,10 +903,25 @@ def admin_amenity_edit(
                 f"updated successfully."
             )
 
+            if request.GET.get('modal') == '1':
+                return render(
+                    request,
+                    'bookings/admin_amenity_form.html',
+                    {
+                        'form': AmenityForm(
+                            instance=amenity
+                        ),
+                        'form_title':
+                            f'Edit Amenity: '
+                            f'{amenity.name}',
+                        'amenity': amenity,
+                        'modal_success': True,
+                    }
+                )
+
             return redirect(
                 'bookings:admin_amenity_list'
             )
-
     else:
 
         form = AmenityForm(
@@ -865,7 +948,7 @@ def admin_amenity_edit(
 # ------------------------------------------------------------
 # ADMIN — DELETE AMENITY
 # ------------------------------------------------------------
-
+@xframe_options_sameorigin
 @admin_required
 def admin_amenity_delete(
     request,
@@ -1080,13 +1163,8 @@ def admin_approve_booking(
             )
 
             # A booking with a security deposit must remain in
-            # PENDING refund state until the deposit is actually
-            # returned or otherwise resolved.
-            if (
-                approved.amenity.security_deposit
-                and approved.amenity.security_deposit > 0
-            ):
-                approved.deposit_status = 'PENDING'
+            
+            approved.deposit_status = 'NOT_REQUIRED'
 
             approved.save()
             
