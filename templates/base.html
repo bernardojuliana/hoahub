@@ -1023,8 +1023,10 @@
             type="button"
             class="mobile-menu-btn desktop-sidebar-toggle"
             id="desktopSidebarToggle"
+            
             aria-label="Toggle sidebar"
             title="Toggle sidebar"
+            
         >
             <i class="bi bi-list"></i>
         </button>
@@ -1624,7 +1626,25 @@ document.addEventListener('DOMContentLoaded',function(){
  function flyout(v){if(!desktop())return; html.classList.toggle('sidebar-flyout-open',v); body.classList.toggle('sidebar-flyout-open',v);}
  function collapsed(v){if(!desktop())return; html.classList.toggle('sidebar-collapsed',v); body.classList.toggle('sidebar-collapsed',v); if(!v)flyout(false); localStorage.setItem(KEY,v?'true':'false');}
  if(desktop()) collapsed(localStorage.getItem(KEY)==='true');
- toggle.addEventListener('click',function(e){if(!desktop())return; e.preventDefault();e.stopPropagation(); if(body.classList.contains('sidebar-collapsed')) flyout(!body.classList.contains('sidebar-flyout-open')); else collapsed(true);});
+ toggle.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    /* PHONE */
+    if (!desktop()) {
+        if (typeof window.openMobileSidebar === 'function') {
+            window.openMobileSidebar();
+        }
+        return;
+    }
+
+    /* PC */
+    if (body.classList.contains('sidebar-collapsed')) {
+        flyout(!body.classList.contains('sidebar-flyout-open'));
+    } else {
+        collapsed(true);
+    }
+});
  window.closeDesktopSidebarFlyout=function(){flyout(false);};
 });
 </script>
