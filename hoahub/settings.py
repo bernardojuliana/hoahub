@@ -148,8 +148,9 @@ DATABASES = {
         'PORT': config('DB_PORT', default='3306'),
 
         # Keep the database connection alive between requests
-        'CONN_MAX_AGE': 60,
+        'CONN_MAX_AGE': 600,
         'CONN_HEALTH_CHECKS': True,
+        
 
         'OPTIONS': {
             'charset': 'utf8mb4',
