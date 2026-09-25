@@ -44,8 +44,15 @@
             <i class="bi bi-gear me-1"></i>
             Manage Amenities
         </a>
+    {% else %}
+        <a
+            href="{% url 'bookings:my_bookings' %}"
+            class="btn btn-outline-primary btn-sm"
+        >
+            <i class="bi bi-clock-history me-1"></i>
+            My Bookings
+        </a>
     {% endif %}
-
 </div>
 
 
@@ -127,7 +134,6 @@
 
 
             <!-- RATES -->
-           <!-- RATES -->
             <div class="row mt-2">
 
                 {% if user.role == 'HOMEOWNER' %}

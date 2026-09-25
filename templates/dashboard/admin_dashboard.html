@@ -988,11 +988,11 @@
 
 
     const labels =
-        {{ chart_labels|safe }};
+        JSON.parse('{{ chart_labels|escapejs }}');
 
 
     const data =
-        {{ chart_data|safe }};
+        JSON.parse('{{ chart_data|escapejs }}');
 
 
     const canvas =
@@ -1239,8 +1239,7 @@
     ====================================================== */
 
     const allEvents =
-        {{ calendar_events|safe }};
-
+    JSON.parse('{{ calendar_events|escapejs }}');
 
 
     /* ======================================================

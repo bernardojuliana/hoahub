@@ -763,7 +763,7 @@
     ====================================================== */
 
     const events =
-        {{ calendar_events|safe }};
+    JSON.parse('{{ calendar_events|escapejs }}');
 
 
     const calendarElement =

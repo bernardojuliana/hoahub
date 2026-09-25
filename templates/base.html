@@ -200,24 +200,31 @@
     }
 
     .admin-topbar,
-    .member-topbar {
-      width: 100% !important;
-      box-sizing: border-box !important;
+.member-topbar {
+    width: 100% !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
 
-      background: #fff !important;
-      border-bottom: 1px solid #e5e7eb !important;
+    box-sizing: border-box !important;
 
-      padding: 10px 24px !important;
+    background: #fff !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    border-top: 0 !important;
 
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
+    margin: 0 !important;
+    padding: 0 24px !important;
 
-      position: sticky !important;
-      top: 0 !important;
-      z-index: 1030 !important;
-      gap: 16px !important;
-    }
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+
+    position: relative !important;
+    top: 0 !important;
+
+    z-index: 1030 !important;
+    gap: 16px !important;
+}
 
     .admin-content,
     .member-content {
@@ -430,6 +437,11 @@
     html, body {
       font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
                    "Segoe UI", sans-serif !important;
+    }
+    html,
+    body {
+      margin: 0 !important;
+      padding: 0 !important;
     }
 
     /* Rounded professional components */
@@ -738,18 +750,142 @@
       color: #e2e8f0 !important;
     }
 
+/* =========================================================
+   DESKTOP SIDEBAR TOGGLE
+   Same topbar behavior as mobile sidebar button
+   ========================================================= */
+@media (min-width: 768px) {
+
+    .admin-sidebar,
+    .member-sidebar {
+        transition: transform 0.25s ease !important;
+    }
+
+    .admin-main,
+    .member-main {
+        transition:
+            margin-left 0.25s ease,
+            width 0.25s ease !important;
+    }
+
+    /* Hide sidebar */
+    body.sidebar-collapsed .admin-sidebar,
+    body.sidebar-collapsed .member-sidebar,
+    html.sidebar-collapsed .admin-sidebar,
+    html.sidebar-collapsed .member-sidebar {
+        transform: translateX(-100%) !important;
+    }
+
+    /* Expand main content */
+    body.sidebar-collapsed .admin-main,
+    body.sidebar-collapsed .member-main,
+    html.sidebar-collapsed .admin-main,
+    html.sidebar-collapsed .member-main {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Desktop button = same size/position concept as mobile */
+    .desktop-sidebar-toggle,
+    .desktop-sidebar-show {
+        width: 40px !important;
+        height: 40px !important;
+        flex: 0 0 40px !important;
+        padding: 0 !important;
+
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+
+        border: 1px solid #dee2e6 !important;
+        border-radius: 8px !important;
+
+        background: #fff !important;
+        color: #343a40 !important;
+
+        cursor: pointer !important;
+        font-size: 20px !important;
+    }
+
+    .desktop-sidebar-toggle:hover,
+    .desktop-sidebar-show:hover {
+        background: #f1f3f5 !important;
+    }
+
+
+    /* Dark mode */
+    html.dark-mode .desktop-sidebar-toggle,
+    html.dark-mode .desktop-sidebar-show {
+        border-color: #475569 !important;
+        background: #1e293b !important;
+        color: #e2e8f0 !important;
+    }
+
+    html.dark-mode .desktop-sidebar-toggle:hover,
+    html.dark-mode .desktop-sidebar-show:hover {
+        background: #273449 !important;
+    }
+}
+    /* REMOVE EXTRA STRIP ABOVE TOPBAR */
+    body > .d-flex,
+    body > .d-flex > .admin-main,
+    body > .d-flex > .member-main {
+        margin-top: 0 !important;
+        padding-top: 0 !important;
+        border-top: 0 !important;
+    }
+
+    .admin-main,
+    .member-main {
+        position: relative !important;
+        top: 0 !important;
+    }
+
+    .admin-topbar,
+    .member-topbar {
+        margin-top: 0 !important;
+        transform: translateY(0) !important;
+    }
   </style>
 
   {% block extra_head %}{% endblock %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+  (function () {
+      try {
+          if (localStorage.getItem('hoa_sidebar_collapsed') === 'true') {
+              document.documentElement.classList.add('sidebar-collapsed');
+          }
+      } catch (e) {}
+  })();
+  </script>
+
+<style id="chatgpt-sidebar-desktop">
+@media (min-width:768px){
+ .admin-sidebar,.member-sidebar{transition:transform .25s ease!important;}
+ .admin-main,.member-main{transition:none!important;}
+ body.sidebar-collapsed .admin-sidebar,body.sidebar-collapsed .member-sidebar,html.sidebar-collapsed .admin-sidebar,html.sidebar-collapsed .member-sidebar{transform:translateX(-100%)!important;}
+ body.sidebar-collapsed .admin-main,body.sidebar-collapsed .member-main,html.sidebar-collapsed .admin-main,html.sidebar-collapsed .member-main{margin-left:0!important;width:100%!important;max-width:100%!important;}
+ .desktop-sidebar-toggle{position:relative!important;z-index:2000!important;pointer-events:auto!important;}
+ body.sidebar-collapsed .desktop-sidebar-toggle,html.sidebar-collapsed .desktop-sidebar-toggle{position:fixed!important;left:16px!important;top:16px!important;}
+ .chatgpt-sidebar-overlay{display:none;position:fixed!important;inset:0!important;background:rgba(0,0,0,.18)!important;z-index:1045!important;}
+ body.sidebar-flyout-open .chatgpt-sidebar-overlay,html.sidebar-flyout-open .chatgpt-sidebar-overlay{display:block!important;}
+ body.sidebar-collapsed.sidebar-flyout-open .admin-sidebar,body.sidebar-collapsed.sidebar-flyout-open .member-sidebar,html.sidebar-collapsed.sidebar-flyout-open .admin-sidebar,html.sidebar-collapsed.sidebar-flyout-open .member-sidebar{transform:translateX(0)!important;z-index:1060!important;box-shadow:8px 0 24px rgba(0,0,0,.25)!important;}
+ .chatgpt-sidebar-close{display:none!important;}
+ body.sidebar-collapsed.sidebar-flyout-open .chatgpt-sidebar-close,html.sidebar-collapsed.sidebar-flyout-open .chatgpt-sidebar-close{display:flex!important;position:absolute!important;right:12px!important;top:12px!important;z-index:2001!important;width:34px!important;height:34px!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:9px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;cursor:pointer!important;}
+}
+@media(max-width:767.98px){.chatgpt-sidebar-overlay,.chatgpt-sidebar-close{display:none!important;}}
+</style>
 </head>
+
 
 {% if user.is_authenticated and user.role == 'ADMIN' %}
 <body>
 <div class="d-flex">
-  <aside class="admin-sidebar">
+  <aside class="admin-sidebar"><button type="button" class="chatgpt-sidebar-close" onclick="closeDesktopSidebarFlyout()" aria-label="Close sidebar"><i class="bi bi-x-lg"></i></button>
     <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
       <i class="bi bi-x-lg"></i>
     </button>
@@ -876,18 +1012,75 @@
       </form>
     </div>
   </aside>
-  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div><div class="chatgpt-sidebar-overlay" onclick="closeDesktopSidebarFlyout()"></div>
 
   <div class="admin-main">
     <header class="admin-topbar">
-      <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
-        <i class="bi bi-list"></i>
-      </button>
-      <div class="text-muted small d-flex align-items-center gap-1">
-        <i class="bi bi-house text-secondary"></i>
+
+    <div class="d-flex align-items-center gap-2">
+
+        <button
+            type="button"
+            class="mobile-menu-btn desktop-sidebar-toggle"
+            id="desktopSidebarToggle"
+            aria-label="Toggle sidebar"
+            title="Toggle sidebar"
+        >
+            <i class="bi bi-list"></i>
+        </button>
+
+        <a href="{% url 'dashboard:home' %}"
+          class="text-secondary d-flex align-items-center text-decoration-none"
+          title="Go to Dashboard">
+            <i class="bi bi-house"></i>
+        </a>
+
         <span class="text-secondary">/</span>
-        <span>{% block breadcrumb %}{% endblock %}</span>
-      </div>
+
+        {% if request.path == '/dashboard/home/' %}
+
+            <a href="{% url 'dashboard:home' %}"
+              class="text-secondary text-decoration-none">
+                Dashboard
+            </a>
+
+        {% elif '/payments/' in request.path %}
+
+            <a href="{% url 'payments:my_payments' %}"
+              class="text-secondary text-decoration-none">
+                Payments
+            </a>
+
+        {% elif '/bookings/' in request.path %}
+
+            <a href="{% url 'bookings:amenity_list' %}"
+              class="text-secondary text-decoration-none">
+                Bookings
+            </a>
+
+        {% elif '/assets/' in request.path %}
+
+            <a href="{% url 'assets:asset_list' %}"
+              class="text-secondary text-decoration-none">
+                Assets
+            </a>
+
+        {% elif '/activity/' in request.path %}
+
+            <a href="{% url 'activity:my_activity' %}"
+              class="text-secondary text-decoration-none">
+                My Activity
+            </a>
+
+        {% elif '/accounts/profile/' in request.path %}
+
+            <a href="{% url 'accounts:profile' %}"
+              class="text-secondary text-decoration-none">
+                Profile
+            </a>
+
+        {% endif %}
+    </div>
       <div class="d-flex align-items-center gap-2">
         <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
           <i class="bi bi-moon-stars-fill"></i>
@@ -923,7 +1116,7 @@
 {% else %}
 <body>
 <div class="d-flex">
-  <aside class="member-sidebar">
+  <aside class="member-sidebar"><button type="button" class="chatgpt-sidebar-close" onclick="closeDesktopSidebarFlyout()" aria-label="Close sidebar"><i class="bi bi-x-lg"></i></button>
     <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
       <i class="bi bi-x-lg"></i>
     </button>
@@ -1014,9 +1207,7 @@
             Help
         </a>
     </li>
-
 </ul>
-      </ul>
     </nav>
     <div class="sidebar-footer">
       <form method="post" action="{% url 'accounts:logout' %}" id="logoutForm">
@@ -1027,40 +1218,137 @@
       </form>
     </div>
   </aside>
-  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+  <div class="sidebar-overlay" onclick="closeMobileSidebar()"></div><div class="chatgpt-sidebar-overlay" onclick="closeDesktopSidebarFlyout()"></div>
 
   <div class="member-main">
     <header class="member-topbar">
-      <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="openMobileSidebar()">
-        <i class="bi bi-list"></i>
-      </button>
-      <div class="text-muted small d-flex align-items-center gap-1">
-        <i class="bi bi-house text-secondary"></i>
-        <span class="text-secondary ms-1">DNV4 </span>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        {% if user.is_authenticated %}
-          <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-          <i class="bi bi-moon-stars-fill"></i>
+
+    <!-- LEFT SIDE -->
+    <div class="d-flex align-items-center gap-2">
+
+        <button
+            type="button"
+            class="mobile-menu-btn desktop-sidebar-toggle"
+            id="desktopSidebarToggle"
+            aria-label="Toggle sidebar"
+            title="Toggle sidebar"
+        >
+            <i class="bi bi-list"></i>
         </button>
-        <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
-            <i class="bi bi-bell"></i>
-            {% if unread_notifications_count %}
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
-            {% endif %}
-          </a>
-          {% if user.profile_picture %}
-            <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
-          {% else %}
-            <i class="bi bi-person-circle fs-5 text-secondary"></i>
-          {% endif %}
-          <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
-          {% if user.role %}<span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>{% endif %}
-        {% else %}
-          <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
+
+        <a href="{% url 'dashboard:home' %}"
+           class="text-secondary d-flex align-items-center text-decoration-none"
+           title="Go to Dashboard">
+            <i class="bi bi-house"></i>
+        </a>
+
+        <span class="text-secondary">/</span>
+
+
+        {% if request.path == '/dashboard/home/' %}
+
+            <a href="{% url 'dashboard:home' %}"
+              class="text-secondary text-decoration-none">
+                Dashboard
+            </a>
+
+        {% elif '/payments/' in request.path %}
+
+            <a href="{% url 'payments:my_payments' %}"
+              class="text-secondary text-decoration-none">
+                Payments
+            </a>
+
+        {% elif '/bookings/' in request.path %}
+
+            <a href="{% url 'bookings:amenity_list' %}"
+              class="text-secondary text-decoration-none">
+                Bookings
+            </a>
+
+        {% elif '/assets/' in request.path %}
+
+            <a href="{% url 'assets:asset_list' %}"
+              class="text-secondary text-decoration-none">
+                Assets
+            </a>
+
+        {% elif '/activity/' in request.path %}
+
+            <a href="{% url 'activity:my_activity' %}"
+              class="text-secondary text-decoration-none">
+                My Activity
+            </a>
+
+        {% elif '/accounts/profile/' in request.path %}
+
+            <a href="{% url 'accounts:profile' %}"
+              class="text-secondary text-decoration-none">
+                Profile
+            </a>
+
         {% endif %}
-      </div>
-    </header>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="d-flex align-items-center gap-2">
+
+        {% if user.is_authenticated %}
+
+            <button type="button"
+                    class="theme-toggle"
+                    aria-label="Toggle dark mode"
+                    title="Toggle dark mode">
+                <i class="bi bi-moon-stars-fill"></i>
+            </button>
+
+            <a href="{% url 'community:notifications_list' %}"
+               class="btn btn-sm btn-outline-secondary position-relative"
+               title="Notifications">
+
+                <i class="bi bi-bell"></i>
+
+                {% if unread_notifications_count %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                    {{ unread_notifications_count }}
+                </span>
+                {% endif %}
+
+            </a>
+
+            {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}"
+                     alt="Profile"
+                     class="rounded-circle"
+                     style="width:28px;height:28px;object-fit:cover;">
+            {% else %}
+                <i class="bi bi-person-circle fs-5 text-secondary"></i>
+            {% endif %}
+
+            <span class="small text-dark fw-semibold">
+                {{ user.get_full_name|default:user.username }}
+            </span>
+
+            {% if user.role %}
+                <span class="badge bg-primary"
+                      style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">
+                    {{ user.role }}
+                </span>
+            {% endif %}
+
+        {% else %}
+
+            <a href="{% url 'accounts:login' %}"
+               class="btn btn-sm btn-primary">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Login
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</header>
     {% if messages %}
     <div class="px-4 mt-3">
       {% for message in messages %}
@@ -1076,12 +1364,11 @@
 {% url 'dashboard:home' as global_dashboard_url %}
 {% if user.is_authenticated and request.path != global_dashboard_url %}
   <div class="mb-3">
-    <button type="button"
-            class="btn btn-outline-secondary btn-sm return-page-btn"
-            onclick="history.back()">
-      <i class="bi bi-arrow-left me-1"></i>
-      Return
-    </button>
+    <a href="javascript:history.back();"
+       class="text-secondary text-decoration-none d-inline-flex align-items-center gap-1">
+      <i class="bi bi-arrow-left"></i>
+      <span>Back</span>
+    </a>
   </div>
 {% endif %}
 
@@ -1089,7 +1376,7 @@
 
 {% if user.is_authenticated and user.role == 'ADMIN' %}
     </main>
-    <footer class="bg-white border-top py-3 px-4 text-center text-muted small">
+    <footer class="bg-white borer-top py-3 px-4 text-center text-muted small">
       &copy; {% now "Y" %} Del Nacia Ville 4 — Homeowners Association Management System
     </footer>
   </div>
@@ -1329,6 +1616,25 @@
   });
 })();
 </script>
-
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+ const toggle=document.getElementById('desktopSidebarToggle'); if(!toggle)return;
+ const KEY='hoa_sidebar_collapsed', html=document.documentElement, body=document.body;
+ const desktop=()=>window.innerWidth>=768;
+ function flyout(v){if(!desktop())return; html.classList.toggle('sidebar-flyout-open',v); body.classList.toggle('sidebar-flyout-open',v);}
+ function collapsed(v){if(!desktop())return; html.classList.toggle('sidebar-collapsed',v); body.classList.toggle('sidebar-collapsed',v); if(!v)flyout(false); localStorage.setItem(KEY,v?'true':'false');}
+ if(desktop()) collapsed(localStorage.getItem(KEY)==='true');
+ toggle.addEventListener('click',function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  if(!desktop()){
+    if(typeof window.openMobileSidebar === 'function') window.openMobileSidebar();
+    return;
+  }
+  if(body.classList.contains('sidebar-collapsed')) flyout(!body.classList.contains('sidebar-flyout-open')); else collapsed(true);
+});
+ window.closeDesktopSidebarFlyout=function(){flyout(false);};
+});
+</script>
 </body>
 </html>
