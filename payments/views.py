@@ -979,7 +979,7 @@ def paymongo_webhook(request):
             update_fields=["fee_status"]
         )
         
-# =========================================================
+ # =========================================================
 # MARK BOOKING SECURITY DEPOSIT AS PENDING
 # =========================================================
 
@@ -1006,8 +1006,26 @@ def paymongo_webhook(request):
             .first()
         )
 
+        print(
+            "BOOKING PAYMENT MATCH:",
+            {
+                "member": transaction.member.id,
+                "amenity": amenity_name,
+                "booking_date": booking_date,
+                "amount": transaction.amount,
+                "booking_found": bool(booking),
+                "expected_time": booking_time,
+                "actual_time": (
+                    booking.time_range_display()
+                    if booking
+                    else None
+                ),
+            }
+        )
+
         if booking and booking.time_range_display() == booking_time:
             booking.deposit_status = 'PENDING'
+
             booking.save(
                 update_fields=['deposit_status']
             )
@@ -1017,7 +1035,10 @@ def paymongo_webhook(request):
                 booking.id,
                 booking.deposit_status
             )
-
+        else:
+            print(
+                "BOOKING DEPOSIT STATUS NOT UPDATED"
+            )
     # =========================================================
     # UPDATE MEMBER GOOD STANDING
     # =========================================================

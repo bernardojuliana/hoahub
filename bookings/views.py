@@ -1162,10 +1162,6 @@ def admin_approve_booking(
                 BookingStatus.APPROVED
             )
 
-            # A booking with a security deposit must remain in
-            
-            approved.deposit_status = 'NOT_REQUIRED'
-
             approved.save()
             
             Activity.objects.create(
@@ -1395,28 +1391,7 @@ def admin_return_deposit(
         ],
         deposit_status='PENDING',
     )
-    # Do not allow rejection if the booking has already been paid.
-    payment_exists = Due.objects.filter(
-        member=booking.member,
-        due_type=DueType.AMENITY,
-        amount=booking.total_fee,
-        description=(
-            f"Amenity booking: "
-            f"{booking.amenity.name} "
-            f"on "
-            f"{booking.booking_date} "
-            f"({booking.time_range_display()})"
-        ),
-        is_paid=True,
-    ).exists()
-
-    if payment_exists:
-        messages.error(
-            request,
-            "This booking has already been paid and can no longer be rejected."
-        )
-        return redirect('bookings:admin_bookings_list')
-
+    
     if request.method != 'POST':
         return redirect('bookings:admin_bookings_list')
 
