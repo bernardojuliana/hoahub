@@ -86,17 +86,22 @@ INSTALLED_APPS = [
 # Purpose: These run on every request/response cycle. Order matters.
 MIDDLEWARE = [
     'hoahub.hcheck.SystemIntegrityMiddleware',
+
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+
     'django.contrib.sessions.middleware.SessionMiddleware',
+
     'django.middleware.common.CommonMiddleware',
-    # IMPORTANT: CsrfViewMiddleware protects all POST forms from CSRF attacks
+
     'django.middleware.csrf.CsrfViewMiddleware',
+
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+
     'django.contrib.messages.middleware.MessageMiddleware',
+
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
 ROOT_URLCONF = 'hoahub.urls'
 
 
@@ -135,18 +140,22 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 # NOTE: We use mysqlclient as the database adapter (installed in requirements.txt)
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.mysql',   # Use MySQL
-        'NAME': config('DB_NAME'),              # Database name (from .env)
-        'USER': config('DB_USER'),              # MySQL username (from .env)
-        'PASSWORD': config('DB_PASSWORD'),      # MySQL password (from .env)
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': config('DB_NAME'),
+        'USER': config('DB_USER'),
+        'PASSWORD': config('DB_PASSWORD'),
         'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default='3306'),
+
+        # Keep the database connection alive between requests
+        'CONN_MAX_AGE': 60,
+        'CONN_HEALTH_CHECKS': True,
+
         'OPTIONS': {
-            'charset': 'utf8mb4',  # Support full Unicode (emojis, special chars)
+            'charset': 'utf8mb4',
         },
     }
 }
-
 
 # --- SECTION: Custom User Model ---
 # Purpose: Tell Django to use our custom User model from the accounts app

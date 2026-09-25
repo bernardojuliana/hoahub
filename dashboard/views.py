@@ -80,7 +80,6 @@ def dashboard_home(request):
 
     user = request.user
 
-
     # ========================================================
     # ADMIN DASHBOARD
     # ========================================================
@@ -92,9 +91,9 @@ def dashboard_home(request):
             ComplaintStatus,
             Announcement,
         )
-
         from django.db.models import Sum
-
+        from django.db.models.functions import ExtractYear, ExtractMonth
+        from datetime import date
 
         # ----------------------------------------------------
         # STAT CARDS
@@ -108,13 +107,11 @@ def dashboard_home(request):
             ).count()
         )
 
-
         pending_payments = (
             Payment.objects.filter(
                 status=PaymentStatus.PENDING
             ).count()
         )
-
 
         pending_bookings = (
             Booking.objects.filter(
@@ -122,74 +119,81 @@ def dashboard_home(request):
             ).count()
         )
 
-
         open_complaints = (
             Complaint.objects.exclude(
                 status=ComplaintStatus.RESOLVED
             ).count()
         )
 
-
         # ----------------------------------------------------
         # PAYMENT CHART
         # ----------------------------------------------------
+        # Fetch the six monthly totals with ONE database query
+        # instead of one aggregate query per month.
 
         MONTH_ABBR = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec',
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
         ]
-
 
         today = date.today()
 
-        chart_labels = []
-        chart_data = []
+        month_keys = []
+        year = today.year
+        month = today.month
 
+        for _ in range(6):
+            month_keys.append((year, month))
 
-        for i in range(5, -1, -1):
-
-            month = today.month - i
-            year = today.year
-
-
-            while month <= 0:
-
-                month += 12
+            month -= 1
+            if month == 0:
+                month = 12
                 year -= 1
 
+        month_keys.reverse()
 
-            total = (
-                Payment.objects
-                .filter(
-                    status=PaymentStatus.VERIFIED,
-                    date_submitted__year=year,
-                    date_submitted__month=month,
-                )
-                .aggregate(
-                    total=Sum('amount_paid')
-                )['total']
-                or 0
+        first_year, first_month = month_keys[0]
+        next_year, next_month = month_keys[-1]
+
+        if next_month == 12:
+            next_year += 1
+            next_month = 1
+        else:
+            next_month += 1
+
+        chart_start = date(first_year, first_month, 1)
+        chart_end = date(next_year, next_month, 1)
+
+        payment_totals = (
+            Payment.objects
+            .filter(
+                status=PaymentStatus.VERIFIED,
+                date_submitted__gte=chart_start,
+                date_submitted__lt=chart_end,
             )
-
-
-            chart_labels.append(
-                f"{MONTH_ABBR[month - 1]} {year}"
+            .annotate(
+                payment_year=ExtractYear('date_submitted'),
+                payment_month=ExtractMonth('date_submitted'),
             )
+            .values('payment_year', 'payment_month')
+            .annotate(total=Sum('amount_paid'))
+        )
 
-            chart_data.append(
-                float(total)
-            )
+        payment_totals_by_month = {
+            (int(row['payment_year']), int(row['payment_month'])):
+                float(row['total'] or 0)
+            for row in payment_totals
+        }
 
+        chart_labels = [
+            f"{MONTH_ABBR[month - 1]} {year}"
+            for year, month in month_keys
+        ]
+
+        chart_data = [
+            payment_totals_by_month.get((year, month), 0)
+            for year, month in month_keys
+        ]
 
         # ----------------------------------------------------
         # ANNOUNCEMENTS
@@ -200,13 +204,11 @@ def dashboard_home(request):
             .order_by('-date_created')[:5]
         )
 
-
         # ====================================================
         # ADMIN BOOKING CALENDAR
         # ====================================================
 
         calendar_events = []
-
 
         all_bookings = (
             Booking.objects
@@ -226,14 +228,12 @@ def dashboard_home(request):
             )
         )
 
-
         for booking in all_bookings:
 
             member_name = (
                 booking.member.get_full_name()
                 or booking.member.username
             )
-
 
             # ------------------------------------------------
             # EXACT BOOKED TIME
@@ -245,23 +245,14 @@ def dashboard_home(request):
             ):
 
                 exact_time = (
-                    booking.start_time.strftime(
-                        '%I:%M %p'
-                    )
-                    +
-                    ' - '
-                    +
-                    booking.end_time.strftime(
-                        '%I:%M %p'
-                    )
+                    booking.start_time.strftime('%I:%M %p')
+                    + ' - '
+                    + booking.end_time.strftime('%I:%M %p')
                 )
 
             else:
 
-                exact_time = (
-                    'Not specified'
-                )
-
+                exact_time = 'Not specified'
 
             # ------------------------------------------------
             # EVENT START
@@ -271,24 +262,17 @@ def dashboard_home(request):
 
                 event_start = (
                     booking.booking_date.isoformat()
-                    +
-                    'T'
-                    +
-                    booking.start_time.strftime(
-                        '%H:%M:%S'
-                    )
+                    + 'T'
+                    + booking.start_time.strftime('%H:%M:%S')
                 )
 
                 is_all_day = False
 
             else:
 
-                event_start = (
-                    booking.booking_date.isoformat()
-                )
+                event_start = booking.booking_date.isoformat()
 
                 is_all_day = True
-
 
             # ------------------------------------------------
             # EVENT END
@@ -296,26 +280,19 @@ def dashboard_home(request):
 
             event_end = None
 
-
             if booking.end_time:
 
                 event_end = (
                     booking.booking_date.isoformat()
-                    +
-                    'T'
-                    +
-                    booking.end_time.strftime(
-                        '%H:%M:%S'
-                    )
+                    + 'T'
+                    + booking.end_time.strftime('%H:%M:%S')
                 )
-
 
             # ------------------------------------------------
             # EVENT OBJECT
             # ------------------------------------------------
 
             event = {
-
                 'id': booking.id,
 
                 'title': (
@@ -363,11 +340,9 @@ def dashboard_home(request):
                             '%B %d, %Y'
                         ),
 
-                    # Exact time from database
                     'exact_time':
                         exact_time,
 
-                    # Backward-compatible value
                     'slot':
                         exact_time,
 
@@ -388,18 +363,10 @@ def dashboard_home(request):
                 },
             }
 
-
             if event_end:
+                event['end'] = event_end
 
-                event['end'] = (
-                    event_end
-                )
-
-
-            calendar_events.append(
-                event
-            )
-
+            calendar_events.append(event)
 
         # ----------------------------------------------------
         # ADMIN RENDER
@@ -409,7 +376,6 @@ def dashboard_home(request):
             request,
             'dashboard/admin_dashboard.html',
             {
-
                 'pending_count':
                     pending_approvals,
 
@@ -423,25 +389,18 @@ def dashboard_home(request):
                     open_complaints,
 
                 'chart_labels':
-                    json.dumps(
-                        chart_labels
-                    ),
+                    json.dumps(chart_labels),
 
                 'chart_data':
-                    json.dumps(
-                        chart_data
-                    ),
+                    json.dumps(chart_data),
 
                 'recent_announcements':
                     recent_announcements,
 
                 'calendar_events':
-                    json.dumps(
-                        calendar_events
-                    ),
+                    json.dumps(calendar_events),
             }
         )
-
 
     # ========================================================
     # MEMBER DASHBOARD
@@ -456,91 +415,57 @@ def dashboard_home(request):
         now = timezone.localtime()
 
         today = now.date()
-
         current_time = now.time()
-
 
         # ----------------------------------------------------
         # UNPAID DUES
         # ----------------------------------------------------
+        # Materialize once so count, overdue checking, and
+        # calendar generation reuse the same database result.
 
-        unpaid_dues = (
+        unpaid_dues = list(
             Due.objects.filter(
                 member=user,
                 is_paid=False,
             )
         )
 
-
-        unpaid_dues_count = (
-            unpaid_dues.count()
-        )
-
+        unpaid_dues_count = len(unpaid_dues)
 
         # ----------------------------------------------------
         # DELINQUENCY
         # ----------------------------------------------------
 
         is_delinquent = (
-
-            unpaid_dues.exists()
-
+            bool(unpaid_dues)
             and any(
-
                 due.is_overdue()
-
                 for due in unpaid_dues
-
             )
-
         )
-
 
         # ====================================================
         # ACTIVE BOOKINGS
-        #
-        # Active only if:
-        #
-        # 1. Status is APPROVED
-        #
-        # AND
-        #
-        # 2. Date is in the future
-        #
-        # OR
-        #
-        # 3. Booking is today and END TIME
-        #    has not passed yet.
         # ====================================================
 
         active_bookings = (
-
             Booking.objects
-
             .filter(
                 member=user,
                 status=BookingStatus.APPROVED,
             )
-
             .filter(
-
                 Q(
                     booking_date__gt=today
                 )
-
                 |
-
                 Q(
                     booking_date=today,
                     end_time__gt=current_time,
                 )
-
             )
-
             .count()
-
         )
-
 
         # ====================================================
         # MEMBER CALENDAR
@@ -548,30 +473,22 @@ def dashboard_home(request):
 
         calendar_events = []
 
-
         member_bookings = (
-
             Booking.objects
-
             .filter(
                 member=user,
                 status=BookingStatus.APPROVED,
             )
-
             .select_related(
                 'amenity'
             )
-
             .order_by(
                 'booking_date',
                 'start_time',
             )
-
         )
 
-
         for booking in member_bookings:
-
 
             # ------------------------------------------------
             # EXACT BOOKING TIME
@@ -583,29 +500,14 @@ def dashboard_home(request):
             ):
 
                 exact_time = (
-
-                    booking.start_time.strftime(
-                        '%I:%M %p'
-                    )
-
-                    +
-
-                    ' - '
-
-                    +
-
-                    booking.end_time.strftime(
-                        '%I:%M %p'
-                    )
-
+                    booking.start_time.strftime('%I:%M %p')
+                    + ' - '
+                    + booking.end_time.strftime('%I:%M %p')
                 )
 
             else:
 
-                exact_time = (
-                    'Not specified'
-                )
-
+                exact_time = 'Not specified'
 
             # ------------------------------------------------
             # CALENDAR START
@@ -614,31 +516,18 @@ def dashboard_home(request):
             if booking.start_time:
 
                 event_start = (
-
                     booking.booking_date.isoformat()
-
-                    +
-
-                    'T'
-
-                    +
-
-                    booking.start_time.strftime(
-                        '%H:%M:%S'
-                    )
-
+                    + 'T'
+                    + booking.start_time.strftime('%H:%M:%S')
                 )
 
                 is_all_day = False
 
             else:
 
-                event_start = (
-                    booking.booking_date.isoformat()
-                )
+                event_start = booking.booking_date.isoformat()
 
                 is_all_day = True
-
 
             # ------------------------------------------------
             # CALENDAR END
@@ -646,32 +535,19 @@ def dashboard_home(request):
 
             event_end = None
 
-
             if booking.end_time:
 
                 event_end = (
-
                     booking.booking_date.isoformat()
-
-                    +
-
-                    'T'
-
-                    +
-
-                    booking.end_time.strftime(
-                        '%H:%M:%S'
-                    )
-
+                    + 'T'
+                    + booking.end_time.strftime('%H:%M:%S')
                 )
-
 
             # ------------------------------------------------
             # MEMBER BOOKING EVENT
             # ------------------------------------------------
 
             event = {
-
                 'id':
                     booking.id,
 
@@ -726,21 +602,12 @@ def dashboard_home(request):
                     'url':
                         '',
                 },
-
             }
 
-
             if event_end:
+                event['end'] = event_end
 
-                event['end'] = (
-                    event_end
-                )
-
-
-            calendar_events.append(
-                event
-            )
-
+            calendar_events.append(event)
 
         # ====================================================
         # MEMBER DUE CALENDAR
@@ -748,10 +615,7 @@ def dashboard_home(request):
 
         for due in unpaid_dues:
 
-            overdue = (
-                due.is_overdue()
-            )
-
+            overdue = due.is_overdue()
 
             calendar_events.append({
 
@@ -760,9 +624,7 @@ def dashboard_home(request):
                     f"{due.get_due_type_display()}",
 
                 'start':
-                    str(
-                        due.due_date
-                    ),
+                    str(due.due_date),
 
                 'allDay':
                     True,
@@ -790,9 +652,7 @@ def dashboard_home(request):
                         due.get_due_type_display(),
 
                     'amount':
-                        str(
-                            due.amount
-                        ),
+                        str(due.amount),
 
                     'due_date':
                         due.due_date.strftime(
@@ -806,9 +666,7 @@ def dashboard_home(request):
                     'overdue':
                         overdue,
                 },
-
             })
-
 
         # ----------------------------------------------------
         # MEMBER RENDER
@@ -818,7 +676,6 @@ def dashboard_home(request):
             request,
             'dashboard/member_dashboard.html',
             {
-
                 'unpaid_dues_count':
                     unpaid_dues_count,
 
@@ -829,10 +686,7 @@ def dashboard_home(request):
                     is_delinquent,
 
                 'calendar_events':
-                    json.dumps(
-                        calendar_events
-                    ),
-
+                    json.dumps(calendar_events),
             }
         )
 

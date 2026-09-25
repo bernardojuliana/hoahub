@@ -70,102 +70,62 @@ def admin_required(view_func):
 def my_payments(request):
     """
     Shows the logged-in member:
-      - Their unpaid dues (with a Pay Now button for each)
+      - Their unpaid dues
       - Their paid dues
       - Their payment submission history
 
-    IMPORTANT: Members only see their OWN dues and payments.
-               We filter by request.user — never allow a user ID in the URL here.
+    Optimized to reduce database queries.
     """
     user = request.user
 
-    # Get all dues for this member
-    unpaid_dues = Due.objects.filter(member=user, is_paid=False).order_by('due_date')
-    paid_dues   = Due.objects.filter(member=user, is_paid=True).order_by('-due_date')
+    # ---------------------------------------------------------
+    # UNPAID DUES
+    # ---------------------------------------------------------
+    # Prefetch payments so the template's due.payments.all
+    # does not trigger one DB query per due.
+    unpaid_dues = (
+        Due.objects
+        .filter(member=user, is_paid=False)
+        .prefetch_related('payments')
+        .order_by('due_date')
+    )
 
-    # Get this member's payment submission history
-    payment_history = Payment.objects.filter(member=user).order_by('-date_submitted')
+    # ---------------------------------------------------------
+    # PAID DUES
+    # ---------------------------------------------------------
+    paid_dues = (
+        Due.objects
+        .filter(member=user, is_paid=True)
+        .order_by('-due_date')
+    )
 
-    # Check if member is delinquent (has overdue unpaid dues)
-    # IMPORTANT: This flag is shown as a warning on their page
-    is_delinquent = any(due.is_overdue() for due in unpaid_dues)
+    # ---------------------------------------------------------
+    # PAYMENT HISTORY
+    # ---------------------------------------------------------
+    # select_related('due') prevents an extra query for
+    # payment.due in the template.
+    payment_history = (
+        Payment.objects
+        .filter(member=user)
+        .select_related('due')
+        .order_by('-date_submitted')
+    )
+
+    # ---------------------------------------------------------
+    # DELINQUENCY CHECK
+    # ---------------------------------------------------------
+    is_delinquent = unpaid_dues.filter(
+        due_date__lt=timezone.localdate()
+    ).exists()
+
+    # Keep the member good-standing status updated.
     update_member_good_standing(user)
 
-    # ---------------------------------------------------------
-    # REFUND DISPLAY DATA
-    # ---------------------------------------------------------
-    # Attach refund information to paid dues so the member can see
-    # when an amenity booking or borrowed-asset deposit was refunded.
-    for due in paid_dues:
-        description = due.description or ''
-        info = None
-
-        # Asset security-deposit refund
-        borrow_match = re.search(r'Borrow Request #(\d+)', description)
-        if borrow_match:
-            borrow_request_id = int(borrow_match.group(1))
-            asset_refund = (
-                BorrowRequest.objects
-                .filter(
-                    id=borrow_request_id,
-                    member=user,
-                    fee_type='SECURITY_DEPOSIT',
-                    fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
-                    deposit_returned_at__isnull=False,
-                )
-                .first()
-            )
-            if asset_refund:
-                info = {
-                    'status': 'Refunded',
-                    'method': asset_refund.deposit_return_method or '',
-                    'reference': asset_refund.deposit_return_reference or '',
-                    'date': asset_refund.deposit_returned_at,
-                    'remarks': asset_refund.deposit_return_remarks or '',
-                }
-
-        # Amenity booking refund
-        if info is None:
-            booking_match = re.search(
-                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
-                description
-            )
-            if booking_match:
-                amenity_name = booking_match.group(1)
-                booking_date = booking_match.group(2)
-                booking_time = booking_match.group(3)
-
-                booking_refunds = (
-                    Booking.objects
-                    .filter(
-                        member=user,
-                        amenity__name=amenity_name,
-                        booking_date=booking_date,
-                        deposit_status='RETURNED',
-                        deposit_returned_at__isnull=False,
-                    )
-                    .select_related('amenity')
-                    .order_by('-id')
-                )
-
-                for booking in booking_refunds:
-                    if booking.time_range_display() == booking_time:
-                        info = {
-                            'status': 'Refunded',
-                            'method': booking.deposit_return_method or '',
-                            'reference': booking.deposit_return_reference or '',
-                            'date': booking.deposit_returned_at,
-                            'remarks': booking.deposit_return_remarks or '',
-                        }
-                        break
-
-        due.refund_info = info
-
     return render(request, 'payments/my_payments.html', {
-        'unpaid_dues':     unpaid_dues,
-        'paid_dues':       paid_dues,
+        'unpaid_dues': unpaid_dues,
+        'paid_dues': paid_dues,
         'payment_history': payment_history,
-        'is_delinquent':   is_delinquent,
+        'is_delinquent': is_delinquent,
     })
 
 
