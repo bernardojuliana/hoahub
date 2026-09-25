@@ -978,6 +978,45 @@ def paymongo_webhook(request):
         borrow_request.save(
             update_fields=["fee_status"]
         )
+        
+# =========================================================
+# MARK BOOKING SECURITY DEPOSIT AS PENDING
+# =========================================================
+
+    booking_match = re.search(
+        r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+        transaction.due.description or ''
+    )
+
+    if booking_match:
+        amenity_name = booking_match.group(1)
+        booking_date = booking_match.group(2)
+        booking_time = booking_match.group(3)
+
+        booking = (
+            Booking.objects
+            .filter(
+                member=transaction.member,
+                amenity__name=amenity_name,
+                booking_date=booking_date,
+                total_fee=transaction.amount,
+                deposit_status='NOT_REQUIRED',
+            )
+            .order_by('-id')
+            .first()
+        )
+
+        if booking and booking.time_range_display() == booking_time:
+            booking.deposit_status = 'PENDING'
+            booking.save(
+                update_fields=['deposit_status']
+            )
+
+            print(
+                "BOOKING DEPOSIT STATUS UPDATED:",
+                booking.id,
+                booking.deposit_status
+            )
 
     # =========================================================
     # UPDATE MEMBER GOOD STANDING
