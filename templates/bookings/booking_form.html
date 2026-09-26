@@ -433,12 +433,7 @@
                     Terms and Conditions for Facility Booking
                   </h5>
 
-                  <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                    aria-label="Close"
-                  ></button>
+                  
 
                 </div>
 
@@ -802,20 +797,16 @@
             <button
               type="button"
               class="btn btn-outline-secondary"
-              onclick="window.parent.postMessage(
-                  { type: 'booking-cancel' },
-                  window.location.origin
-              );"
+              onclick="return confirmBookingCancel();"
             >
-              <i class="bi bi-x-lg me-1"></i>
               Cancel
             </button>
             {% else %}
             <a
               href="{% url 'bookings:amenity_list' %}"
               class="btn btn-outline-secondary"
+              onclick="return confirm('Are you sure you want to cancel this booking form?');"
             >
-              <i class="bi bi-x-lg me-1"></i>
               Cancel
             </a>
             {% endif %}
@@ -834,6 +825,25 @@
 
 
 {% block extra_scripts %}
+
+<script>
+function confirmBookingCancel() {
+    const confirmed = confirm(
+        'Are you sure you want to cancel this booking? Any information you entered will not be submitted.'
+    );
+
+    if (!confirmed) {
+        return false;
+    }
+
+    window.parent.postMessage(
+        { type: 'booking-cancel' },
+        window.location.origin
+    );
+
+    return false;
+}
+</script>
 
 <script>
 

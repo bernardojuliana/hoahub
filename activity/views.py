@@ -1,13 +1,59 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import render
+from decimal import Decimal
 
 from .models import Activity
+from bookings.models import Booking
 
 
 @login_required
 def my_activity(request):
     activity_type = request.GET.get('type', '').upper()
+
+    # Backfill amenity booking refund activities for refunds that were
+    # already completed through PayMongo before the Activity record existed.
+    refunded_bookings = (
+        Booking.objects
+        .filter(
+            member=request.user,
+            deposit_status='RETURNED',
+            deposit_returned_at__isnull=False,
+        )
+        .select_related('amenity')
+    )
+
+    for booking in refunded_bookings:
+        refund_amount = Decimal(str(booking.amenity.security_deposit or 0))
+        reference = booking.deposit_return_reference or ''
+        method = booking.deposit_return_method or 'PayMongo'
+
+        title = 'Booking Security Deposit Refunded'
+        description = (
+            f'Your security deposit of PHP {refund_amount:,.2f} for '
+            f'{booking.amenity.name} on {booking.booking_date} '
+            f'({booking.time_range_display()}) was successfully refunded '
+            f'through {method}.'
+        )
+        if reference:
+            description += f' Reference: {reference}.'
+
+        exists = Activity.objects.filter(
+            user=request.user,
+            activity_type='REFUND',
+            title=title,
+            created_at__gte=booking.deposit_returned_at,
+            description__icontains=f'{booking.amenity.name} on {booking.booking_date}',
+        ).exists()
+
+        if not exists:
+            Activity.objects.create(
+                user=request.user,
+                activity_type='REFUND',
+                title=title,
+                description=description,
+                status='Refunded',
+            )
 
     activities = Activity.objects.filter(
         user=request.user

@@ -90,7 +90,7 @@ def sync_pending_paymongo_booking_refunds():
         Booking.objects
         .filter(
             deposit_status='PENDING',
-            deposit_return_reference__startswith='re_',
+            deposit_return_reference__startswith='ref_',
         )
         .select_related('member', 'amenity')
     )
@@ -600,6 +600,9 @@ def my_bookings(request):
     Shows logged-in member's booking history.
     """
 
+    # Reconcile any PayMongo refunds that have already succeeded
+    # before rendering My Bookings.
+    sync_pending_paymongo_booking_refunds()
     auto_cancel_pending_bookings()
     
     bookings_qs = (
@@ -1273,7 +1276,7 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
 
     try:
         response = requests.get(
-            f"https://api.paymongo.com/refunds/{known_refund_id}",
+            f"https://api.paymongo.com/v1/refunds/{known_refund_id}",
             auth=(settings.PAYMONGO_SECRET_KEY, ""),
             timeout=30,
         )
@@ -1314,51 +1317,28 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
 
 def get_booking_refund_target(booking):
     """
-    Determines the TOTAL refund the booking is entitled to.
+    Determines the refundable amount for an amenity booking.
 
-    Policy:
-      - Before the booking starts: refund the full amount paid.
-      - After the booking has started: refund the security deposit only.
+    Refund policy:
+      - Only the security deposit is refundable.
+      - Lights/usage fees are NON-REFUNDABLE.
+      - If a booking is cancelled before its scheduled start time,
+        the full refundable deposit is returned.
+      - If the booking has already started/been used, only the
+        security deposit is refundable.
 
-    If a cancellation timestamp exists on the model, it is used so that
-    an admin processing a cancellation later cannot accidentally reduce
-    a valid pre-start refund to deposit-only.
+    Therefore, this function never includes the lights/usage fee
+    in the refund amount.
     """
-    total_paid = Decimal(str(booking.total_fee or 0))
     deposit = Decimal(str(booking.amenity.security_deposit or 0))
 
-    if total_paid <= 0:
+    if deposit <= 0:
         return Decimal("0.00")
 
-    # Use cancelled_at when the model has it.
-    cancelled_at = getattr(booking, "cancelled_at", None)
-
-    if cancelled_at:
-        local_cancelled = timezone.localtime(cancelled_at)
-        booking_start = timezone.make_aware(
-            datetime.combine(
-                booking.booking_date,
-                booking.start_time,
-            )
-        )
-
-        if local_cancelled < booking_start:
-            return total_paid
-
-        return min(deposit, total_paid)
-
-    # Backward-compatible fallback for existing records without
-    # cancelled_at: if the booking has not started yet, full refund.
-    now = timezone.localtime()
-
-    if booking.booking_date > now.date():
-        return total_paid
-
-    if booking.booking_date == now.date() and booking.start_time:
-        if now.time() < booking.start_time:
-            return total_paid
-
-    return min(deposit, total_paid)
+    # The entire refundable portion is the security deposit.
+    # A pre-start cancellation receives the full refundable deposit;
+    # the non-refundable lights/usage fee is never included.
+    return deposit.quantize(Decimal("0.01"))
 
 
 # ============================================================
@@ -1520,7 +1500,7 @@ def admin_return_deposit(
 
     try:
         response = requests.post(
-            "https://api.paymongo.com/v1/refunds",
+            "https://api.paymongo.com/refunds",
             auth=(
                 settings.PAYMONGO_SECRET_KEY,
                 ""

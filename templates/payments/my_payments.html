@@ -10,6 +10,46 @@
 
 {% block content %}
 
+<style>
+  /* Refund details: readable in both light and dark mode */
+  .refund-details-compact {
+    line-height: 1.45;
+    color: #334155;
+  }
+
+  .refund-amount {
+    color: #0f172a !important;
+    font-weight: 700;
+  }
+
+  .refund-method,
+  .refund-date {
+    color: #475569 !important;
+  }
+
+  .refund-reference {
+    color: #64748b !important;
+    word-break: break-word;
+  }
+
+  html.dark-mode .refund-details-compact {
+    color: #e2e8f0 !important;
+  }
+
+  html.dark-mode .refund-amount {
+    color: #f8fafc !important;
+  }
+
+  html.dark-mode .refund-method,
+  html.dark-mode .refund-date {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode .refund-reference {
+    color: #94a3b8 !important;
+  }
+</style>
+
 <div class="mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-credit-card me-2 text-primary"></i>My Payments
@@ -145,41 +185,26 @@
             <td>
               {% if due.refund_info %}
 
-                <div class="small">
-
-                  <div class="fw-semibold text-success mb-1">
-                    Refund completed
-                  </div>
-
-                  {% if due.refund_info.method %}
+                <div class="small refund-details-compact">
                   <div>
-                    <strong>Method:</strong>
-                    {{ due.refund_info.method }}
+                    {% if due.refund_info.amount %}
+                      <span class="refund-amount">PHP {{ due.refund_info.amount|floatformat:2 }}</span>
+                    {% endif %}
+
+                    {% if due.refund_info.method %}
+                      <span class="refund-method">&nbsp;•&nbsp;{{ due.refund_info.method }}</span>
+                    {% endif %}
+
+                    {% if due.refund_info.date %}
+                      <span class="refund-date">&nbsp;•&nbsp;{{ due.refund_info.date|date:"M d, Y" }}</span>
+                    {% endif %}
                   </div>
-                  {% endif %}
 
                   {% if due.refund_info.reference %}
-                  <div>
-                    <strong>Reference:</strong>
-                    <span class="text-muted">
-                      {{ due.refund_info.reference }}
-                    </span>
+                  <div class="refund-reference mt-1">
+                    Ref: {{ due.refund_info.reference }}
                   </div>
                   {% endif %}
-
-                  {% if due.refund_info.date %}
-                  <div>
-                    <strong>Date:</strong>
-                    {{ due.refund_info.date|date:"M d, Y h:i A" }}
-                  </div>
-                  {% endif %}
-
-                  {% if due.refund_info.remarks %}
-                  <div class="text-muted mt-1">
-                    {{ due.refund_info.remarks }}
-                  </div>
-                  {% endif %}
-
                 </div>
 
               {% else %}

@@ -70,20 +70,11 @@ def admin_required(view_func):
 @login_required
 def my_payments(request):
     """
-    Shows the logged-in member:
-      - Their unpaid dues
-      - Their paid dues
-      - Their payment submission history
-
-    Optimized to reduce database queries.
+    Shows the logged-in member's dues, payment history, and completed
+    security-deposit refunds for both assets and amenity bookings.
     """
     user = request.user
 
-    # ---------------------------------------------------------
-    # UNPAID DUES
-    # ---------------------------------------------------------
-    # Prefetch payments so the template's due.payments.all
-    # does not trigger one DB query per due.
     unpaid_dues = (
         Due.objects
         .filter(member=user, is_paid=False)
@@ -91,20 +82,12 @@ def my_payments(request):
         .order_by('due_date')
     )
 
-    # ---------------------------------------------------------
-    # PAID DUES
-    # ---------------------------------------------------------
     paid_dues = (
         Due.objects
         .filter(member=user, is_paid=True)
         .order_by('-due_date')
     )
 
-    # ---------------------------------------------------------
-    # PAYMENT HISTORY
-    # ---------------------------------------------------------
-    # select_related('due') prevents an extra query for
-    # payment.due in the template.
     payment_history = (
         Payment.objects
         .filter(member=user)
@@ -112,14 +95,96 @@ def my_payments(request):
         .order_by('-date_submitted')
     )
 
-    # ---------------------------------------------------------
-    # DELINQUENCY CHECK
-    # ---------------------------------------------------------
     is_delinquent = unpaid_dues.filter(
         due_date__lt=timezone.localdate()
     ).exists()
 
-    # Keep the member good-standing status updated.
+    # ---------------------------------------------------------
+    # REFUND DETAILS
+    # ---------------------------------------------------------
+    # Build refund_info directly on each paid Due, using the same
+    # source records that are updated when PayMongo confirms a refund.
+    # Lights/usage fees are NOT refunded; only the security deposit.
+    for due in paid_dues:
+        description = (due.description or '').strip()
+        refund_info = None
+
+        # -------------------------
+        # Asset security deposit
+        # -------------------------
+        borrow_match = re.search(r'Borrow Request #(\d+)', description)
+        if borrow_match:
+            borrow_request_id = int(borrow_match.group(1))
+            asset_refund = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_request_id,
+                    member=user,
+                    fee_type='SECURITY_DEPOSIT',
+                    fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
+                    deposit_returned_at__isnull=False,
+                )
+                .first()
+            )
+
+            if asset_refund:
+                refund_info = {
+                    'status': 'Refunded',
+                    'amount': asset_refund.fee_amount,
+                    'method': asset_refund.deposit_return_method or 'PayMongo',
+                    'reference': asset_refund.deposit_return_reference or '',
+                    'date': asset_refund.deposit_returned_at,
+                    'remarks': asset_refund.deposit_return_remarks or '',
+                }
+
+        # -------------------------
+        # Amenity booking security deposit
+        # -------------------------
+        if refund_info is None:
+            booking_match = re.match(
+                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+                description,
+            )
+
+            if booking_match:
+                amenity_name = booking_match.group(1).strip()
+                booking_date = booking_match.group(2)
+                booking_time = re.sub(r'\s+', ' ', booking_match.group(3).strip())
+
+                # Match the exact member, amenity, date and displayed time.
+                # Do not use Due.amount for the refund: that includes the
+                # booking fee/lights fee. The refundable amount is only the
+                # amenity's security deposit.
+                booking_refunds = (
+                    Booking.objects
+                    .filter(
+                        member=user,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        deposit_status__in=['RETURNED', 'REFUNDED'],
+                        deposit_returned_at__isnull=False,
+                    )
+                    .select_related('amenity')
+                    .order_by('-id')
+                )
+
+                for booking in booking_refunds:
+                    displayed_time = re.sub(
+                        r'\s+', ' ', booking.time_range_display().strip()
+                    )
+                    if displayed_time == booking_time:
+                        refund_info = {
+                            'status': 'Refunded',
+                            'amount': booking.amenity.security_deposit,
+                            'method': booking.deposit_return_method or 'PayMongo',
+                            'reference': booking.deposit_return_reference or '',
+                            'date': booking.deposit_returned_at,
+                            'remarks': booking.deposit_return_remarks or '',
+                        }
+                        break
+
+        due.refund_info = refund_info
+
     update_member_good_standing(user)
 
     return render(request, 'payments/my_payments.html', {
@@ -128,7 +193,6 @@ def my_payments(request):
         'payment_history': payment_history,
         'is_delinquent': is_delinquent,
     })
-
 
 # --- SECTION: Member — Submit Payment ---
 # Purpose: Member uploads proof of payment for a specific due.
@@ -1119,36 +1183,6 @@ def paymongo_webhook(request):
 # ADMIN VIEWS
 # ============================================================
 
-# --- HELPER: Ensure approved amenity bookings have a Due record ---
-def sync_approved_booking_dues():
-    """
-    Backfills missing AMENITY Due records for approved amenity bookings.
-    Existing dues are preserved.
-    """
-    approved_bookings = (
-        Booking.objects
-        .filter(status="APPROVED", total_fee__gt=0)
-        .select_related("member", "amenity")
-    )
-
-    for booking in approved_bookings:
-        description = (
-            f"Amenity booking: {booking.amenity.name} "
-            f"on {booking.booking_date} "
-            f"({booking.time_range_display()})"
-        )
-
-        Due.objects.get_or_create(
-            member=booking.member,
-            due_type=DueType.AMENITY,
-            description=description,
-            defaults={
-                "amount": booking.total_fee,
-                "due_date": booking.booking_date or timezone.now().date(),
-            },
-        )
-
-
 # --- SECTION: Admin — All Dues ---
 # Purpose: Admin sees all dues across all members with filter options.
 
@@ -1158,9 +1192,6 @@ def admin_dues_list(request):
     """Admin views all dues with filter options and refund information."""
     
 
-
-    # Repair/backfill missing amenity-booking dues before loading the list.
-    sync_approved_booking_dues()
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
@@ -1212,7 +1243,6 @@ def admin_dues_list(request):
             if asset_refund:
                 info = {
                     'status': 'Refunded',
-                    'amount': asset_refund.fee_amount,
                     'method': asset_refund.deposit_return_method or '',
                     'reference': asset_refund.deposit_return_reference or '',
                     'date': asset_refund.deposit_returned_at,
@@ -1247,7 +1277,6 @@ def admin_dues_list(request):
                     if booking.time_range_display() == booking_time:
                         info = {
                             'status': 'Refunded',
-                            'amount': booking.amenity.security_deposit,
                             'method': booking.deposit_return_method or '',
                             'reference': booking.deposit_return_reference or '',
                             'date': booking.deposit_returned_at,
