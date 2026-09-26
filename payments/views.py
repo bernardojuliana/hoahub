@@ -1119,6 +1119,36 @@ def paymongo_webhook(request):
 # ADMIN VIEWS
 # ============================================================
 
+# --- HELPER: Ensure approved amenity bookings have a Due record ---
+def sync_approved_booking_dues():
+    """
+    Backfills missing AMENITY Due records for approved amenity bookings.
+    Existing dues are preserved.
+    """
+    approved_bookings = (
+        Booking.objects
+        .filter(status="APPROVED", total_fee__gt=0)
+        .select_related("member", "amenity")
+    )
+
+    for booking in approved_bookings:
+        description = (
+            f"Amenity booking: {booking.amenity.name} "
+            f"on {booking.booking_date} "
+            f"({booking.time_range_display()})"
+        )
+
+        Due.objects.get_or_create(
+            member=booking.member,
+            due_type=DueType.AMENITY,
+            description=description,
+            defaults={
+                "amount": booking.total_fee,
+                "due_date": booking.booking_date or timezone.now().date(),
+            },
+        )
+
+
 # --- SECTION: Admin — All Dues ---
 # Purpose: Admin sees all dues across all members with filter options.
 
@@ -1128,6 +1158,9 @@ def admin_dues_list(request):
     """Admin views all dues with filter options and refund information."""
     
 
+
+    # Repair/backfill missing amenity-booking dues before loading the list.
+    sync_approved_booking_dues()
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
@@ -1179,6 +1212,7 @@ def admin_dues_list(request):
             if asset_refund:
                 info = {
                     'status': 'Refunded',
+                    'amount': asset_refund.fee_amount,
                     'method': asset_refund.deposit_return_method or '',
                     'reference': asset_refund.deposit_return_reference or '',
                     'date': asset_refund.deposit_returned_at,
@@ -1213,6 +1247,7 @@ def admin_dues_list(request):
                     if booking.time_range_display() == booking_time:
                         info = {
                             'status': 'Refunded',
+                            'amount': booking.amenity.security_deposit,
                             'method': booking.deposit_return_method or '',
                             'reference': booking.deposit_return_reference or '',
                             'date': booking.deposit_returned_at,

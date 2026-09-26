@@ -101,7 +101,7 @@ def sync_pending_paymongo_booking_refunds():
 
         try:
             response = requests.get(
-                f"https://api.paymongo.com/refunds/{refund_id}",
+                f"https://api.paymongo.com/v1/refunds/{refund_id}",
                 auth=(
                     settings.PAYMONGO_SECRET_KEY,
                     ""
@@ -590,60 +590,6 @@ def booked_slots(request, amenity_id):
     })
 
 
-
-# ============================================================
-# HELPER — SYNC PAID BOOKING DEPOSITS
-# ============================================================
-
-def sync_paid_booking_deposits():
-    """
-    Marks a booking deposit as PENDING once the booking payment
-    is confirmed as paid in the local Due record.
-
-    This repairs bookings where the PayMongo webhook confirmed the
-    payment but did not update Booking.deposit_status.
-    """
-    bookings = (
-        Booking.objects
-        .filter(
-            status__in=[
-                BookingStatus.APPROVED,
-                BookingStatus.CANCELLED,
-            ],
-            deposit_status__in=[
-                'NOT_REQUIRED',
-                'PENDING',
-            ],
-            amenity__security_deposit__gt=0,
-        )
-        .select_related('member', 'amenity')
-    )
-
-    for booking in bookings:
-        if booking.deposit_status == 'PENDING':
-            continue
-
-        due_description = (
-            f"Amenity booking: "
-            f"{booking.amenity.name} "
-            f"on "
-            f"{booking.booking_date} "
-            f"({booking.time_range_display()})"
-        )
-
-        paid = Due.objects.filter(
-            member=booking.member,
-            due_type=DueType.AMENITY,
-            amount=booking.total_fee,
-            description=due_description,
-            is_paid=True,
-        ).exists()
-
-        if paid:
-            booking.deposit_status = 'PENDING'
-            booking.save(update_fields=['deposit_status'])
-
-
 # ------------------------------------------------------------
 # MEMBER — MY BOOKINGS
 # ------------------------------------------------------------
@@ -655,7 +601,6 @@ def my_bookings(request):
     """
 
     auto_cancel_pending_bookings()
-    sync_paid_booking_deposits()
     
     bookings_qs = (
         Booking.objects
@@ -1048,7 +993,6 @@ def admin_bookings_list(request):
 
     # Automatically cancel any pending bookings that have past dates
     auto_cancel_pending_bookings()
-    sync_paid_booking_deposits()
 
     # Sync PayMongo refunds whose webhook has not yet updated
     # the booking record.
@@ -1576,7 +1520,7 @@ def admin_return_deposit(
 
     try:
         response = requests.post(
-            "https://api.paymongo.com/refunds",
+            "https://api.paymongo.com/v1/refunds",
             auth=(
                 settings.PAYMONGO_SECRET_KEY,
                 ""
