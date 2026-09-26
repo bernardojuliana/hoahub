@@ -11,6 +11,37 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
 
 {% block content %}
 
+<style>
+  /* My Bookings: keep refund/amount text readable in both themes. */
+  .booking-refund-meta {
+    margin-top: .35rem;
+    font-size: .82rem;
+    line-height: 1.35;
+    color: #475569;
+  }
+
+  .booking-refund-amount {
+    color: #0f172a;
+    font-weight: 700;
+  }
+
+  html.dark-mode .booking-refund-meta {
+    color: #94a3b8 !important;
+  }
+
+  html.dark-mode .booking-refund-amount {
+    color: #f8fafc !important;
+  }
+
+  html.dark-mode .booking-total-amount {
+    color: #f8fafc !important;
+  }
+
+  html:not(.dark-mode) .booking-total-amount {
+    color: #0f172a !important;
+  }
+</style>
+
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-calendar-check me-2 text-primary"></i>My Bookings
@@ -146,14 +177,9 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
 
               {% if booking.total_fee %}
 
-                {% if booking.amenity.security_deposit %}
-                  <div class="small text-muted">
-                    Includes refundable deposit:
-                    PHP {{ booking.amenity.security_deposit|floatformat:2 }}
-                  </div>
-                {% endif %}
-
-                ₱{{ booking.total_fee|floatformat:2 }}
+                <span class="booking-total-amount">
+                  ₱{{ booking.total_fee|floatformat:2 }}
+                </span>
 
               {% else %}
 
@@ -176,45 +202,31 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
                   <i class="bi bi-check-circle me-1"></i>Refunded
                 </span>
 
-                {% if booking.deposit_return_method %}
-                  <div class="small text-muted mt-1">
-                    Method: {{ booking.deposit_return_method }}
-                  </div>
-                {% endif %}
+                <div class="booking-refund-meta">
+                  {% if booking.amenity.security_deposit %}
+                    <span class="booking-refund-amount">
+                      ₱{{ booking.amenity.security_deposit|floatformat:2 }}
+                    </span>
+                  {% endif %}
 
-                {% if booking.deposit_return_reference %}
-                  <div class="small text-muted">
-                    Ref: {{ booking.deposit_return_reference }}
-                  </div>
-                {% endif %}
+                  {% if booking.deposit_return_method %}
+                    <span> • {{ booking.deposit_return_method }}</span>
+                  {% endif %}
 
-                {% if booking.deposit_returned_at %}
-                  <div class="small text-muted">
-                    {{ booking.deposit_returned_at|date:"M d, Y h:i A" }}
-                  </div>
-                {% endif %}
+                  {% if booking.deposit_return_reference %}
+                    <div>Ref: {{ booking.deposit_return_reference }}</div>
+                  {% endif %}
 
-                {% if booking.deposit_return_remarks %}
-                  <div class="small text-muted mt-1">
-                    {{ booking.deposit_return_remarks }}
-                  </div>
-                {% endif %}
-
-                {% if booking.deposit_return_proof %}
-                  <a
-                    href="{{ booking.deposit_return_proof.url }}"
-                    class="small"
-                    target="_blank"
-                  >
-                    View proof
-                  </a>
-                {% endif %}
+                  {% if booking.deposit_returned_at %}
+                    <div>{{ booking.deposit_returned_at|date:"M d, Y h:i A" }}</div>
+                  {% endif %}
+                </div>
 
 
               {% elif booking.deposit_status == 'PENDING' %}
 
                 <span class="badge bg-warning text-dark">
-                  <i class="bi bi-clock me-1"></i>Pending Return / Refund
+                  <i class="bi bi-clock me-1"></i>Pending Refund
                 </span>
 
 
@@ -284,15 +296,7 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
 
             <td class="text-muted small">
 
-              {% if booking.deposit_status == 'RETURNED' and booking.deposit_return_remarks %}
-
-                {{ booking.deposit_return_remarks }}
-
-              {% else %}
-
-                {{ booking.admin_remarks|default:"—" }}
-
-              {% endif %}
+              {{ booking.admin_remarks|default:"—" }}
 
             </td>
 
@@ -349,12 +353,6 @@ WHY IT EXISTS: Members need to track their reservations, payments, refunds, and 
                   </a>
 
                 {% endif %}
-
-              {% elif booking.deposit_status == 'RETURNED' %}
-
-                <span class="text-success small">
-                  <i class="bi bi-check-circle me-1"></i>Refund completed
-                </span>
 
               {% elif booking.id not in unpaid_booking_ids %}
 
