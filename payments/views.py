@@ -32,6 +32,7 @@ import hmac
 import hashlib
 import requests
 import re
+from decimal import Decimal, InvalidOperation
 
 from activity.models import Activity
 from bookings.models import Booking
@@ -788,80 +789,118 @@ def paymongo_webhook(request):
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
     # =========================================================
 
-    if event_type != "checkout_session.payment.paid":
+    if event_type not in (
+        "checkout_session.payment.paid",
+        "payment.paid",
+    ):
         return JsonResponse(
             {"received": True},
             status=200
         )
 
+    # PayMongo's payment.paid event contains a Payment resource,
+    # while checkout_session.payment.paid contains the Checkout Session.
+    # We only have a reliable local mapping for Checkout Session IDs, so
+    # payment.paid is handled by reconciling against an existing pending
+    # transaction using the member billing email and exact amount.
+
     # =========================================================
-    # GET CHECKOUT SESSION INFORMATION
+    # GET PAYMONGO PAYMENT / CHECKOUT INFORMATION
     # =========================================================
 
-    checkout_data = attributes.get(
-        "data",
-        {}
-    )
+    resource_data = attributes.get("data", {})
+    resource_id = resource_data.get("id")
+    resource_attributes = resource_data.get("attributes", {})
 
-    checkout_id = checkout_data.get("id")
+    checkout_id = None
+    payment_id = None
+    due_id = None
+    transaction = None
 
-    checkout_attributes = checkout_data.get(
-        "attributes",
-        {}
-    )
+    if event_type == "checkout_session.payment.paid":
+        checkout_id = resource_id
 
-    # Get the actual PayMongo payment ID.
-    payments = checkout_attributes.get(
-        "payments",
-        []
-    )
+        payments = resource_attributes.get("payments", [])
+        payment_id = payments[0].get("id") if payments else None
 
-    payment_id = (
-        payments[0].get("id")
-        if payments
-        else None
-    )
+        metadata = resource_attributes.get("metadata", {})
+        due_id = metadata.get("due_id")
 
-    print(
-        "PAYMONGO PAYMENT:",
-        checkout_id,
-        payment_id
-    )
+        if not due_id:
+            return JsonResponse(
+                {"detail": "Due ID not found"},
+                status=400
+            )
 
-    # Get metadata that was added when creating checkout.
-    metadata = checkout_attributes.get(
-        "metadata",
-        {}
-    )
-
-    due_id = metadata.get("due_id")
-    if not due_id:
-        return JsonResponse(
-            {"detail": "Due ID not found"},
-            status=400
+        transaction = (
+            PayMongoTransaction.objects
+            .filter(checkout_session_id=checkout_id)
+            .first()
         )
 
-    # =========================================================
-    # FIND OUR TRANSACTION
-    # =========================================================
-
-    transaction = (
-        PayMongoTransaction.objects
-        .filter(
-            checkout_session_id=checkout_id
+    else:
+        # payment.paid is a Payment resource event. It does not contain
+        # the Checkout Session ID, so reconcile it with a pending local
+        # transaction using the payment amount and billing email.
+        payment_id = resource_id
+        payment_amount = resource_attributes.get("amount")
+        payment_email = (
+            (resource_attributes.get("billing") or {}).get("email")
         )
-        .first()
-    )
+
+        amount = None
+        try:
+            if payment_amount is not None:
+                amount = Decimal(str(payment_amount)) / Decimal("100")
+        except (InvalidOperation, ValueError):
+            amount = None
+
+        pending_qs = PayMongoTransaction.objects.filter(
+            status=PayMongoTransactionStatus.PENDING
+        ).select_related("member", "due").order_by("-date_created")
+
+        # Do not guess which member paid. For payment.paid we need an
+        # exact amount and billing email, and we only accept the match when
+        # exactly one pending transaction qualifies.
+        if amount is not None and payment_email:
+            pending_matches = list(
+                pending_qs
+                .filter(
+                    amount=amount,
+                    member__email__iexact=payment_email
+                )[:2]
+            )
+            transaction = (
+                pending_matches[0]
+                if len(pending_matches) == 1
+                else None
+            )
+        else:
+            transaction = None
+
+        if transaction:
+            checkout_id = transaction.checkout_session_id
+            due_id = str(transaction.due_id)
+
+        print(
+            "PAYMONGO PAYMENT EVENT:",
+            event_type,
+            payment_id,
+            "matched_transaction=",
+            transaction.id if transaction else None
+        )
 
     if not transaction:
         print(
             "PAYMONGO PAYMENT: Transaction not found",
-            checkout_id
+            checkout_id or payment_id
         )
 
+        # Acknowledge the webhook so PayMongo does not repeatedly retry an
+        # event that we cannot safely associate with a local transaction.
         return JsonResponse(
-            {"detail": "Transaction not found"},
-            status=404
+            {"received": True, "matched": False},
+            status=200
         )
 
     # Prevent duplicate processing.
@@ -1060,6 +1099,15 @@ def paymongo_webhook(request):
             f"has been successfully received."
         ),
         "/payments/",
+    )
+    
+    notify_admins(
+        "Payment received",
+        (
+            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
+            f"successfully paid ₱{transaction.amount:,.2f} via PayMongo."
+        ),
+        "/payments/admin/submissions/",
     )
 
     return JsonResponse(

@@ -101,7 +101,7 @@ def sync_pending_paymongo_booking_refunds():
 
         try:
             response = requests.get(
-                f"https://api.paymongo.com/refunds/{refund_id}",
+                f"https://api.paymongo.com/v1/refunds/{refund_id}",
                 auth=(
                     settings.PAYMONGO_SECRET_KEY,
                     ""
@@ -1273,7 +1273,7 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
 
     try:
         response = requests.get(
-            f"https://api.paymongo.com/refunds/{known_refund_id}",
+            f"https://api.paymongo.com/v1/refunds/{known_refund_id}",
             auth=(settings.PAYMONGO_SECRET_KEY, ""),
             timeout=30,
         )
@@ -1520,7 +1520,7 @@ def admin_return_deposit(
 
     try:
         response = requests.post(
-            "https://api.paymongo.com/refunds",
+            "https://api.paymongo.com/v1/refunds",
             auth=(
                 settings.PAYMONGO_SECRET_KEY,
                 ""
