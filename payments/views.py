@@ -979,7 +979,7 @@ def paymongo_webhook(request):
             update_fields=["fee_status"]
         )
         
- # =========================================================
+# =========================================================
 # MARK BOOKING SECURITY DEPOSIT AS PENDING
 # =========================================================
 
@@ -1066,6 +1066,79 @@ def paymongo_webhook(request):
         {"received": True},
         status=200
     )
+    
+# ============================================================
+# HELPER — SYNC SUCCESSFUL PAYMONGO PAYMENTS
+# ============================================================
+
+def sync_successful_paymongo_payments():
+    """
+    Makes sure every successful PayMongo transaction is reflected
+    consistently in Due and Payment records.
+
+    Source of truth:
+        PayMongoTransaction.status = PAID
+    """
+
+    paid_transactions = (
+        PayMongoTransaction.objects
+        .filter(
+            status=PayMongoTransactionStatus.PAID
+        )
+        .select_related('due', 'member')
+    )
+
+    for transaction in paid_transactions:
+
+        due = transaction.due
+
+        # -----------------------------------------------------
+        # MARK DUE AS PAID
+        # -----------------------------------------------------
+
+        if not due.is_paid:
+            due.is_paid = True
+            due.save(update_fields=['is_paid'])
+
+        # -----------------------------------------------------
+        # MAKE SURE A VERIFIED PAYMENT RECORD EXISTS
+        # -----------------------------------------------------
+
+        payment = (
+            Payment.objects
+            .filter(
+                due=due,
+                member=transaction.member,
+                reference_number=transaction.checkout_session_id[:100],
+            )
+            .first()
+        )
+
+        if not payment:
+            Payment.objects.create(
+                due=due,
+                member=transaction.member,
+                amount_paid=transaction.amount,
+                reference_number=transaction.checkout_session_id[:100],
+                status=PaymentStatus.VERIFIED,
+                date_reviewed=(
+                    transaction.date_paid
+                    or timezone.now()
+                ),
+            )
+
+        elif payment.status != PaymentStatus.VERIFIED:
+            payment.status = PaymentStatus.VERIFIED
+            payment.date_reviewed = (
+                transaction.date_paid
+                or timezone.now()
+            )
+            payment.save(
+                update_fields=[
+                    'status',
+                    'date_reviewed',
+                ]
+            )
 # ============================================================
 # ADMIN VIEWS
 # ============================================================
@@ -1075,7 +1148,11 @@ def paymongo_webhook(request):
 
 @admin_required
 def admin_dues_list(request):
+
     """Admin views all dues with filter options and refund information."""
+    
+    sync_successful_paymongo_payments()
+
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
@@ -1251,6 +1328,9 @@ def admin_due_delete(request, due_id):
 @admin_required
 def admin_payments_list(request):
     """Admin views all payment submissions. Default filter shows pending ones first."""
+    
+     sync_successful_paymongo_payments()
+
 
     status_filter = request.GET.get('status', '')
     payments_qs = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
