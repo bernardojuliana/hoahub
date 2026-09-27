@@ -24,39 +24,6 @@
 </div>
 
 
-<!-- ============================================================
-     CATEGORY FILTER
-============================================================ -->
-
-<div class="mb-3">
-
-    <div class="fw-semibold mb-2">
-        <i class="bi bi-grid me-1"></i>
-        Booking Type
-    </div>
-
-    <div class="d-flex gap-2 flex-wrap">
-
-        <!-- FACILITIES -->
-        <a
-            href="?category=facility&status={{ status_filter }}"
-            class="btn btn-sm
-            {% if category_filter == 'facility' %}
-                btn-primary
-            {% else %}
-                btn-outline-primary
-            {% endif %}"
-        >
-            <i class="bi bi-building me-1"></i>
-            Facilities
-        </a>
-
-
-        
-    </div>
-
-</div>
-
 
 <!-- ============================================================
      STATUS FILTER
@@ -140,26 +107,6 @@
 </div>
 
 
-<!-- ============================================================
-     CURRENT FILTER
-============================================================ -->
-
-<div class="alert alert-light border mb-4">
-
-    {% if category_filter == 'facility' %}
-
-        <i class="bi bi-building me-1"></i>
-
-        <strong>Facilities</strong>
-
-        <span class="text-muted">
-            — Basketball Court bookings
-        </span>
-
-        {% endif %}
-
-</div>
-
 
 <!-- ============================================================
      BOOKINGS TABLE
@@ -180,10 +127,8 @@
                     <tr>
                         <th>Member</th>
                         <th>Amenity</th>
-                        <th>Category</th>
                         <th>Date</th>
                         <th>Time</th>
-                        <th>Guests</th>
                         <th>Purpose</th>
                         <th>Status</th>
                         <th>Deposit</th>
@@ -211,27 +156,7 @@
                         </td>
 
 
-                        <!-- CATEGORY -->
-                        <td>
-
-                            {% if booking.amenity.category == 'facility' %}
-
-                                <span class="badge bg-primary">
-                                    <i class="bi bi-building me-1"></i>
-                                    Facility
-                                </span>
-
-                    
-                            {% else %}
-
-                                <span class="badge bg-secondary">
-                                    {{ booking.amenity.get_category_display }}
-                                </span>
-
-                            {% endif %}
-
-                        </td>
-
+                        
 
                         <!-- DATE -->
                         <td class="text-nowrap">
@@ -259,11 +184,7 @@
                         </td>
 
 
-                        <!-- GUESTS -->
-                        <td>
-                            {{ booking.number_of_guests }}
-                        </td>
-
+                        
 
                         <!-- PURPOSE -->
                         <td

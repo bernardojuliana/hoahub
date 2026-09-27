@@ -148,6 +148,7 @@
 
         <form method="post"
         enctype="multipart/form-data"
+        action="?modal=1"
         onsubmit="return confirmAmenitySubmit();">
           {% csrf_token %}
 
@@ -348,9 +349,20 @@ function confirmAmenitySubmit() {
 }
 
 function confirmAmenityCancel() {
-    return confirm(
+    if (!confirm(
         "Are you sure you want to cancel? Any information you entered will not be submitted."
+    )) {
+        return false;
+    }
+
+    window.parent.postMessage(
+        {
+            type: 'amenity-cancel'
+        },
+        window.location.origin
     );
+
+    return false;
 }
 </script>
 

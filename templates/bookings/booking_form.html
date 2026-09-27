@@ -813,17 +813,17 @@
 {% block extra_scripts %}
 
 <script>
-function confirmBookingCancel() {
-    const confirmed = confirm(
-        'Are you sure you want to cancel this booking? Any information you entered will not be submitted.'
-    );
-
-    if (!confirmed) {
+function confirmAmenityCancel() {
+    if (!confirm(
+        "Are you sure you want to cancel? Any information you entered will not be submitted."
+    )) {
         return false;
     }
 
     window.parent.postMessage(
-        { type: 'booking-cancel' },
+        {
+            type: 'amenity-cancel'
+        },
         window.location.origin
     );
 
