@@ -78,7 +78,6 @@
 
             <th>Non-Member Rate</th>
             <th>Per Hour</th>
-            <th>Lights Fee</th>
             <th>Deposit</th>
             <th>Status</th>
 
@@ -189,33 +188,6 @@
             </td>
 
           
-
-          <!-- =================================================
-              LIGHTS FEE
-          ================================================== -->
-
-          <td>
-
-            {% if amenity.lights_fee == 0 %}
-
-              <span class="text-success">
-                Free
-              </span>
-
-            {% else %}
-
-              PHP {{ amenity.lights_fee|floatformat:2 }}
-
-            {% endif %}
-
-            {% if amenity.lights_start_time %}
-              <div class="text-muted small">
-                / started hour after
-                {{ amenity.lights_start_time|time:"h:i A" }}
-              </div>
-            {% endif %}
-
-          </td>
 
           <!-- =================================================
               SECURITY DEPOSIT

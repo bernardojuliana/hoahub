@@ -83,25 +83,6 @@ class Amenity(models.Model):
         help_text="Refundable deposit required before use, if any."
     )
 
-    # Admin can set this amount when adding/editing an amenity.
-    # This is charged per started hour during the configured lights period.
-    lights_fee = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=Decimal("0.00"),
-        blank=True,
-        null=True,
-    )
-
-    lights_start_time = models.TimeField(
-    blank=True,
-    null=True,
-)
-
-    lights_end_time = models.TimeField(
-        blank=True,
-        null=True,
-    )
     
     
     free_start_time = models.TimeField(
@@ -294,67 +275,6 @@ class Booking(models.Model):
         ordering = ['-booking_date', '-date_requested']
 
     # ========================================================
-    # LIGHTS CHARGE
-    # ========================================================
-
-    @property
-    def lights_rate(self):
-        """
-        Gets the lights fee entered by the admin
-        for this amenity.
-        """
-        return self.amenity.lights_fee or Decimal('0.00')
-
-    @property
-    def lights_fee(self):
-        """
-        Lights charge based on the admin-set lights fee
-        per started hour during the configured lights period.
-        """
-        if not self.start_time or not self.end_time:
-            return Decimal('0.00')
-
-        start_minutes = (
-            self.start_time.hour * 60
-            + self.start_time.minute
-        )
-
-        end_minutes = (
-            self.end_time.hour * 60
-            + self.end_time.minute
-        )
-
-        # Admin-defined lights charging period
-        if not self.amenity.lights_start_time or not self.amenity.lights_end_time:
-            return Decimal('0.00')
-
-        lights_start = (
-            self.amenity.lights_start_time.hour * 60
-            + self.amenity.lights_start_time.minute
-        )
-
-        lights_end = (
-            self.amenity.lights_end_time.hour * 60
-            + self.amenity.lights_end_time.minute
-        )
-
-        # Calculate only the time that overlaps
-        # with the admin-defined lights period.
-        lights_minutes = max(
-            min(end_minutes, lights_end)
-            - max(start_minutes, lights_start),
-            0
-        )
-
-        if lights_minutes <= 0:
-            return Decimal('0.00')
-
-        # Round UP to the next whole hour
-        lights_hours = (lights_minutes + 59) // 60
-
-        # Use the amount entered by the admin
-        return self.lights_rate * Decimal(lights_hours)
-    # ========================================================
     # TOTAL FEE
     # ========================================================
 
@@ -466,12 +386,7 @@ class Booking(models.Model):
         else:
             fee += base_rate
 
-        # ----------------------------------------------------
-        # LIGHTS CHARGE
-        # ----------------------------------------------------
-
-        fee += self.lights_fee
-
+        
         # ----------------------------------------------------
         # SECURITY DEPOSIT
         # ----------------------------------------------------
