@@ -867,7 +867,7 @@ def admin_amenity_add(request):
         'bookings/admin_amenity_form.html',
         {
             'form': form,
-            'form_title': 'Add New Amenity',
+            'form_title': 'Add New Facility',
         }
     )
 
@@ -916,7 +916,7 @@ def admin_amenity_edit(
                             instance=amenity
                         ),
                         'form_title':
-                            f'Edit Amenity: '
+                            f'Edit Facility: '
                             f'{amenity.name}',
                         'amenity': amenity,
                         'modal_success': True,
@@ -940,7 +940,7 @@ def admin_amenity_edit(
                 form,
 
             'form_title':
-                f'Edit Amenity: '
+                f'Edit Facility: '
                 f'{amenity.name}',
 
             'amenity':

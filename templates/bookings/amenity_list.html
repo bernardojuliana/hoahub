@@ -1,11 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-    {% if current_type == 'equipment' %}
-        Amenities
-    {% else %}
-        Facilities
-    {% endif %}
+     Facilities
 {% endblock %}
 {% block extra_head %}
 <style>
@@ -35,23 +31,13 @@
     <div>
         <h3 class="fw-bold mb-0">
 
-            {% if current_type == 'equipment' %}
-                <i class="bi bi-grid me-2 text-primary"></i>
-                Amenities
-            {% else %}
                 <i class="bi bi-building me-2 text-primary"></i>
                 Facilities
-            {% endif %}
 
         </h3>
 
         <p class="text-muted small mb-0">
-
-            {% if current_type == 'equipment' %}
-                Browse and reserve available HOA amenities
-            {% else %}
-                Browse and reserve available HOA facilities
-            {% endif %}
+             Browse and reserve available HOA facilities
 
         </p>
     </div>
@@ -214,33 +200,7 @@
                 </div>
 
             </div>
-            <!-- =================================================
-                 lights / FEES
-            ================================================== -->
-                <!-- LIGHTS / FEES -->
-            <div class="mt-2">
-
-                <div class="text-muted small">
-                    Lights Fee
-                </div>
-
-                <div class="fw-semibold {% if amenity.lights_fee == 0 %}text-success{% endif %}">
-                    {% if amenity.lights_fee == 0 %}
-                        Free
-                    {% else %}
-                        PHP {{ amenity.lights_fee|floatformat:2 }}
-                    {% endif %}
-                </div>
-
-                {% if amenity.lights_start_time %}
-                <div class="text-muted small">
-                    per started hour after
-                    {{ amenity.lights_start_time|time:"h:i A" }}
-                </div>
-                {% endif %}
-
-            </div>
-
+            
 
             <!-- CARD FOOTER -->
             <div class="card-footer bg-transparent border-0">
@@ -591,23 +551,8 @@ if (event.data.type === 'booking-success') {
 
     <div class="card-body text-center py-5">
 
-        {% if current_type == 'equipment' %}
 
-            <i
-                class="bi bi-grid text-muted"
-                style="font-size:3rem;"
-            ></i>
-
-            <h5 class="mt-3">
-                No amenities available
-            </h5>
-
-            <p class="text-muted">
-                No amenities have been set up yet.
-            </p>
-
-        {% else %}
-
+            
             <i
                 class="bi bi-building text-muted"
                 style="font-size:3rem;"
@@ -621,7 +566,6 @@ if (event.data.type === 'booking-success') {
                 No facilities have been set up yet.
             </p>
 
-        {% endif %}
 
 
         {% if user.role == 'ADMIN' %}
@@ -635,11 +579,7 @@ if (event.data.type === 'booking-success') {
 
                 Add
 
-                {% if current_type == 'equipment' %}
-                    Amenity
-                {% else %}
                     Facility
-                {% endif %}
 
             </a>
 

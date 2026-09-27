@@ -154,7 +154,7 @@
           <!-- Amenity Name -->
           <div class="mb-2">
             <label class="form-label fw-semibold">
-              Amenity Name <span class="text-danger">*</span>
+              Facility Name <span class="text-danger">*</span>
             </label>
             {{ form.name }}
             {% if form.name.errors %}
@@ -299,7 +299,7 @@
               class="form-check-label fw-semibold"
               for="{{ form.is_active.id_for_label }}"
             >
-              Active (members can book this amenity)
+              Active (members can book this facility)
             </label>
           </div>
 
@@ -310,7 +310,7 @@
               class="btn btn-primary"
             >
               <i class="bi bi-check-lg me-1"></i>
-              Save Amenity
+              Save Facility
             </button>
 
             {% if request.GET.modal %}
