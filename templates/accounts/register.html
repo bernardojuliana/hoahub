@@ -298,7 +298,15 @@
         <div class="mb-4 form-check">
           {{ form.terms_accepted }}
           <label class="form-check-label" for="{{ form.terms_accepted.id_for_label }}">
-            I have read and agree to the HOA terms and conditions.
+            I have read and agree to the
+            <button
+              type="button"
+              class="btn btn-link p-0 align-baseline"
+              data-bs-toggle="modal"
+              data-bs-target="#termsModal"
+            >
+              HOA Terms and Conditions
+            </button>.
           </label>
           {% if form.terms_accepted.errors %}
             <div class="text-danger small mt-1">{{ form.terms_accepted.errors.0 }}</div>
@@ -322,6 +330,45 @@
         &copy; DNV4 HOA 2026
       </div>
 
+    </div>
+  </div>
+
+  <!-- Terms & Conditions Modal -->
+  <div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="termsModalLabel">
+            <i class="bi bi-file-text me-2 text-primary"></i>Terms &amp; Conditions
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body px-4">
+          <p class="text-muted small mb-3">Effective: January 1, 2026 &nbsp;&middot;&nbsp; DNV4 HOA</p>
+          <h6 class="fw-semibold">1. Acceptance of Terms</h6>
+          <p class="small">By accessing or using DNV4 HOA, you agree to be bound by these Terms and Conditions. If you do not agree, you may not use this system.</p>
+          <h6 class="fw-semibold">2. Use of the Platform</h6>
+          <p class="small">DNV4 HOA is intended solely for registered homeowners and authorized personnel of the Homeowners Association. Unauthorized access or misuse of the system is strictly prohibited.</p>
+          <h6 class="fw-semibold">3. Account Responsibilities</h6>
+          <p class="small">You are responsible for maintaining the confidentiality of your login credentials. Any activity that occurs under your account is your sole responsibility.</p>
+          <h6 class="fw-semibold">4. Payment Submissions</h6>
+          <p class="small">Payment records submitted through DNV4 HOA must be accurate and truthful. Submitting falsified payment information is a violation of these terms and may result in account suspension.</p>
+          <h6 class="fw-semibold">5. Privacy</h6>
+          <p class="small">Personal information collected by DNV4 HOA is used solely for the management and administration of the Homeowners Association.</p>
+          <h6 class="fw-semibold">6. Announcements &amp; Communications</h6>
+          <p class="small">The association may use DNV4 HOA to send official announcements, dues notices, and other communications.</p>
+          <h6 class="fw-semibold">7. Modification of Terms</h6>
+          <p class="small">The Homeowners Association reserves the right to update these Terms and Conditions at any time.</p>
+          <h6 class="fw-semibold">8. Termination</h6>
+          <p class="small">The association reserves the right to suspend or terminate access for any user found to be in violation of these terms.</p>
+          <h6 class="fw-semibold">9. Contact</h6>
+          <p class="small mb-0">For questions, please contact your DNV4 HOA administrator.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="agreeTermsBtn">I Agree</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -392,6 +439,32 @@
       role.addEventListener('change', syncTenantFields);
       syncTenantFields();
     })();
+  </script>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const termsCheckbox = document.getElementById("{{ form.terms_accepted.id_for_label }}");
+      const agreeTermsBtn = document.getElementById("agreeTermsBtn");
+      const termsModal = document.getElementById("termsModal");
+
+      if (!termsCheckbox || !agreeTermsBtn || !termsModal) {
+        return;
+      }
+
+      const modalInstance = bootstrap.Modal.getOrCreateInstance(termsModal);
+
+      termsCheckbox.addEventListener("click", function (event) {
+        if (!termsCheckbox.checked) {
+          event.preventDefault();
+          modalInstance.show();
+        }
+      });
+
+      agreeTermsBtn.addEventListener("click", function () {
+        termsCheckbox.checked = true;
+        modalInstance.hide();
+      });
+    });
   </script>
 </body>
 </html>
