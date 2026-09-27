@@ -199,6 +199,172 @@
     margin-bottom: 50px !important;
   }
 
+
+
+  /* =========================================================
+     DARK MODE ONLY
+     Light mode remains exactly as-is.
+     ========================================================= */
+
+  html.dark-mode .tutorial-sidebar {
+    background: #1e293b !important;
+    color: #e2e8f0 !important;
+  }
+
+  html.dark-mode .tutorial-group-toggle {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode .tutorial-group-toggle:hover {
+    color: #60a5fa !important;
+  }
+
+  html.dark-mode .tutorial-progress {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode .tutorial-sidebar .nav-link {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode .tutorial-sidebar .nav-link:hover {
+    background: #334155 !important;
+    color: #f8fafc !important;
+    border-left-color: #60a5fa !important;
+  }
+
+  html.dark-mode .tutorial-sidebar .nav-link.active {
+    background: #17345b !important;
+    color: #60a5fa !important;
+    border-left-color: #60a5fa !important;
+  }
+
+  html.dark-mode .tutorial-sidebar .nav-group-label {
+    color: #94a3b8 !important;
+  }
+
+  /* Main tutorial text */
+  html.dark-mode .tutorial-group-card {
+    background: #1e293b !important;
+    color: #e2e8f0 !important;
+  }
+
+  html.dark-mode .tutorial-group-card .card-body {
+    background: #1e293b !important;
+    color: #e2e8f0 !important;
+  }
+
+  html.dark-mode .tutorial-group-card p,
+  html.dark-mode .tutorial-group-card .text-muted,
+  html.dark-mode .tutorial-group-card .step-text,
+  html.dark-mode .tutorial-group-card .fw-semibold,
+  html.dark-mode .tutorial-group-card li {
+    color: #e2e8f0 !important;
+  }
+
+  html.dark-mode .tutorial-group-card strong {
+    color: #f8fafc !important;
+  }
+
+  html.dark-mode .tutorial-group-card em {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode h2,
+  html.dark-mode h4.section-heading {
+    color: #f8fafc !important;
+  }
+
+  /* Keep colored section icons readable */
+  html.dark-mode .text-primary {
+    color: #60a5fa !important;
+  }
+
+  html.dark-mode .text-success {
+    color: #4ade80 !important;
+  }
+
+  html.dark-mode .text-info {
+    color: #38bdf8 !important;
+  }
+
+  html.dark-mode .text-warning {
+    color: #fbbf24 !important;
+  }
+
+  html.dark-mode .text-secondary {
+    color: #cbd5e1 !important;
+  }
+
+  html.dark-mode .text-danger {
+    color: #f87171 !important;
+  }
+
+  /* Dividers and status-flow arrows */
+  html.dark-mode .section-divider {
+    border-color: #475569 !important;
+  }
+
+  html.dark-mode .status-flow .arrow {
+    color: #94a3b8 !important;
+  }
+
+  /* Tutorial information boxes */
+  html.dark-mode .tip-box {
+    background: #172b46 !important;
+    color: #e2e8f0 !important;
+    border-left-color: #60a5fa !important;
+  }
+
+  html.dark-mode .warn-box {
+    background: #3b3217 !important;
+    color: #fef3c7 !important;
+    border-left-color: #fbbf24 !important;
+  }
+
+  html.dark-mode .tip-box strong,
+  html.dark-mode .warn-box strong {
+    color: #f8fafc !important;
+  }
+
+  /* Tutorial navigation buttons */
+  html.dark-mode #prevTutorial {
+    color: #93c5fd !important;
+    border-color: #60a5fa !important;
+  }
+
+  html.dark-mode #prevTutorial:hover,
+  html.dark-mode #prevTutorial:focus {
+    color: #ffffff !important;
+    background: #1d4ed8 !important;
+    border-color: #60a5fa !important;
+  }
+
+  html.dark-mode #prevTutorial:disabled {
+    color: #64748b !important;
+    border-color: #475569 !important;
+    background: transparent !important;
+  }
+
+  html.dark-mode #nextTutorial {
+    color: #ffffff !important;
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+  }
+
+  html.dark-mode #nextTutorial:hover,
+  html.dark-mode #nextTutorial:focus {
+    color: #ffffff !important;
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+  }
+
+  html.dark-mode #nextTutorial:disabled {
+    background: #334155 !important;
+    border-color: #334155 !important;
+    color: #94a3b8 !important;
+  }
+
 </style>
 {% endblock %}
 
@@ -320,7 +486,7 @@
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to the login page and click <strong>"Register here"</strong>.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Fill in your details: <strong>Username</strong>, <strong>First &amp; Last Name</strong>, <strong>Email</strong>, <strong>Role</strong> (Homeowner or Tenant), <strong>Address</strong>, and <strong>Contact Number</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Optionally upload a supporting document (ID or proof of residency — JPG, PNG, or PDF, max 5 MB).</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text"> Upload a supporting document (ID or proof of residency — JPG, PNG, or PDF, max 5 MB).</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Register"</strong>. Your account will be placed in a <em>pending approval</em> queue.</div></div>
           <div class="step-row"><span class="step-badge">5</span><div class="step-text">Wait for the HOA admin to approve your account. Once approved, you can log in.</div></div>
 

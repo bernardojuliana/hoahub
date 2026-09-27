@@ -36,6 +36,65 @@ from .models import (
 from .forms import AnnouncementForm, ComplaintForm, ComplaintUpdateForm, DonationForm
 from accounts.models import UserRole
 from activity.models import Activity
+from payments.models import Due, DueType
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+
+# ============================================================
+# ADMIN PAYMENT NOTIFICATION SYNC
+# ============================================================
+
+def sync_missing_admin_payment_notifications():
+    """
+    Backfill admin notifications for dues that are already marked
+    Paid in Dues Management but do not yet have a Payment received
+    notification.
+
+    Includes monthly dues and other paid dues as well as amenity dues.
+    IMPORTANT:
+    Due has date_created, not updated_at. Do not order by updated_at.
+    """
+    paid_dues = (
+        Due.objects
+        .filter(
+            is_paid=True,
+        )
+        .select_related("member")
+        .order_by("-date_created", "-id")
+    )
+
+    admin_users = User.objects.filter(role=UserRole.ADMIN)
+
+    for due in paid_dues:
+        member_name = (
+            due.member.get_full_name()
+            or due.member.username
+        )
+
+        title = "Payment received"
+        message = (
+            f"{member_name} successfully paid "
+            f"₱{due.amount:,.2f} via PayMongo."
+        )
+
+        # Notification has no Due foreign key, so use the exact
+        # recipient/title/message combination to keep this idempotent.
+        for admin in admin_users:
+            if not Notification.objects.filter(
+                recipient=admin,
+                title=title,
+                message=message,
+            ).exists():
+                Notification.objects.create(
+                    recipient=admin,
+                    title=title,
+                    message=message,
+                    url="/payments/admin/dues/",
+                    is_read=False,
+                )
+
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -294,6 +353,11 @@ def donations_list(request):
 
 @login_required
 def notifications_list(request):
+    # Admin notification bar/page: sync successful amenity payments
+    # that are already marked Paid in Dues Management.
+    if request.user.role == UserRole.ADMIN:
+        sync_missing_admin_payment_notifications()
+
     notifications_qs = Notification.objects.filter(recipient=request.user)
     paginator = Paginator(notifications_qs, 15)
     page_obj = paginator.get_page(request.GET.get('page'))
