@@ -179,25 +179,9 @@
                 PHP {{ amenity.hourly_rate|floatformat:2 }} / hour
               </div>
             </div>
-            {% endif %}">
-              <div class="text-muted small">
-                Lights Fee
-              </div>
-
-              <div class="fw-semibold">
-                PHP {{ amenity.lights_fee|floatformat:2 }}
-              </div>
-
-              {% if amenity.lights_start_time and amenity.lights_end_time %}
-              <div class="text-muted small">
-                per started hour from
-                {{ amenity.lights_start_time|time:"h:i A" }}
-                to
-                {{ amenity.lights_end_time|time:"h:i A" }}
-              </div>
-              {% endif %}
-            </div>
             {% endif %}
+              
+
 
           </div>
 
@@ -1453,20 +1437,104 @@ document.addEventListener(
  * ============================================================
  */
 
-function handleBookingSubmit(event) {
+async function handleBookingSubmit(event) {
 
+  /*
+   * Keep all existing client-side validation.
+   */
   if (
     window.validateBookingTimes &&
     !window.validateBookingTimes()
   ) {
-
     return false;
   }
 
+  /*
+   * Keep the existing confirmation before submitting.
+   */
+  if (!confirm('Submit this booking request?')) {
+    return false;
+  }
 
-  return confirm(
-    'Submit this booking request?'
-  );
+  /*
+   * In modal mode, submit through fetch so the iframe does not
+   * navigate to the POST/redirect response. When Django accepts
+   * the booking and redirects, notify the parent modal instead.
+   */
+  if (window.parent !== window) {
+    event.preventDefault();
+
+    const form = event.target;
+    const submitButton =
+      document.getElementById('submit-booking-btn');
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Submitting...';
+    }
+
+    try {
+      const response = await fetch(form.action || window.location.href, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+
+      /*
+       * A successful Django POST normally redirects.
+       * fetch follows that redirect and exposes it through
+       * response.redirected.
+       */
+      if (response.redirected) {
+        window.parent.postMessage(
+          {
+            type: 'booking-success',
+            message: 'Booking request submitted successfully.'
+          },
+          window.location.origin
+        );
+
+        return false;
+      }
+
+      /*
+       * If Django returned the form again (for example because
+       * of a server-side validation error), keep those errors
+       * visible inside the iframe instead of closing it.
+       */
+      const html = await response.text();
+
+      document.open();
+      document.write(html);
+      document.close();
+
+      return false;
+
+    } catch (error) {
+      console.error('Booking submission error:', error);
+
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML =
+          '<i class="bi bi-send me-1"></i>Submit Booking Request';
+      }
+
+      alert(
+        'Unable to submit the booking request. Please try again.'
+      );
+
+      return false;
+    }
+  }
+
+  /*
+   * Normal full-page booking form behavior.
+   */
+  return true;
 }
 
 

@@ -593,6 +593,7 @@ def booked_slots(request, amenity_id):
 # ------------------------------------------------------------
 # MEMBER — MY BOOKINGS
 # ------------------------------------------------------------
+@xframe_options_sameorigin
 
 @login_required
 def my_bookings(request):
