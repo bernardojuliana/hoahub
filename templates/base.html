@@ -928,6 +928,23 @@
 }
 @media(max-width:767.98px){.chatgpt-sidebar-overlay,.chatgpt-sidebar-close{display:none!important;}}
 </style>
+
+<style>
+/* Facilities & Assets expandable sidebar menus */
+.sidebar-menu-group{width:100%;}
+.sidebar-parent-row{display:flex;align-items:center;width:100%;}
+.sidebar-parent-row .sidebar-parent-link{flex:1 1 auto;min-width:0;}
+.sidebar-submenu-toggle{flex:0 0 38px;width:38px;height:42px;margin-right:2px;padding:0;border:0;background:transparent;color:rgba(255,255,255,.58);display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;}
+.sidebar-submenu-toggle:hover{background:rgba(255,255,255,.08);color:#fff;}
+.sidebar-submenu-toggle i{font-size:.72rem;transition:transform .18s ease;}
+.sidebar-menu-group.is-open > .sidebar-parent-row .sidebar-submenu-toggle i{transform:rotate(180deg);}
+.sidebar-submenu{list-style:none;margin:2px 0 5px 0;padding:0 0 0 38px;}
+.sidebar-submenu.d-none{display:none!important;}
+.sidebar-submenu-link{display:flex;align-items:center;gap:9px;min-height:36px;padding:7px 10px;color:rgba(255,255,255,.68);text-decoration:none;font-size:.88rem;border-radius:8px;}
+.sidebar-submenu-link:hover,.sidebar-submenu-link.active{color:#fff;background:rgba(255,255,255,.08);}
+.sidebar-submenu-link i{width:15px;text-align:center;font-size:.78rem;}
+</style>
+
 </head>
 
 
@@ -993,27 +1010,38 @@
       </ul>
       <div class="sidebar-section-label">Facilities & Assets</div>
 
-      {% url 'bookings:amenity_list' as url_facilities %}
-      {% url 'assets:asset_list' as url_member_assets %}
+      {% url 'bookings:admin_amenity_list' as url_admin_facilities %}
+      {% url 'bookings:admin_amenity_add' as url_admin_add_facility %}
+      {% url 'bookings:admin_bookings_list' as url_admin_booking_requests %}
+      {% url 'assets:admin_asset_list' as url_admin_assets %}
+      {% url 'assets:admin_asset_add' as url_admin_add_asset %}
+      {% url 'assets:admin_borrow_requests' as url_admin_borrow_requests %}
 
       <ul class="nav flex-column gap-1 mb-1">
-
-          <li>
-              <a href="{{ url_facilities }}"
-                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
-                  <i class="bi bi-building"></i>
-                  Facilities
-              </a>
-          </li>
-
-          <li>
-              <a href="{{ url_member_assets }}"
-                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
-                  <i class="bi bi-box-seam"></i>
-                  Assets
-              </a>
-          </li>
-
+        <li class="sidebar-menu-group {% if '/bookings/admin/' in request.path %}is-open{% endif %}">
+          <div class="sidebar-parent-row">
+            <a href="{{ url_admin_facilities }}" class="nav-link sidebar-parent-link {% if request.path == url_admin_facilities %}active{% endif %}">
+              <i class="bi bi-building"></i><span>Facilities</span>
+            </a>
+            <button type="button" class="sidebar-submenu-toggle" aria-label="Toggle Facilities menu" aria-expanded="{% if '/bookings/admin/' in request.path %}true{% else %}false{% endif %}"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <ul class="sidebar-submenu {% if '/bookings/admin/' not in request.path %}d-none{% endif %}">
+            <li><a href="{{ url_admin_add_facility }}" class="sidebar-submenu-link {% if request.path == url_admin_add_facility %}active{% endif %}"><i class="bi bi-plus-lg"></i> Add Facility</a></li>
+            <li><a href="{{ url_admin_booking_requests }}" class="sidebar-submenu-link {% if request.path == url_admin_booking_requests %}active{% endif %}"><i class="bi bi-calendar-check"></i> Booking Requests</a></li>
+          </ul>
+        </li>
+        <li class="sidebar-menu-group {% if '/assets/admin/' in request.path %}is-open{% endif %}">
+          <div class="sidebar-parent-row">
+            <a href="{{ url_admin_assets }}" class="nav-link sidebar-parent-link {% if request.path == url_admin_assets %}active{% endif %}">
+              <i class="bi bi-box-seam"></i><span>Assets</span>
+            </a>
+            <button type="button" class="sidebar-submenu-toggle" aria-label="Toggle Assets menu" aria-expanded="{% if '/assets/admin/' in request.path %}true{% else %}false{% endif %}"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <ul class="sidebar-submenu {% if '/assets/admin/' not in request.path %}d-none{% endif %}">
+            <li><a href="{{ url_admin_add_asset }}" class="sidebar-submenu-link {% if request.path == url_admin_add_asset %}active{% endif %}"><i class="bi bi-plus-lg"></i> Add Asset</a></li>
+            <li><a href="{{ url_admin_borrow_requests }}" class="sidebar-submenu-link {% if request.path == url_admin_borrow_requests %}active{% endif %}"><i class="bi bi-clipboard-check"></i> Borrow Requests</a></li>
+          </ul>
+        </li>
       </ul>
       <div class="sidebar-section-label">Analytics</div>
       {% url 'dashboard:reports_home' as url_reports %}
@@ -1204,26 +1232,35 @@
        <div class="sidebar-section-label">Facilities & Assets</div>
 
       {% url 'bookings:amenity_list' as url_facilities %}
+      {% url 'bookings:my_bookings' as url_my_bookings %}
       {% url 'assets:asset_list' as url_member_assets %}
+      {% url 'assets:my_borrow_requests' as url_my_borrowed_assets %}
 
       <ul class="nav flex-column gap-1 mb-1">
-
-          <li>
-              <a href="{{ url_facilities }}"
-                class="nav-link {% if request.path == url_facilities %}active{% endif %}">
-                  <i class="bi bi-building"></i>
-                  Facilities
-              </a>
-          </li>
-
-          <li>
-              <a href="{{ url_member_assets }}"
-                class="nav-link {% if request.path == url_member_assets %}active{% endif %}">
-                  <i class="bi bi-box-seam"></i>
-                  Assets
-              </a>
-          </li>
-
+        <li class="sidebar-menu-group {% if '/bookings/' in request.path %}is-open{% endif %}">
+          <div class="sidebar-parent-row">
+            <a href="{{ url_facilities }}" class="nav-link sidebar-parent-link {% if request.path == url_facilities %}active{% endif %}">
+              <i class="bi bi-building"></i><span>Facilities</span>
+            </a>
+            <button type="button" class="sidebar-submenu-toggle" aria-label="Toggle Facilities menu" aria-expanded="{% if '/bookings/' in request.path %}true{% else %}false{% endif %}"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <ul class="sidebar-submenu {% if '/bookings/' not in request.path %}d-none{% endif %}">
+            <li><a href="{{ url_my_bookings }}" class="sidebar-submenu-link {% if request.path == url_my_bookings %}active{% endif %}"><i class="bi bi-calendar2-check"></i> My Bookings</a></li>
+            <li><a href="{{ url_facilities }}" class="sidebar-submenu-link {% if request.path == url_facilities %}active{% endif %}"><i class="bi bi-plus-lg"></i> Book Facility</a></li>
+          </ul>
+        </li>
+        <li class="sidebar-menu-group {% if '/assets/' in request.path %}is-open{% endif %}">
+          <div class="sidebar-parent-row">
+            <a href="{{ url_member_assets }}" class="nav-link sidebar-parent-link {% if request.path == url_member_assets %}active{% endif %}">
+              <i class="bi bi-box-seam"></i><span>Assets</span>
+            </a>
+            <button type="button" class="sidebar-submenu-toggle" aria-label="Toggle Assets menu" aria-expanded="{% if '/assets/' in request.path %}true{% else %}false{% endif %}"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <ul class="sidebar-submenu {% if '/assets/' not in request.path %}d-none{% endif %}">
+            <li><a href="{{ url_my_borrowed_assets }}" class="sidebar-submenu-link {% if request.path == url_my_borrowed_assets %}active{% endif %}"><i class="bi bi-clipboard-check"></i> My Borrowed Assets</a></li>
+            <li><a href="{{ url_member_assets }}" class="sidebar-submenu-link {% if request.path == url_member_assets %}active{% endif %}"><i class="bi bi-plus-lg"></i> Borrow Asset</a></li>
+          </ul>
+        </li>
       </ul>
         <!-- =========================================================
      ACCOUNT
@@ -1704,5 +1741,28 @@ document.addEventListener('DOMContentLoaded',function(){
  window.closeDesktopSidebarFlyout=function(){flyout(false);};
 });
 </script>
+
+<script>
+(function(){
+  function initSidebarSubmenus(){
+    document.querySelectorAll('.sidebar-submenu-toggle').forEach(function(button){
+      if(button.dataset.submenuReady==='1') return;
+      button.dataset.submenuReady='1';
+      button.addEventListener('click',function(event){
+        event.preventDefault(); event.stopPropagation();
+        var group=button.closest('.sidebar-menu-group');
+        var submenu=group ? group.querySelector(':scope > .sidebar-submenu') : null;
+        if(!group || !submenu) return;
+        var isOpen=group.classList.toggle('is-open');
+        submenu.classList.toggle('d-none',!isOpen);
+        button.setAttribute('aria-expanded',isOpen?'true':'false');
+      });
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initSidebarSubmenus);
+  else initSidebarSubmenus();
+})();
+</script>
+
 </body>
 </html>

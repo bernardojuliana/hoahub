@@ -695,6 +695,9 @@ def admin_mark_returned(
         borrow_request.status = (
             BorrowStatus.RETURNED
         )
+        # Set the actual return date
+        # to the date the admin marks it as returned.
+        borrow_request.return_date = timezone.localdate()
 
         borrow_request.save()
         
