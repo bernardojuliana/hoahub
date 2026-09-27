@@ -453,14 +453,20 @@
 
       const modalInstance = bootstrap.Modal.getOrCreateInstance(termsModal);
 
+      let termsAgreed = termsCheckbox.checked;
+
+      // Do not allow the checkbox to be checked directly.
+      // The Terms & Conditions modal must be opened first.
       termsCheckbox.addEventListener("click", function (event) {
-        if (!termsCheckbox.checked) {
+        if (!termsAgreed) {
           event.preventDefault();
+          termsCheckbox.checked = false;
           modalInstance.show();
         }
       });
 
       agreeTermsBtn.addEventListener("click", function () {
+        termsAgreed = true;
         termsCheckbox.checked = true;
         modalInstance.hide();
       });
