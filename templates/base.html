@@ -750,6 +750,55 @@
       color: #e2e8f0 !important;
     }
 
+    /* Topbar actions: notification + profile use the same size */
+    .admin-topbar .topbar-action,
+    .member-topbar .topbar-action,
+    .admin-topbar .topbar-profile-btn,
+    .member-topbar .topbar-profile-btn {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      max-width: 36px !important;
+      max-height: 36px !important;
+      flex: 0 0 36px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    .admin-topbar .topbar-profile-btn,
+    .member-topbar .topbar-profile-btn {
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 10px !important;
+      background: transparent !important;
+      text-decoration: none !important;
+      overflow: hidden !important;
+    }
+
+    .admin-topbar .topbar-profile-btn img,
+    .member-topbar .topbar-profile-btn img {
+      width: 28px !important;
+      height: 28px !important;
+      object-fit: cover !important;
+      border-radius: 50% !important;
+    }
+
+    .admin-topbar .topbar-profile-btn i,
+    .member-topbar .topbar-profile-btn i {
+      font-size: 21px !important;
+      line-height: 1 !important;
+    }
+
+    html.dark-mode .admin-topbar .topbar-profile-btn,
+    html.dark-mode .member-topbar .topbar-profile-btn {
+      border-color: #475569 !important;
+      background: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+
 /* =========================================================
    DESKTOP SIDEBAR TOGGLE
    Same topbar behavior as mobile sidebar button
@@ -1087,17 +1136,22 @@
         <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
           <i class="bi bi-moon-stars-fill"></i>
         </button>
-        <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative" title="Notifications">
+        <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative topbar-action" title="Notifications">
           <i class="bi bi-bell"></i>
           {% if unread_notifications_count %}
           <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
           {% endif %}
         </a>
-        {% if user.profile_picture %}
-          <img src="{{ user.profile_picture.url }}" alt="Profile" class="rounded-circle" style="width:28px;height:28px;object-fit:cover;">
-        {% else %}
-          <i class="bi bi-person-circle fs-5 text-secondary"></i>
-        {% endif %}
+        <a href="{% url 'accounts:profile' %}"
+           class="topbar-profile-btn"
+           title="Profile"
+           aria-label="Open Profile">
+          {% if user.profile_picture %}
+            <img src="{{ user.profile_picture.url }}" alt="Profile">
+          {% else %}
+            <i class="bi bi-person-circle text-secondary"></i>
+          {% endif %}
+        </a>
         <span class="small text-dark fw-semibold">{{ user.get_full_name|default:user.username }}</span>
         <span class="badge bg-primary" style="font-size:0.62rem;text-transform:uppercase;letter-spacing:0.05em;">{{ user.role }}</span>
         <a href="{% url 'accounts:profile' %}" class="btn btn-sm btn-outline-secondary ms-1">
@@ -1306,7 +1360,7 @@
             </button>
 
             <a href="{% url 'community:notifications_list' %}"
-               class="btn btn-sm btn-outline-secondary position-relative"
+               class="btn btn-sm btn-outline-secondary position-relative topbar-action"
                title="Notifications">
 
                 <i class="bi bi-bell"></i>
@@ -1319,14 +1373,16 @@
 
             </a>
 
-            {% if user.profile_picture %}
-                <img src="{{ user.profile_picture.url }}"
-                     alt="Profile"
-                     class="rounded-circle"
-                     style="width:28px;height:28px;object-fit:cover;">
-            {% else %}
-                <i class="bi bi-person-circle fs-5 text-secondary"></i>
-            {% endif %}
+            <a href="{% url 'accounts:profile' %}"
+               class="topbar-profile-btn"
+               title="Profile"
+               aria-label="Open Profile">
+                {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" alt="Profile">
+                {% else %}
+                    <i class="bi bi-person-circle text-secondary"></i>
+                {% endif %}
+            </a>
 
             <span class="small text-dark fw-semibold">
                 {{ user.get_full_name|default:user.username }}
