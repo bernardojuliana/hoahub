@@ -22,6 +22,15 @@
         display: none !important;
     }
 
+    /* Hide the Back/Return button from base.html in modal mode */
+  .return-page-btn,
+  a[href*="return"],
+  a[href*="back"],
+  button[class*="return"],
+  button[class*="back"] {
+      display: none !important;
+  }
+
     .member-main,
     .admin-main {
         margin-left: 0 !important;
@@ -63,6 +72,13 @@
     .admin-footer {
         display: none !important;
     }
+
+    /* Modal page: remove base return/back control */
+    body:has(.card) .return-page-btn {
+        display: none !important;
+    }
+
+    
 </style>
 {% endif %}
 {% endblock %}
@@ -1450,10 +1466,9 @@ async function handleBookingSubmit(event) {
   /*
    * Keep the existing confirmation before submitting.
    */
-  if (!confirm('Submit this booking request?')) {
+  if (!confirm('Are you sure you want to submit this booking request?')) {
     return false;
   }
-
   /*
    * In modal mode, submit through fetch so the iframe does not
    * navigate to the POST/redirect response. When Django accepts
