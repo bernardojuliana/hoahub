@@ -201,66 +201,69 @@ body {
 
   body {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 14px 10px;
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
     box-sizing: border-box;
   }
 
-  /* Keep Del Nacia picture */
+  /* Background remains underneath the mobile form */
   .login-image-panel {
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     min-height: 100%;
-
     display: block;
 
-    background-position: center 15%;
+    background-position: center center;
     background-size: cover;
+    background-repeat: no-repeat;
   }
 
-  /* Keep background text */
+  /* Hide background text because the form fills the phone */
   .login-image-panel .overlay-text {
-    display: block;
-    left: 0.75rem;
-    bottom: 0.75rem;
-  }
-
-  .login-image-panel .overlay-text h2 {
-    font-size: 1.1rem;
-  }
-
-  .login-image-panel .overlay-text p {
-    font-size: 0.65rem;
+    display: none;
   }
 
   /* =========================
-     MOBILE CARD
+     MOBILE - FULL SCREEN FORM
      ========================= */
   .login-form-panel {
-    width: 100%;
-    max-width: 400px;
+    box-sizing: border-box;
 
-    max-height: calc(100vh - 28px);
+    width: 100vw;
+    max-width: none;
+
+    height: 100dvh;
+    max-height: none;
+    min-height: 100dvh;
 
     margin: 0;
-    padding: 0.85rem 0.9rem;
+    padding: 1.25rem 1rem;
 
     transform: none;
 
-    border-radius: 13px;
+    border-radius: 0;
+    border: 0;
 
     overflow-y: auto;
     overflow-x: hidden;
 
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+    z-index: 2;
   }
 
   .login-form-inner {
     width: 100%;
-    max-width: 100%;
+    max-width: 400px;
+    margin: auto;
   }
 }
 
@@ -270,12 +273,16 @@ body {
 @media (max-width: 400px) {
 
   body {
-    padding: 10px 7px;
+    padding: 0;
   }
 
   .login-form-panel {
-    max-height: calc(100vh - 20px);
-    padding: 0.75rem 0.8rem;
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    min-height: 100dvh;
+    padding: 0.9rem 0.8rem;
+    border-radius: 0;
   }
 
   .login-form-inner .bi-house-fill {
