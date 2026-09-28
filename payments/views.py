@@ -401,18 +401,26 @@ def paymongo_success(request):
     """
     PayMongo redirects the member here after checkout.
 
-    IMPORTANT:
-    This does NOT mark the payment as paid.
-    The webhook will confirm the payment later.
+    The webhook is responsible for confirming the payment.
+    The success URL only redirects the user back to My Payments.
     """
 
-    messages.info(
-        request,
-        "Payment checkout completed. Your payment is being confirmed."
-    )
+    # Prevent duplicate success prompts when the success URL
+    # is requested more than once in a short period.
+    import time
+
+    now = time.time()
+    last_success = request.session.get("paymongo_success_message_time", 0)
+
+    if now - last_success > 10:
+        messages.info(
+            request,
+            "Payment checkout completed. Your payment is being confirmed."
+        )
+        request.session["paymongo_success_message_time"] = now
+        request.session.modified = True
 
     return redirect('payments:my_payments')
-
 
 @login_required
 def paymongo_cancel(request):
