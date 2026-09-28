@@ -8,79 +8,302 @@
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
   <style>
-    html, body { height: 100%; margin: 0; }
-    body {
-      display: flex;
-      min-height: 100vh;
-      background: #f0f2f5;
-      position: relative;
-      overflow: hidden;
-    }
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
 
-    .login-image-panel {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      min-height: 100vh;
-      background: url("{% static 'HOA.png' %}") center center / cover no-repeat;
-    }
-    .login-image-panel::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 30, 55, 0.55);
-    }
-    .login-image-panel .overlay-text {
-      position: absolute;
-      bottom: 2.5rem;
-      left: 2rem;
-      z-index: 1;
-      color: #fff;
-    }
-    .login-image-panel .overlay-text h2 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      margin-bottom: 0.3rem;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
-    }
-    .login-image-panel .overlay-text p {
-      font-size: 0.9rem;
-      opacity: 0.85;
-      margin: 0;
-    }
+body {
+  display: flex;
+  min-height: 100vh;
+  background: #f0f2f5;
+  position: relative;
+  overflow: hidden;
+}
 
-    .login-form-panel {
-      width: min(480px, calc(100vw - 32px));
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      position: relative;
-      z-index: 2;
-      margin: auto;
-      background: rgba(255, 255, 255, 0.90);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      border-radius: 16px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
-      backdrop-filter: blur(7px);
-      -webkit-backdrop-filter: blur(7px);
-    }
+/* =========================
+   BACKGROUND IMAGE
+   ========================= */
+.login-image-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-height: 100vh;
+  background: url("{% static 'HOA.png' %}") center 18% / cover no-repeat;
+}
 
-    .login-form-inner {
-      width: 100%;
-      max-width: 380px;
-    }
+.login-image-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 30, 55, 0.55);
+}
 
-    @media (max-width: 768px) {
-      .login-image-panel { display: block; }
-      .login-form-panel {
-        width: calc(100vw - 24px);
-        padding: 1.5rem;
-        border-radius: 14px;
-        margin: 12px auto;
-      }
-    }
+/* =========================
+   BACKGROUND TEXT
+   ========================= */
+.login-image-panel .overlay-text {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 2rem;
+  z-index: 1;
+  color: #fff;
+}
+
+.login-image-panel .overlay-text h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.login-image-panel .overlay-text p {
+  font-size: 0.9rem;
+  opacity: 0.85;
+  margin: 0;
+}
+
+/* =========================
+   LOGIN CARD
+   ========================= */
+.login-form-panel {
+  box-sizing: border-box;
+
+  width: min(400px, calc(100vw - 32px));
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0.9rem 1rem;
+
+  position: relative;
+  z-index: 2;
+
+  margin: auto;
+  transform: translateY(15px);
+
+  background: rgba(255, 255, 255, 0.90);
+
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
+
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+/* =========================
+   FORM CONTENT
+   ========================= */
+.login-form-inner {
+  width: 100%;
+  max-width: 330px;
+}
+
+/* =========================
+   SMALLER TEXT
+   ========================= */
+
+/* Logo */
+.login-form-inner .bi-house-fill {
+  font-size: 2rem !important;
+}
+
+.login-form-inner h4 {
+  font-size: 1.15rem;
+}
+
+.login-form-inner p {
+  font-size: 0.72rem !important;
+}
+
+/* Labels */
+.login-form-inner .form-label {
+  font-size: 0.78rem;
+}
+
+/* Inputs */
+.login-form-inner .form-control,
+.login-form-inner .input-group-text,
+.login-form-inner .btn {
+  font-size: 0.78rem;
+}
+
+.login-form-inner .form-control {
+  padding: 0.45rem 0.65rem;
+}
+
+.login-form-inner .input-group-text {
+  padding: 0.45rem 0.6rem;
+}
+
+.login-form-inner .btn {
+  padding: 0.45rem 0.7rem;
+}
+
+/* Remember / forgot password */
+.login-form-inner .small {
+  font-size: 0.7rem !important;
+}
+
+/* Sign In button */
+.login-form-inner .btn-lg {
+  font-size: 0.82rem;
+  padding: 0.5rem 0.75rem;
+}
+
+/* =========================
+   COMPACT SPACING
+   ========================= */
+.login-form-inner .mb-3 {
+  margin-bottom: 0.6rem !important;
+}
+
+.login-form-inner .mb-2 {
+  margin-bottom: 0.4rem !important;
+}
+
+.login-form-inner .mb-4 {
+  margin-bottom: 0.7rem !important;
+}
+
+.login-form-inner .text-center.mb-4 {
+  margin-bottom: 0.75rem !important;
+}
+
+.login-form-inner hr {
+  margin-top: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+/* Alerts */
+.login-form-inner .alert {
+  font-size: 0.7rem;
+  padding: 0.4rem 0.6rem !important;
+}
+
+/* =========================
+   MOBILE
+   ========================= */
+@media (max-width: 768px) {
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 10px;
+    box-sizing: border-box;
+  }
+
+  /* Keep Del Nacia picture */
+  .login-image-panel {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+
+    display: block;
+
+    background-position: center 15%;
+    background-size: cover;
+  }
+
+  /* Keep background text */
+  .login-image-panel .overlay-text {
+    display: block;
+    left: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .login-image-panel .overlay-text h2 {
+    font-size: 1.1rem;
+  }
+
+  .login-image-panel .overlay-text p {
+    font-size: 0.65rem;
+  }
+
+  /* =========================
+     MOBILE CARD
+     ========================= */
+  .login-form-panel {
+    width: 100%;
+    max-width: 400px;
+
+    max-height: calc(100vh - 28px);
+
+    margin: 0;
+    padding: 0.85rem 0.9rem;
+
+    transform: none;
+
+    border-radius: 13px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .login-form-inner {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* =========================
+   SMALL PHONES
+   ========================= */
+@media (max-width: 400px) {
+
+  body {
+    padding: 10px 7px;
+  }
+
+  .login-form-panel {
+    max-height: calc(100vh - 20px);
+    padding: 0.75rem 0.8rem;
+  }
+
+  .login-form-inner .bi-house-fill {
+    font-size: 1.7rem !important;
+  }
+
+  .login-form-inner h4 {
+    font-size: 1.05rem;
+  }
+
+  .login-form-inner p {
+    font-size: 0.65rem !important;
+  }
+
+  .login-form-inner .form-label {
+    font-size: 0.72rem;
+  }
+
+  .login-form-inner .form-control,
+  .login-form-inner .input-group-text,
+  .login-form-inner .btn {
+    font-size: 0.72rem;
+  }
+
+  .login-form-inner .small {
+    font-size: 0.65rem !important;
+  }
+}
   </style>
 </head>
 <body>
