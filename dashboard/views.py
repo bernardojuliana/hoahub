@@ -453,11 +453,10 @@ def dashboard_home(request):
             .filter(
                 member=user,
                 status=BookingStatus.APPROVED,
+                booking_date__gte=today,
             )
             .filter(
-                Q(
-                    booking_date__gt=today
-                )
+                Q(booking_date__gt=today)
                 |
                 Q(
                     booking_date=today,
@@ -466,7 +465,6 @@ def dashboard_home(request):
             )
             .count()
         )
-
         # ====================================================
         # MEMBER CALENDAR
         # ====================================================
@@ -478,6 +476,7 @@ def dashboard_home(request):
             .filter(
                 member=user,
                 status=BookingStatus.APPROVED,
+                booking_date__gte=today,
             )
             .select_related(
                 'amenity'
