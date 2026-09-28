@@ -179,7 +179,8 @@
 
                 {% endif %}
 
-                <!-- SECURITY DEPOSIT - BOTH ROLES -->
+
+                <!-- SECURITY DEPOSIT -->
                 <div class="col-6">
                     <div class="text-muted small">
                         Security Deposit
@@ -194,11 +195,25 @@
                     </div>
 
                     {% if amenity.security_deposit > 0 %}
-                    <div class="text-muted small">
-                        Refundable
-                    </div>
+                        <div class="text-muted small">
+                            Refundable
+                        </div>
                     {% endif %}
                 </div>
+
+
+                <!-- HOURLY RATE - ONLY SHOW IF SET -->
+                {% if amenity.hourly_rate > 0 %}
+                    <div class="col-6 mt-2">
+                        <div class="text-muted small">
+                            Hourly Rate
+                        </div>
+
+                        <div class="fw-semibold text-success">
+                            PHP {{ amenity.hourly_rate|floatformat:2 }} 
+                        </div>
+                    </div>
+                {% endif %}
 
             </div>
             
