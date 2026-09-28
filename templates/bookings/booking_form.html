@@ -783,7 +783,7 @@
             <button
               type="button"
               class="btn btn-outline-secondary"
-              onclick="return confirmBookingCancel();"
+              onclick="return confirmAmenityCancel();"
             >
               Cancel
             </button>
@@ -822,7 +822,7 @@ function confirmAmenityCancel() {
 
     window.parent.postMessage(
         {
-            type: 'amenity-cancel'
+            type: 'booking-cancel'
         },
         window.location.origin
     );
