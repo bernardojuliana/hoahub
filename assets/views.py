@@ -289,10 +289,7 @@ def my_borrow_requests(request):
 
 # Damage Report
 @login_required
-def damage_report_submit(
-    request,
-    borrow_request_id
-):
+def damage_report_submit(request, borrow_request_id):
     borrow_request = get_object_or_404(
         BorrowRequest,
         id=borrow_request_id,
@@ -301,10 +298,7 @@ def damage_report_submit(
     )
 
     # Existing Damage Report
-    if hasattr(
-        borrow_request,
-        'damage_report'
-    ):
+    if hasattr(borrow_request, 'damage_report'):
         messages.warning(
             request,
             "A damage report has already been filed for this request."
@@ -319,34 +313,31 @@ def damage_report_submit(
             request.FILES
         )
 
-    if form.is_valid():
-        damage_report = form.save(
-            commit=False
-        )
+        if form.is_valid():
+            damage_report = form.save(
+                commit=False
+            )
 
-        damage_report.borrow_request = (
-            borrow_request
-        )
+            damage_report.borrow_request = borrow_request
+            damage_report.save()
 
-        damage_report.save()
+            messages.success(
+                request,
+                "Damage report submitted. "
+                "The admin has been notified."
+            )
 
-        messages.success(
-            request,
-            "Damage report submitted. "
-            "The admin has been notified."
-        )
+            # Admin Notification
+            notify_admins(
+                "Asset damage reported",
+                f"{request.user.get_full_name() or request.user.username} "
+                f"reported damage for {borrow_request.asset.name}.",
+                f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
+            )
 
-        # Admin Notification
-        notify_admins(
-            "Asset damage reported",
-            f"{request.user.get_full_name() or request.user.username} "
-            f"reported damage for {borrow_request.asset.name}.",
-            f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
-        )
-
-        return redirect(
-            'assets:my_borrow_requests'
-        )
+            return redirect(
+                'assets:my_borrow_requests'
+            )
 
     else:
         form = DamageReportForm()
@@ -359,7 +350,6 @@ def damage_report_submit(
             'borrow_request': borrow_request,
         }
     )
-
 
 # Admin Asset List
 @admin_required

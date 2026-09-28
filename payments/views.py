@@ -112,8 +112,7 @@ def my_payments(request):
     # ---------------------------------------------------------
     # REFUND DETAILS
     # ---------------------------------------------------------
-    # Instead of querying BorrowRequest / Booking repeatedly
-    # inside every paid Due, collect the descriptions first.
+    # Collect the descriptions first.
     # Then use grouped queries and lookup dictionaries.
 
     borrow_request_ids = []
@@ -278,8 +277,6 @@ def my_payments(request):
                     booking_match.group(3).strip()
                 )
 
-                # Match the exact member, amenity, date,
-                # and displayed time.
                 for booking in amenity_refunds:
 
                     if booking.amenity.name != amenity_name:
