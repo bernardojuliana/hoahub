@@ -96,7 +96,11 @@
 
       <div class="card-footer bg-transparent border-0">
         {% if asset.is_available and user.role != 'ADMIN' %}
-        <a href="{% url 'assets:borrow_request_submit' asset.id %}" class="btn btn-primary btn-sm w-100">
+        <a href="{% url 'assets:borrow_request_submit' asset.id %}"
+          class="btn btn-primary btn-sm w-100 borrow-request-trigger"
+          data-bs-toggle="modal"
+          data-bs-target="#borrowRequestModal"
+          data-request-url="{% url 'assets:borrow_request_submit' asset.id %}">
           <i class="bi bi-hand-index me-1"></i>Request to Borrow
         </a>
         {% else %}
@@ -123,6 +127,224 @@
   </div>
 </div>
 {% endif %}
+
+
+<!-- Borrow Request Modal -->
+<div class="modal fade" id="borrowRequestModal" tabindex="-1"
+     aria-labelledby="borrowRequestModalLabel" aria-hidden="true">
+
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="borrowRequestModalLabel">
+          <i class="bi bi-hand-index me-2 text-primary"></i>
+          Request to Borrow
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close">
+        </button>
+      </div>
+
+      <div class="modal-body p-0" id="borrowRequestModalBody">
+
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary mb-3"
+               role="status"></div>
+
+          <div class="text-muted">
+            Loading request form...
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const modal = document.getElementById("borrowRequestModal");
+  const modalBody = document.getElementById("borrowRequestModalBody");
+
+  if (!modal || !modalBody) return;
+
+
+  document.querySelectorAll(".borrow-request-trigger").forEach(function (trigger) {
+
+    trigger.addEventListener("click", function (event) {
+
+      event.preventDefault();
+
+      const requestUrl = trigger.dataset.requestUrl;
+
+      modalBody.innerHTML = `
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary mb-3"
+               role="status"></div>
+
+          <div class="text-muted">
+            Loading request form...
+          </div>
+        </div>
+      `;
+
+
+      fetch(requestUrl, {
+        headers: {
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      })
+
+      .then(function (response) {
+
+        if (!response.ok) {
+          throw new Error("Unable to load request form.");
+        }
+
+        return response.text();
+
+      })
+
+      .then(function (html) {
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+
+        const form =
+            doc.querySelector("#borrowForm");
+
+        if (form) {
+
+            const formContainer =
+                form.closest(".row.justify-content-center");
+
+            if (formContainer) {
+                modalBody.innerHTML =
+                    formContainer.outerHTML;
+            } else {
+                modalBody.innerHTML =
+                    form.parentElement.outerHTML;
+            }
+
+        } else {
+
+            // If the backend redirected because of a restriction,
+            // show the returned message instead of "Unable to load".
+
+            const alerts =
+                doc.querySelectorAll(".alert");
+
+            if (alerts.length) {
+
+                modalBody.innerHTML = `
+                    <div class="p-4">
+                        ${Array.from(alerts)
+                            .map(alert => alert.outerHTML)
+                            .join("")}
+                    </div>
+                `;
+
+            } else {
+
+                modalBody.innerHTML = `
+                    <div class="p-4">
+                        <div class="alert alert-danger mb-0">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            Unable to load the borrow request form.
+                            Please try again.
+                        </div>
+                    </div>
+                `;
+
+            }
+
+            return;
+        }
+
+        // Run the existing form JavaScript
+        doc.querySelectorAll("script").forEach(function (oldScript) {
+
+          if (!oldScript.textContent.trim()) return;
+
+          const script = document.createElement("script");
+
+          script.textContent = oldScript.textContent;
+
+          document.body.appendChild(script);
+
+          script.remove();
+
+        });
+
+
+        // Change Cancel into modal close
+        const cancelLink =
+          modalBody.querySelector('a[href*="asset_list"]');
+
+        if (cancelLink) {
+
+          cancelLink.removeAttribute("href");
+
+          cancelLink.setAttribute("type", "button");
+
+          cancelLink.setAttribute(
+            "data-bs-dismiss",
+            "modal"
+          );
+
+          cancelLink.className =
+            "btn btn-outline-secondary";
+
+          cancelLink.textContent = "Cancel";
+
+        }
+
+      })
+
+      .catch(function () {
+
+        modalBody.innerHTML = `
+          <div class="p-4">
+            <div class="alert alert-danger mb-0">
+              <i class="bi bi-exclamation-triangle me-1"></i>
+              Unable to load the borrow request form.
+              Please try again.
+            </div>
+          </div>
+        `;
+
+      });
+
+    });
+
+  });
+
+
+  modal.addEventListener("hidden.bs.modal", function () {
+
+    modalBody.innerHTML = `
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary mb-3"
+             role="status"></div>
+
+        <div class="text-muted">
+          Loading request form...
+        </div>
+      </div>
+    `;
+
+  });
+
+});
+</script>
 
 
 {% include "partials/pagination.html" with page_obj=page_obj %}

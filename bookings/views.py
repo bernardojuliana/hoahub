@@ -387,16 +387,21 @@ def amenity_list(request):
         is_active=True,
         category=item_type
     )
+    has_overdue_payment = Due.objects.filter(
+        member=request.user,
+        is_paid=False,
+        due_date__lt=timezone.localdate()
+    ).exists()
 
     return render(
-        request,
-        'bookings/amenity_list.html',
-        {
-            'amenities': amenities,
-            'current_type': item_type,
-        }
-    )
-
+    request,
+    'bookings/amenity_list.html',
+    {
+        'amenities': amenities,
+        'current_type': item_type,
+        'has_overdue_payment': has_overdue_payment,
+    }
+)
 # ------------------------------------------------------------
 # MEMBER — SUBMIT BOOKING
 # ------------------------------------------------------------

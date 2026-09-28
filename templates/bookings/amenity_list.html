@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}
@@ -208,14 +209,14 @@
                 {% if user.role != 'ADMIN' %}
 
                     <button
-                        type="button"
-                        class="btn btn-primary btn-sm w-100"
-                        data-bs-toggle="modal"
-                        data-bs-target="#bookingModal{{ amenity.id }}"
-                    >
-                        <i class="bi bi-calendar-plus me-1"></i>
-                        Book Now
-                    </button>
+                    type="button"
+                    class="btn btn-primary btn-sm w-100 book-facility-btn"
+                    data-booking-modal="bookingModal{{ amenity.id }}"
+                    data-overdue="{{ has_overdue_payment|yesno:'true,false' }}"
+                >
+                    <i class="bi bi-calendar-plus me-1"></i>
+                    Book Now
+                </button>
                 {% else %}
 
                     <button
@@ -236,6 +237,45 @@
 
         </div>
 
+    </div>
+
+    <!-- OVERDUE PAYMENT MODAL -->
+    <div
+        class="modal fade"
+        id="overdueBookingModal"
+        tabindex="-1"
+        aria-labelledby="overdueBookingModalLabel"
+        aria-hidden="true"
+    >
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5
+                        class="modal-title fw-bold"
+                        id="overdueBookingModalLabel"
+                    >
+                        <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>
+                        Booking Unavailable
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"
+                    ></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="alert alert-danger mb-0">
+                        <i class="bi bi-exclamation-circle me-2"></i>
+                        You cannot book facilities while you have overdue payments.
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
 
     <!-- BOOKING MODAL -->
@@ -541,6 +581,48 @@ if (event.data.type === 'booking-success') {
 </div>
 
 
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.querySelectorAll(".book-facility-btn").forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const hasOverdue =
+                button.dataset.overdue === "true";
+
+            if (hasOverdue) {
+
+                const overdueModal =
+                    document.getElementById("overdueBookingModal");
+
+                if (overdueModal) {
+                    bootstrap.Modal
+                        .getOrCreateInstance(overdueModal)
+                        .show();
+                }
+
+                return;
+            }
+
+            const bookingModalId =
+                button.dataset.bookingModal;
+
+            const bookingModal =
+                document.getElementById(bookingModalId);
+
+            if (bookingModal) {
+                bootstrap.Modal
+                    .getOrCreateInstance(bookingModal)
+                    .show();
+            }
+
+        });
+
+    });
+
+});
+</script>
 <!-- ============================================================
      NO RESULTS
      ============================================================ -->
@@ -590,5 +672,6 @@ if (event.data.type === 'booking-success') {
 </div>
 
 {% endif %}
+
 
 {% endblock %}
