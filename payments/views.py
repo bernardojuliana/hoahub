@@ -73,28 +73,38 @@ def my_payments(request):
     Shows the logged-in member's dues, payment history, and completed
     security-deposit refunds for both assets and amenity bookings.
     """
+
     user = request.user
 
     unpaid_dues = (
         Due.objects
-        .filter(member=user, is_paid=False)
+        .filter(
+            member=user,
+            is_paid=False,
+        )
         .prefetch_related('payments')
         .order_by('due_date')
     )
 
     paid_dues = (
         Due.objects
-        .filter(member=user, is_paid=True)
+        .filter(
+            member=user,
+            is_paid=True,
+        )
         .order_by('-due_date')
     )
 
     payment_history = (
-        Payment.objects
-        .filter(member=user)
-        .select_related('due')
-        .order_by('-date_submitted')
-    )
+    Payment.objects
+    .filter(member=user)
+    .select_related('due')
+    .order_by('-date_submitted')
+)
 
+    payment_paginator = Paginator(payment_history, 10)
+    payment_page_number = request.GET.get('payment_page')
+    payment_history = payment_paginator.get_page(payment_page_number)
     is_delinquent = unpaid_dues.filter(
         due_date__lt=timezone.localdate()
     ).exists()
@@ -102,98 +112,227 @@ def my_payments(request):
     # ---------------------------------------------------------
     # REFUND DETAILS
     # ---------------------------------------------------------
-    # Build refund_info directly on each paid Due, using the same
-    # source records that are updated when PayMongo confirms a refund.
-    # Lights/usage fees are NOT refunded; only the security deposit.
+    # Instead of querying BorrowRequest / Booking repeatedly
+    # inside every paid Due, collect the descriptions first.
+    # Then use grouped queries and lookup dictionaries.
+
+    borrow_request_ids = []
+    amenity_refund_keys = []
+
     for due in paid_dues:
+        description = (due.description or '').strip()
+
+        # -------------------------
+        # Asset security deposit
+        # -------------------------
+        borrow_match = re.search(
+            r'Borrow Request #(\d+)',
+            description
+        )
+
+        if borrow_match:
+            borrow_request_ids.append(
+                int(borrow_match.group(1))
+            )
+
+        # -------------------------
+        # Amenity booking security deposit
+        # -------------------------
+        booking_match = re.match(
+            r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+            description,
+        )
+
+        if booking_match:
+            amenity_name = booking_match.group(1).strip()
+            booking_date = booking_match.group(2)
+            booking_time = re.sub(
+                r'\s+',
+                ' ',
+                booking_match.group(3).strip()
+            )
+
+            amenity_refund_keys.append(
+                (
+                    amenity_name,
+                    booking_date,
+                    booking_time,
+                )
+            )
+
+    # ---------------------------------------------------------
+    # LOAD ASSET REFUNDS IN ONE QUERY
+    # ---------------------------------------------------------
+
+    asset_refunds = {}
+
+    if borrow_request_ids:
+        asset_refund_qs = (
+            BorrowRequest.objects
+            .filter(
+                id__in=borrow_request_ids,
+                member=user,
+                fee_type='SECURITY_DEPOSIT',
+                fee_status__in=[
+                    FeeStatus.RETURNED,
+                    FeeStatus.REFUNDED,
+                ],
+                deposit_returned_at__isnull=False,
+            )
+        )
+
+        for asset_refund in asset_refund_qs:
+            asset_refunds[asset_refund.id] = asset_refund
+
+    # ---------------------------------------------------------
+    # LOAD AMENITY REFUNDS IN ONE QUERY
+    # ---------------------------------------------------------
+
+    amenity_refunds = []
+
+    if amenity_refund_keys:
+        amenity_refunds = list(
+            Booking.objects
+            .filter(
+                member=user,
+                deposit_status__in=[
+                    'RETURNED',
+                    'REFUNDED',
+                ],
+                deposit_returned_at__isnull=False,
+            )
+            .select_related('amenity')
+            .order_by('-id')
+        )
+
+    # ---------------------------------------------------------
+    # ATTACH REFUND INFO
+    # ---------------------------------------------------------
+
+    for due in paid_dues:
+
         description = (due.description or '').strip()
         refund_info = None
 
         # -------------------------
         # Asset security deposit
         # -------------------------
-        borrow_match = re.search(r'Borrow Request #(\d+)', description)
+
+        borrow_match = re.search(
+            r'Borrow Request #(\d+)',
+            description
+        )
+
         if borrow_match:
-            borrow_request_id = int(borrow_match.group(1))
-            asset_refund = (
-                BorrowRequest.objects
-                .filter(
-                    id=borrow_request_id,
-                    member=user,
-                    fee_type='SECURITY_DEPOSIT',
-                    fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
-                    deposit_returned_at__isnull=False,
-                )
-                .first()
+            borrow_request_id = int(
+                borrow_match.group(1)
+            )
+
+            asset_refund = asset_refunds.get(
+                borrow_request_id
             )
 
             if asset_refund:
                 refund_info = {
                     'status': 'Refunded',
                     'amount': asset_refund.fee_amount,
-                    'method': asset_refund.deposit_return_method or 'PayMongo',
-                    'reference': asset_refund.deposit_return_reference or '',
+                    'method': (
+                        asset_refund.deposit_return_method
+                        or 'PayMongo'
+                    ),
+                    'reference': (
+                        asset_refund.deposit_return_reference
+                        or ''
+                    ),
                     'date': asset_refund.deposit_returned_at,
-                    'remarks': asset_refund.deposit_return_remarks or '',
+                    'remarks': (
+                        asset_refund.deposit_return_remarks
+                        or ''
+                    ),
                 }
 
         # -------------------------
         # Amenity booking security deposit
         # -------------------------
+
         if refund_info is None:
+
             booking_match = re.match(
                 r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
                 description,
             )
 
             if booking_match:
-                amenity_name = booking_match.group(1).strip()
-                booking_date = booking_match.group(2)
-                booking_time = re.sub(r'\s+', ' ', booking_match.group(3).strip())
 
-                # Match the exact member, amenity, date and displayed time.
-                # Do not use Due.amount for the refund: that includes the
-                # booking fee/lights fee. The refundable amount is only the
-                # amenity's security deposit.
-                booking_refunds = (
-                    Booking.objects
-                    .filter(
-                        member=user,
-                        amenity__name=amenity_name,
-                        booking_date=booking_date,
-                        deposit_status__in=['RETURNED', 'REFUNDED'],
-                        deposit_returned_at__isnull=False,
-                    )
-                    .select_related('amenity')
-                    .order_by('-id')
+                amenity_name = (
+                    booking_match.group(1).strip()
                 )
 
-                for booking in booking_refunds:
+                booking_date = (
+                    booking_match.group(2)
+                )
+
+                booking_time = re.sub(
+                    r'\s+',
+                    ' ',
+                    booking_match.group(3).strip()
+                )
+
+                # Match the exact member, amenity, date,
+                # and displayed time.
+                for booking in amenity_refunds:
+
+                    if booking.amenity.name != amenity_name:
+                        continue
+
+                    if str(booking.booking_date) != booking_date:
+                        continue
+
                     displayed_time = re.sub(
-                        r'\s+', ' ', booking.time_range_display().strip()
+                        r'\s+',
+                        ' ',
+                        booking.time_range_display().strip()
                     )
-                    if displayed_time == booking_time:
-                        refund_info = {
-                            'status': 'Refunded',
-                            'amount': booking.amenity.security_deposit,
-                            'method': booking.deposit_return_method or 'PayMongo',
-                            'reference': booking.deposit_return_reference or '',
-                            'date': booking.deposit_returned_at,
-                            'remarks': booking.deposit_return_remarks or '',
-                        }
-                        break
+
+                    if displayed_time != booking_time:
+                        continue
+
+                    refund_info = {
+                        'status': 'Refunded',
+                        'amount': (
+                            booking.amenity.security_deposit
+                        ),
+                        'method': (
+                            booking.deposit_return_method
+                            or 'PayMongo'
+                        ),
+                        'reference': (
+                            booking.deposit_return_reference
+                            or ''
+                        ),
+                        'date': booking.deposit_returned_at,
+                        'remarks': (
+                            booking.deposit_return_remarks
+                            or ''
+                        ),
+                    }
+
+                    break
 
         due.refund_info = refund_info
 
     update_member_good_standing(user)
 
-    return render(request, 'payments/my_payments.html', {
-        'unpaid_dues': unpaid_dues,
-        'paid_dues': paid_dues,
-        'payment_history': payment_history,
-        'is_delinquent': is_delinquent,
-    })
-
+    return render(
+        request,
+        'payments/my_payments.html',
+        {
+            'unpaid_dues': unpaid_dues,
+            'paid_dues': paid_dues,
+            'payment_history': payment_history,
+            'is_delinquent': is_delinquent,
+        }
+    )
 # --- SECTION: Member — Submit Payment ---
 # Purpose: Member uploads proof of payment for a specific due.
 
