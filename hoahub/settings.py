@@ -42,7 +42,7 @@ SECRET_KEY = config('SECRET_KEY')
 
 # NOTE: Set DEBUG = False before deploying to production!
 # When DEBUG is True, Django shows detailed error pages (useful for development only).
-DEBUG = config('DEBUG', default=True, cast=_cast_debug)
+DEBUG = config('DEBUG', default=False, cast=_cast_debug)
 
 # IMPORTANT: In production, list your domain here (e.g., ['yourdomain.com'])
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,hoahub.onrender.com,delnaciavillage.com, www.delnaciavillage.com').split(',')
