@@ -1224,9 +1224,34 @@
         <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
       </ul>
       <div class="sidebar-section-label">Finance</div>
+
       {% url 'payments:my_payments' as url_member_payments %}
+      {% url 'payments:monthly_dues_reminder' as url_member_monthly_dues %}
+
       <ul class="nav flex-column gap-1 mb-1">
-        <li><a href="{{ url_member_payments }}" class="nav-link {% if request.path == url_member_payments %}active{% endif %}"><i class="bi bi-credit-card"></i> My Payments</a></li>
+
+          <!-- My Payments -->
+          <li>
+              <a
+                  href="{{ url_member_payments }}"
+                  class="nav-link {% if request.path == url_member_payments %}active{% endif %}"
+              >
+                  <i class="bi bi-credit-card"></i>
+                  My Payments
+              </a>
+          </li>
+
+          <!-- Monthly Dues -->
+          <li>
+              <a
+                  href="{{ url_member_monthly_dues }}"
+                  class="nav-link {% if request.path == url_member_monthly_dues %}active{% endif %}"
+              >
+                  <i class="bi bi-calendar-event"></i>
+                  Monthly Dues
+              </a>
+          </li>
+
       </ul>
       
        <div class="sidebar-section-label">Facilities & Assets</div>
