@@ -31,7 +31,6 @@ from django.core.paginator import Paginator
 from django.core import signing
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.http import HttpResponse
 
 from .models import CustomUser, UserRole
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
@@ -293,7 +292,8 @@ def login_view(request):
                     f"You have {remaining_attempts} attempt(s) remaining before a 15-minute lockout."
                 )
 
-        return HttpResponse("LOGIN VIEW WORKS")
+    return render(request, 'accounts/login.html')
+
 
 # --- SECTION: Logout View ---
 # Purpose: Log the user out and redirect to the login page.
