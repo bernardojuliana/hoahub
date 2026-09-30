@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from .models import Activity
 from bookings.models import Booking
+from payments.models import Due
 
 
 @login_required
@@ -53,6 +54,45 @@ def my_activity(request):
                 title=title,
                 description=description,
                 status='Refunded',
+            )
+    
+    # Backfill dues into My Activities
+    user_dues = Due.objects.filter(
+        member=request.user
+    )
+
+    for due in user_dues:
+        due_title = f'{due.get_due_type_display()} Due'
+
+        if due.is_paid:
+            due_status = 'Paid'
+        elif due.is_overdue():
+            due_status = 'Overdue'
+        else:
+            due_status = 'Pending'
+
+        due_description = (
+            f'PHP {due.amount:,.2f} due on '
+            f'{due.due_date.strftime("%b %d, %Y")}.'
+        )
+
+        if due.description:
+            due_description += f' {due.description}'
+
+        exists = Activity.objects.filter(
+            user=request.user,
+            activity_type='DUES',
+            title=due_title,
+            description__icontains=f'PHP {due.amount:,.2f}',
+        ).exists()
+
+        if not exists:
+            Activity.objects.create(
+                user=request.user,
+                activity_type='DUES',
+                title=due_title,
+                description=due_description,
+                status=due_status,
             )
 
     activities = Activity.objects.filter(

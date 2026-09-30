@@ -26,6 +26,11 @@ app_name = 'payments'
 urlpatterns = [
     # --- Member URLs ---
     path('',                          views.my_payments,     name='my_payments'),
+    path(
+        'monthly-dues/',
+        views.monthly_dues_reminder,
+        name='monthly_dues_reminder'
+    ),
     path('submit/<int:due_id>/',      views.payment_submit,  name='payment_submit'),
     path('pay/<int:due_id>/', views.paymongo_checkout, name='paymongo_checkout'),
 

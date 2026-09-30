@@ -37,7 +37,7 @@ from decimal import Decimal, InvalidOperation
 from activity.models import Activity
 from bookings.models import Booking
 
-from .models import Due, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
+from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
@@ -330,6 +330,7 @@ def my_payments(request):
             'is_delinquent': is_delinquent,
         }
     )
+    
 # --- SECTION: Member — Submit Payment ---
 # Purpose: Member uploads proof of payment for a specific due.
 
@@ -1315,6 +1316,54 @@ def paymongo_webhook(request):
         status=200
     )
     
+@login_required
+def monthly_dues_reminder(request):
+    user = request.user
+    today = timezone.localdate()
+
+    monthly_dues = list(
+        Due.objects
+        .filter(
+            member=user,
+            due_type=DueType.MONTHLY,
+        )
+        .order_by('-due_date')
+    )
+
+    for due in monthly_dues:
+        if due.is_paid:
+            due.reminder_status = 'Paid'
+            due.reminder_class = 'success'
+
+        elif due.due_date < today:
+            days_overdue = (today - due.due_date).days
+
+            due.reminder_status = (
+                f'Overdue — {days_overdue} '
+                f'{"day" if days_overdue == 1 else "days"} overdue'
+            )
+            due.reminder_class = 'danger'
+
+        elif due.due_date == today:
+            due.reminder_status = 'Due Today'
+            due.reminder_class = 'danger'
+
+        else:
+            days_left = (due.due_date - today).days
+
+            if days_left == 1:
+                due.reminder_status = 'Due Tomorrow'
+                due.reminder_class = 'warning'
+            else:
+                due.reminder_status = (
+                    f'Due Soon — {days_left} days left'
+                )
+                due.reminder_class = 'warning'
+
+    return render(request, 'payments/monthly_dues.html', {
+        'monthly_dues': monthly_dues,
+        'today': today,
+    })
 # ============================================================
 # ADMIN VIEWS
 # ============================================================

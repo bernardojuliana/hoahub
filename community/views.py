@@ -353,12 +353,12 @@ def donations_list(request):
 
 @login_required
 def notifications_list(request):
-    # Admin notification bar/page: sync successful amenity payments
-    # that are already marked Paid in Dues Management.
-    if request.user.role == UserRole.ADMIN:
-        sync_missing_admin_payment_notifications()
+    notifications_qs = (
+        Notification.objects
+        .filter(recipient=request.user)
+        .order_by('-date_created', '-id')
+    )
 
-    notifications_qs = Notification.objects.filter(recipient=request.user)
     paginator = Paginator(notifications_qs, 15)
     page_obj = paginator.get_page(request.GET.get('page'))
 
@@ -371,7 +371,6 @@ def notifications_list(request):
         'notifications': page_obj,
         'page_obj': page_obj,
     })
-
 
 # --- SECTION: Admin — Log New Donation ---
 

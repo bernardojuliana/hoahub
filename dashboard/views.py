@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.db.models import Q
 
 from accounts.models import CustomUser, UserRole
-from payments.models import Due, Payment, PaymentStatus
+from payments.models import Due, DueType,Payment, PaymentStatus
 from assets.models import Asset, BorrowRequest, BorrowStatus
 from bookings.models import Booking, BookingStatus
 
@@ -429,8 +429,32 @@ def dashboard_home(request):
                 is_paid=False,
             )
         )
+        
+        
 
         unpaid_dues_count = len(unpaid_dues)
+        
+        monthly_due = next(
+            (
+                due for due in unpaid_dues
+                if due.due_type == DueType.MONTHLY
+            ),
+            None
+        )
+        
+        monthly_due_days_left = None
+        monthly_due_days_overdue = None
+
+        if monthly_due:
+            monthly_due_days_left = (
+                monthly_due.due_date - today
+            ).days
+
+            if monthly_due_days_left < 0:
+                monthly_due_days_overdue = abs(
+                    monthly_due_days_left
+                )
+                
 
         # ----------------------------------------------------
         # DELINQUENCY
@@ -442,6 +466,18 @@ def dashboard_home(request):
                 due.is_overdue()
                 for due in unpaid_dues
             )
+        )
+        
+        # ====================================================
+        # RECENT ANNOUNCEMENTS
+        # ====================================================
+
+        from community.models import Announcement, AnnouncementStatus
+
+        recent_announcements = (
+            Announcement.objects
+            .filter(status=AnnouncementStatus.PUBLISHED)
+            .order_by('-date_created')[:5]
         )
 
         # ====================================================
@@ -683,6 +719,18 @@ def dashboard_home(request):
 
                 'is_delinquent':
                     is_delinquent,
+                
+                'monthly_due':
+                    monthly_due,
+                'monthly_due_days_left': 
+                    monthly_due_days_left,
+
+                'monthly_due_days_overdue':
+                    monthly_due_days_overdue,
+                
+                'recent_announcements':
+                    recent_announcements,
+
 
                 'calendar_events':
                     json.dumps(calendar_events),
