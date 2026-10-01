@@ -1441,8 +1441,12 @@ def admin_dues_list(request):
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
+    type_filter = request.GET.get('type', '')
 
     dues_qs = Due.objects.select_related('member').order_by('-date_created')
+
+    if type_filter:
+        dues_qs = dues_qs.filter(due_type=type_filter)
     refresh_good_standing_for_all_members()
 
     if member_filter:
@@ -1546,6 +1550,7 @@ def admin_dues_list(request):
         'members': members,
         'member_filter': member_filter,
         'status_filter': status_filter,
+        'type_filter': type_filter,
         'refund_info': refund_info,
     })
 
