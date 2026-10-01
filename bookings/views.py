@@ -513,7 +513,7 @@ def booking_submit(request, amenity_id):
                     amenity.security_deposit
                     and amenity.security_deposit > 0
                 ):
-                    booking.deposit_status = 'PENDING'
+                    booking.deposit_status = 'NOT_REQUIRED'
                     booking.save()
                 
                 Activity.objects.create(
