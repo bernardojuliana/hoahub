@@ -27,32 +27,53 @@
     </a>
   </div>
 </div>
-
 <!-- Filters -->
 <form method="get" class="row g-2 mb-4">
-  <div class="col-md-4">
+
+  <div class="col-md-3">
     <select name="member" class="form-select form-select-sm">
       <option value="">All Members</option>
       {% for member in members %}
-      <option value="{{ member.id }}" {% if member_filter == member.id|stringformat:"s" %}selected{% endif %}>
+      <option value="{{ member.id }}"
+        {% if member_filter == member.id|stringformat:"s" %}selected{% endif %}>
         {{ member.get_full_name|default:member.username }}
       </option>
       {% endfor %}
     </select>
   </div>
+
   <div class="col-md-3">
+    <select name="type" class="form-select form-select-sm">
+      <option value="">All Due Types</option>
+      <option value="MONTHLY" {% if type_filter == 'MONTHLY' %}selected{% endif %}>Monthly Dues</option>
+      <option value="AMENITY" {% if type_filter == 'AMENITY' %}selected{% endif %}>Amenity Fee</option>
+      <option value="PARKING" {% if type_filter == 'PARKING' %}selected{% endif %}>Parking Fee</option>
+      <option value="SPECIAL" {% if type_filter == 'SPECIAL' %}selected{% endif %}>Special Assessment</option>
+      <option value="OTHER" {% if type_filter == 'OTHER' %}selected{% endif %}>Other</option>
+    </select>
+  </div>
+
+  <div class="col-md-2">
     <select name="status" class="form-select form-select-sm">
       <option value="">All Statuses</option>
       <option value="unpaid" {% if status_filter == 'unpaid' %}selected{% endif %}>Unpaid</option>
-      <option value="paid"   {% if status_filter == 'paid'   %}selected{% endif %}>Paid</option>
+      <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
     </select>
   </div>
+
   <div class="col-md-2">
-    <button type="submit" class="btn btn-secondary btn-sm w-100">Filter</button>
+    <button type="submit" class="btn btn-secondary btn-sm w-100">
+      Filter
+    </button>
   </div>
+
   <div class="col-md-2">
-    <a href="{% url 'payments:admin_dues_list' %}" class="btn btn-outline-secondary btn-sm w-100">Clear</a>
+    <a href="{% url 'payments:admin_dues_list' %}"
+       class="btn btn-outline-secondary btn-sm w-100">
+      Clear
+    </a>
   </div>
+
 </form>
 
 {% if dues %}
