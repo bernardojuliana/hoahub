@@ -1,0 +1,278 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Verify OTP | DNV4</title>
+
+  <link
+    rel="icon"
+    type="image/png"
+    href="{% static 'images/house-icon.png' %}?v=3"
+  >
+
+  <link
+    rel="stylesheet"
+    href="{% static 'css/bootstrap.min.css' %}"
+  >
+
+  <link
+    rel="stylesheet"
+    href="{% static 'css/bootstrap-icons.min.css' %}"
+  >
+
+  <style>
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background:
+        url("{% static 'HOA.png' %}")
+        center / cover no-repeat;
+
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+
+      position: fixed;
+      inset: 0;
+
+      background: rgba(15, 30, 55, 0.55);
+
+      z-index: 0;
+    }
+
+    .otp-card {
+      width: min(400px, calc(100vw - 32px));
+
+      position: relative;
+      z-index: 1;
+
+      padding: 2rem 1.5rem;
+
+      background: rgba(255, 255, 255, 0.94);
+
+      border-radius: 14px;
+
+      box-shadow:
+        0 15px 35px rgba(0, 0, 0, 0.18);
+
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+    }
+
+    .otp-icon {
+      font-size: 2.5rem;
+    }
+
+    .otp-input {
+      text-align: center;
+
+      font-size: 1.5rem;
+
+      font-weight: 700;
+
+      letter-spacing: 0.5rem;
+    }
+
+    .otp-input::placeholder {
+      letter-spacing: 0.3rem;
+    }
+
+    @media (max-width: 400px) {
+
+      .otp-card {
+        width: 100vw;
+        min-height: 100dvh;
+
+        border-radius: 0;
+
+        display: flex;
+        align-items: center;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div class="otp-card">
+
+    <div class="w-100">
+
+      <!-- Header -->
+
+      <div class="text-center mb-4">
+
+        <i
+          class="bi bi-shield-lock-fill text-primary otp-icon"
+        ></i>
+
+        <h4 class="fw-bold mt-2 mb-1">
+          Verify Your Login
+        </h4>
+
+        <p class="text-muted small mb-0">
+          We sent a one-time password to
+        </p>
+
+        <p class="fw-semibold mb-0">
+          {{ masked_phone }}
+        </p>
+
+      </div>
+
+
+      <!-- Messages -->
+
+      {% if messages %}
+
+        {% for message in messages %}
+
+          <div
+            class="alert alert-{{ message.tags }} py-2 small"
+            role="alert"
+          >
+            {{ message }}
+          </div>
+
+        {% endfor %}
+
+      {% endif %}
+
+
+      <!-- OTP Form -->
+
+      <form
+        method="post"
+        action="{% url 'accounts:verify_otp' %}"
+      >
+
+        {% csrf_token %}
+
+        <div class="mb-3">
+
+          <label
+            for="otp"
+            class="form-label fw-semibold"
+          >
+            Enter OTP
+          </label>
+
+          <input
+            type="text"
+            id="otp"
+            name="otp"
+            class="form-control otp-input"
+            placeholder="••••••"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            required
+            autofocus
+          >
+
+        </div>
+
+
+        <div class="d-grid mb-3">
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+          >
+
+            <i class="bi bi-check-circle me-1"></i>
+
+            Verify OTP
+
+          </button>
+
+        </div>
+
+      </form>
+
+
+      <!-- Resend -->
+
+      <div class="text-center">
+
+        <p class="small text-muted mb-2">
+          Didn't receive the code?
+        </p>
+
+        <form
+          method="post"
+          action="{% url 'accounts:resend_otp' %}"
+        >
+
+          {% csrf_token %}
+
+          <button
+            type="submit"
+            class="btn btn-link btn-sm text-decoration-none"
+          >
+
+            <i class="bi bi-arrow-clockwise me-1"></i>
+
+            Resend OTP
+
+          </button>
+
+        </form>
+
+      </div>
+
+
+      <hr>
+
+      <div class="text-center">
+
+        <a
+          href="{% url 'accounts:login' %}"
+          class="small text-muted text-decoration-none"
+        >
+
+          <i class="bi bi-arrow-left me-1"></i>
+
+          Back to Login
+
+        </a>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
+</body>
+
+</html>

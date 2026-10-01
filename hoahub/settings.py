@@ -135,6 +135,23 @@ PAYMONGO_WEBHOOK_SECRET = config('PAYMONGO_WEBHOOK_SECRET', default='')
 import os
 RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
+SEMAPHORE_API_KEY = config('SEMAPHORE_API_KEY', default='')
+SEMAPHORE_SENDERNAME = config(
+    'SEMAPHORE_SENDERNAME',
+    default='DNV4'
+)
+
+IPROG_SMS_API_TOKEN = config(
+    'IPROG_SMS_API_TOKEN',
+    default=''
+)
+
+REQUIRE_LOGIN_OTP = config(
+    'REQUIRE_LOGIN_OTP',
+    default=True,
+    cast=bool
+)
+
 # --- SECTION: Database ---
 # Purpose: Connect Django to MySQL using credentials stored in .env file.
 # NOTE: We use mysqlclient as the database adapter (installed in requirements.txt)
