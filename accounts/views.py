@@ -28,6 +28,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils import timezone
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.core import signing
@@ -132,6 +133,35 @@ def register_view(request):
         form = RegistrationForm()
 
     return render(request, 'accounts/register.html', {'form': form})
+
+
+@login_required
+def delete_account(request):
+    if request.method == "POST":
+        user = request.user
+
+        user.is_deleted = True
+        user.deleted_at = timezone.now()
+        user.is_active = False
+        user.save(
+            update_fields=[
+                "is_deleted",
+                "deleted_at",
+                "is_active",
+            ]
+        )
+
+        logout(request)
+
+        messages.success(
+            request,
+            "Your account has been deleted. "
+            "Your bookings and transaction history have been retained."
+        )
+
+        return redirect("accounts:login")
+
+    return redirect("accounts:profile")
 
 
 # --- SECTION: Email Verification View ---
@@ -558,6 +588,17 @@ def login_view(request):
 
         if user is not None:
 
+            # ---------------------------------
+            # Deleted account check
+            # ---------------------------------
+
+            if user.is_deleted:
+                messages.error(
+                    request,
+                    "This account has been deleted and can no longer be used."
+                )
+                return redirect('accounts:login')
+            
             # Clear failed login attempts.
             cache.delete(_locked_key)
             cache.delete(_attempts_key)
@@ -681,8 +722,25 @@ def login_view(request):
                     username=username
                 )
 
-                if matched.is_approved and not matched.is_active:
+                if matched.is_deleted:
 
+                    messages.error(
+                        request,
+                        "This account has been deleted and can no longer be used."
+                    )
+
+                    return redirect('accounts:login')
+
+                elif matched.is_approved and not matched.is_active:
+
+                    messages.error(
+                        request,
+                        "Your account has been suspended. "
+                        "Please contact the HOA administrator "
+                        "for assistance."
+                    )
+
+                    return redirect('accounts:login')
                     messages.error(
                         request,
                         "Your account has been suspended. "
@@ -859,6 +917,7 @@ def pending_approvals_view(request):
         is_approved=False,
         is_active=False,
         email_verified=True,
+        is_deleted=False,
     ).order_by('date_joined')
 
     # All users tab dataset
@@ -897,17 +956,34 @@ def pending_approvals_view(request):
 def approve_user_view(request, user_id):
     """
     Admin approves a specific user account.
-    Sets is_approved=True and is_active=True so they can log in.
+
+    Deleted accounts cannot be approved or reactivated.
     """
 
     if request.method == 'POST':
-        # get_object_or_404 safely fetches the user, or shows a 404 if not found
-        user_to_approve = get_object_or_404(CustomUser, id=user_id)
+        user_to_approve = get_object_or_404(
+            CustomUser,
+            id=user_id
+        )
+
+        # Deleted accounts must remain disabled.
+        if user_to_approve.is_deleted:
+            messages.error(
+                request,
+                "This account was deleted and cannot be reactivated."
+            )
+            return redirect('accounts:pending_approvals')
 
         # Activate the account
         user_to_approve.is_approved = True
         user_to_approve.is_active = True
-        user_to_approve.save()
+        user_to_approve.save(
+            update_fields=[
+                'is_approved',
+                'is_active'
+            ]
+        )
+
         notify_user(
             user_to_approve,
             "Account approved",
@@ -922,7 +998,6 @@ def approve_user_view(request, user_id):
         )
 
     return redirect('accounts:pending_approvals')
-
 
 # --- SECTION: Admin — Suspend User ---
 # Purpose: Admin suspends an approved user, preventing login without deleting their account.
@@ -944,13 +1019,31 @@ def suspend_user_view(request, user_id):
 @admin_required
 def unsuspend_user_view(request, user_id):
     if request.method == 'POST':
-        user_to_unsuspend = get_object_or_404(CustomUser, id=user_id, is_approved=True)
-        name = user_to_unsuspend.get_full_name() or user_to_unsuspend.username
-        user_to_unsuspend.is_active = True
-        user_to_unsuspend.save()
-        messages.success(request, f"{name}'s account has been reactivated.")
-    return redirect('accounts:pending_approvals')
+        user_to_unsuspend = get_object_or_404(
+            CustomUser,
+            id=user_id,
+            is_approved=True
+        )
 
+        # Deleted accounts must remain disabled.
+        if user_to_unsuspend.is_deleted:
+            messages.error(
+                request,
+                "This account was deleted and cannot be reactivated."
+            )
+            return redirect('accounts:pending_approvals')
+
+        name = user_to_unsuspend.get_full_name() or user_to_unsuspend.username
+
+        user_to_unsuspend.is_active = True
+        user_to_unsuspend.save(update_fields=['is_active'])
+
+        messages.success(
+            request,
+            f"{name}'s account has been reactivated."
+        )
+
+    return redirect('accounts:pending_approvals')
 
 # --- SECTION: Admin — User Detail ---
 # Purpose: Show admin a read-only profile page for any approved user.

@@ -941,7 +941,6 @@
       </button>
       <div class="sidebar-brand">
         <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
-          <i class="bi bi-house-fill fs-5"></i>
           <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
         </a>
         <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Admin Panel</div>
@@ -1091,57 +1090,8 @@
       <i class="bi bi-list"></i>
     </button>
     
-    <a href="{% url 'dashboard:home' %}"
-    class="text-secondary d-flex align-items-center text-decoration-none"
-    title="Go to Dashboard">
-    <i class="bi bi-house"></i>
-  </a>
-  
-  <span class="text-secondary">/</span>
-  
-  {% if request.path == '/dashboard/home/' %}
-  
-  <a href="{% url 'dashboard:home' %}"
-  class="text-secondary text-decoration-none">
-  Dashboard
-</a>
+    
 
-{% elif '/payments/' in request.path %}
-
-<a href="{% url 'payments:my_payments' %}"
-class="text-secondary text-decoration-none">
-Payments
-</a>
-
-{% elif '/bookings/' in request.path %}
-
-<a href="{% url 'bookings:amenity_list' %}"
-class="text-secondary text-decoration-none">
-Bookings
-</a>
-
-{% elif '/assets/' in request.path %}
-
-<a href="{% url 'assets:asset_list' %}"
-class="text-secondary text-decoration-none">
-Assets
-</a>
-
-{% elif '/activity/' in request.path %}
-
-<a href="{% url 'activity:my_activity' %}"
-class="text-secondary text-decoration-none">
-My Activity
-</a>
-
-{% elif '/accounts/profile/' in request.path %}
-
-<a href="{% url 'accounts:profile' %}"
-class="text-secondary text-decoration-none">
-Profile
-</a>
-
-{% endif %}
 </div>
 <div class="d-flex align-items-center gap-2">
   <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -1189,7 +1139,6 @@ Profile
         </button>
         <div class="sidebar-brand">
           <a href="{% url 'dashboard:home' %}" class="text-white text-decoration-none d-flex align-items-center gap-2">
-            <i class="bi bi-house-fill fs-5"></i>
             <span class="fw-bold" style="font-size:1rem;">DNV4 </span>
           </a>
           <div class="mt-1" style="font-size:0.68rem;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.1em;">Member Portal</div>
@@ -1339,59 +1288,7 @@ Profile
       <i class="bi bi-list"></i>
     </button>
     
-    <a href="{% url 'dashboard:home' %}"
-    class="text-secondary d-flex align-items-center text-decoration-none"
-    title="Go to Dashboard">
-    <i class="bi bi-house"></i>
-  </a>
-  
-  <span class="text-secondary">/</span>
-  
-  
-  {% if request.path == '/dashboard/home/' %}
-  
-  <a href="{% url 'dashboard:home' %}"
-  class="text-secondary text-decoration-none">
-  Dashboard
-</a>
-
-{% elif '/payments/' in request.path %}
-
-<a href="{% url 'payments:my_payments' %}"
-class="text-secondary text-decoration-none">
-Payments
-</a>
-
-{% elif '/bookings/' in request.path %}
-
-<a href="{% url 'bookings:amenity_list' %}"
-class="text-secondary text-decoration-none">
-Bookings
-</a>
-
-{% elif '/assets/' in request.path %}
-
-<a href="{% url 'assets:asset_list' %}"
-class="text-secondary text-decoration-none">
-Assets
-</a>
-
-{% elif '/activity/' in request.path %}
-
-<a href="{% url 'activity:my_activity' %}"
-class="text-secondary text-decoration-none">
-My Activity
-</a>
-
-{% elif '/accounts/profile/' in request.path %}
-
-<a href="{% url 'accounts:profile' %}"
-class="text-secondary text-decoration-none">
-Profile
-</a>
-
-{% endif %}
-
+    
 </div>
 
 <!-- RIGHT SIDE -->

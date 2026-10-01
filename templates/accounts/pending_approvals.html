@@ -188,7 +188,11 @@
               <td>{{ member.contact_number|default:"—" }}</td>
               <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
               <td>
-                {% if member.is_active %}
+                {% if member.is_deleted %}
+                  <span class="badge bg-dark">
+                    <i class="bi bi-trash3 me-1"></i>Deleted
+                  </span>
+                {% elif member.is_active %}
                   <span class="badge bg-success">Active</span>
                 {% else %}
                   <span class="badge bg-danger">Suspended</span>
@@ -219,28 +223,43 @@
                     <li><hr class="dropdown-divider"></li>
 
                     <!-- Suspend / Activate -->
-                    {% if member.is_active %}
-                    <li>
-                      <form method="post" action="{% url 'accounts:suspend_user' member.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="dropdown-item text-warning"
-                                onclick="return confirm('Suspend {{ member.get_full_name|default:member.username }}\'s account? They will no longer be able to log in.')">
-                          <i class="bi bi-slash-circle me-2"></i>Suspend Account
-                        </button>
-                      </form>
-                    </li>
-                    {% else %}
-                    <li>
-                      <form method="post" action="{% url 'accounts:unsuspend_user' member.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="dropdown-item text-success"
-                                onclick="return confirm('Reactivate {{ member.get_full_name|default:member.username }}\'s account?')">
-                          <i class="bi bi-check-circle me-2"></i>Activate Account
-                        </button>
-                      </form>
-                    </li>
-                    {% endif %}
+                    {% if member.is_deleted %}
 
+                      <li>
+                        <span class="dropdown-item text-muted">
+                          <i class="bi bi-trash3 me-2"></i>Account Deleted
+                        </span>
+                      </li>
+
+                    {% elif member.is_active %}
+
+                      <li>
+                        <form method="post" action="{% url 'accounts:suspend_user' member.id %}">
+                          {% csrf_token %}
+                          <button
+                            type="submit"
+                            class="dropdown-item text-warning"
+                            onclick="return confirm('Suspend {{ member.get_full_name|default:member.username }}\'s account? They will no longer be able to log in.')">
+                            <i class="bi bi-slash-circle me-2"></i>Suspend Account
+                          </button>
+                        </form>
+                      </li>
+
+                    {% else %}
+
+                      <li>
+                        <form method="post" action="{% url 'accounts:unsuspend_user' member.id %}">
+                          {% csrf_token %}
+                          <button
+                            type="submit"
+                            class="dropdown-item text-success"
+                            onclick="return confirm('Reactivate {{ member.get_full_name|default:member.username }}\'s account?')">
+                            <i class="bi bi-check-circle me-2"></i>Activate Account
+                          </button>
+                        </form>
+                      </li>
+
+                    {% endif %}
                   </ul>
                 </div>
               </td>

@@ -132,6 +132,17 @@ class CustomUser(AbstractUser):
         default=False,
         help_text="Admin must approve this account before the user can log in"
     )
+        # Account deletion — keeps all historical records
+    is_deleted = models.BooleanField(
+        default=False,
+        help_text="Marks the account as deleted without removing historical records"
+    )
+
+    deleted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Date and time when the account was deleted"
+    )
 
     # Profile picture — displayed in the navbar and profile page
     # IMPORTANT: Only jpg, png allowed — validated in forms.py

@@ -212,6 +212,25 @@
         <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-secondary">
           <i class="bi bi-key me-1"></i> Change Password
         </a>
+        <hr class="my-4">
+
+        <!-- Delete Account -->
+        <h6 class="fw-bold mb-3 text-danger">
+          <i class="bi bi-person-x me-2"></i>Delete Account
+        </h6>
+
+        <p class="text-muted small mb-3">
+          Deleting your account will disable your login access.
+          Your bookings, payments, transactions, and other historical records will be retained.
+        </p>
+
+        <form method="post" action="{% url 'accounts:delete_account' %}"
+              onsubmit="return confirm('Are you sure you want to delete your account? Your bookings and transaction history will be retained, but you will no longer be able to log in.');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger">
+            <i class="bi bi-trash3 me-1"></i> Delete My Account
+          </button>
+        </form>
 
       </div>
     </div>

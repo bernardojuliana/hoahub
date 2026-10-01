@@ -132,9 +132,7 @@ PAYMONGO_SECRET_KEY = config('PAYMONGO_SECRET_KEY', default='')
 PAYMONGO_PUBLIC_KEY = config('PAYMONGO_PUBLIC_KEY', default='')
 PAYMONGO_WEBHOOK_SECRET = config('PAYMONGO_WEBHOOK_SECRET', default='')
 
-import os
-RESEND_API_KEY = os.getenv("RESEND_API_KEY")
-
+RESEND_API_KEY = config('RESEND_API_KEY', default='')
 SEMAPHORE_API_KEY = config('SEMAPHORE_API_KEY', default='')
 SEMAPHORE_SENDERNAME = config(
     'SEMAPHORE_SENDERNAME',
@@ -254,17 +252,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # --- SECTION: Email Settings ---
-# Purpose: Configure Django to send emails via Gmail SMTP for forgot-password resets.
-# IMPORTANT: Fill in EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in your .env file.
-#            Use a Gmail App Password — NOT your regular Gmail password.
-EMAIL_BACKEND   = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST      = 'smtp.gmail.com'
-EMAIL_PORT      = 587
-EMAIL_USE_TLS   = True   # TLS encrypts the connection to Gmail's SMTP server
-EMAIL_HOST_USER     = config('EMAIL_HOST_USER',     default='')
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL  = config('DEFAULT_FROM_EMAIL',  default='HOA Hub <noreply@hoahub.com>')
+# Use Resend API for Django emails such as password reset.
 
+EMAIL_BACKEND = 'accounts.email_backend.ResendEmailBackend'
+
+DEFAULT_FROM_EMAIL = 'HOA Hub <no-reply@delnaciavillage.com>'
 # NOTE: In development you can swap the backend above to this line to print
 #       emails to the terminal console instead of actually sending them:
 #       EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

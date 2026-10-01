@@ -35,6 +35,11 @@ urlpatterns = [
         views.resend_otp_view,
         name='resend_otp'
     ),
+    path(
+    "delete-account/",
+    views.delete_account,
+    name="delete_account",
+),
 
     path('logout/',   views.logout_view, name='logout'),
     path('register/', views.register_view, name='register'),

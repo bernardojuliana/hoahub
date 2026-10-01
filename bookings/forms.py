@@ -10,6 +10,7 @@ Defines forms for:
 """
 
 from django import forms
+from datetime import datetime
 from django.utils import timezone
 
 from .models import Amenity, Booking, BookingStatus
@@ -109,27 +110,30 @@ class AmenityForm(forms.ModelForm):
             
 
             
-            'free_start_time': forms.TimeInput(
-                attrs={
-                    'class': 'form-control',
-                    'type': 'time',
-                }
+            'free_start_time': forms.Select(
+                attrs={'class': 'form-select'}
             ),
 
-            'free_end_time': forms.TimeInput(
-                attrs={
-                    'class': 'form-control',
-                    'type': 'time',
-                }
+            'free_end_time': forms.Select(
+                attrs={'class': 'form-select'}
+            ),
+
+            'available_from': forms.Select(
+                attrs={'class': 'form-select'}
+            ),
+
+            'available_until': forms.Select(
+                attrs={'class': 'form-select'}
             ),
             
-            'available_from': forms.TimeInput(
-                attrs={'class': 'form-control', 'type': 'time'}
+            'available_from': forms.Select(
+                attrs={'class': 'form-select'}
             ),
 
-            'available_until': forms.TimeInput(
-                attrs={'class': 'form-control', 'type': 'time'}
+            'available_until': forms.Select(
+                attrs={'class': 'form-select'}
             ),
+            
             'policies': forms.Textarea(
                 attrs={
                     'class': 'form-control',
@@ -152,7 +156,33 @@ class AmenityForm(forms.ModelForm):
                 }
             ),
         }
+        
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
 
+        time_choices = [('', 'Select time')]
+
+        for hour in range(6, 23):
+            value = f'{hour:02d}:00'
+
+            if hour < 12:
+                display_hour = hour
+                period = 'AM'
+            elif hour == 12:
+                display_hour = 12
+                period = 'PM'
+            else:
+                display_hour = hour - 12
+                period = 'PM'
+
+            time_choices.append(
+                (value, f'{display_hour}:00 {period}')
+            )
+
+        self.fields['free_start_time'].widget.choices = time_choices
+        self.fields['free_end_time'].widget.choices = time_choices
+        self.fields['available_from'].widget.choices = time_choices
+        self.fields['available_until'].widget.choices = time_choices
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
@@ -227,12 +257,63 @@ class BookingForm(forms.ModelForm):
         }
 
     def __init__(self, *args, amenity=None, **kwargs):
-        """
-        Store the amenity so we can validate booking conflicts.
-        """
         self.amenity = amenity
         super().__init__(*args, **kwargs)
 
+        choices = [('', 'Select time')]
+
+        if (
+            self.amenity
+            and self.amenity.available_from
+            and self.amenity.available_until
+        ):
+            first_hour = self.amenity.available_from.hour
+
+            if self.amenity.available_from.minute > 0:
+                first_hour += 1
+
+            last_hour = self.amenity.available_until.hour
+
+            for hour in range(first_hour, last_hour + 1):
+                value = f'{hour:02d}:00'
+
+                label_hour = hour % 12 or 12
+                suffix = 'AM' if hour < 12 else 'PM'
+                label = f'{label_hour}:00 {suffix}'
+
+                choices.append((value, label))
+        else:
+            for hour in range(24):
+                value = f'{hour:02d}:00'
+
+                label_hour = hour % 12 or 12
+                suffix = 'AM' if hour < 12 else 'PM'
+                label = f'{label_hour}:00 {suffix}'
+
+                choices.append((value, label))
+
+        def to_time(value):
+            if not value:
+                return None
+            return datetime.strptime(value, '%H:%M').time()
+
+        self.fields['start_time'] = forms.TypedChoiceField(
+            choices=choices,
+            coerce=to_time,
+            required=True,
+            widget=forms.Select(
+                attrs={'class': 'form-control'}
+            )
+        )
+
+        self.fields['end_time'] = forms.TypedChoiceField(
+            choices=choices,
+            coerce=to_time,
+            required=True,
+            widget=forms.Select(
+                attrs={'class': 'form-control'}
+            )
+        )
     def clean_booking_date(self):
         """
         Booking date must be today or in the future.

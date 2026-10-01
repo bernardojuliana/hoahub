@@ -13,6 +13,7 @@ from django.urls import path, include
 from django.shortcuts import redirect
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from hoahub.hcheck import hv
 
 
@@ -25,6 +26,7 @@ handler404 = 'django.views.defaults.page_not_found'
 # --- SECTION: URL Patterns ---
 urlpatterns = [
 
+    path('favicon.ico', RedirectView.as_view(url=static('images/house-icon.png'))),
     # Django's built-in admin panel
     path('admin/', admin.site.urls),
 
