@@ -63,6 +63,7 @@ from payments.models import (
     Due,
     DueType,
     PayMongoTransaction,
+    PayMongoTransactionStatus,
 
 )
 
@@ -225,9 +226,46 @@ def auto_cancel_pending_bookings():
         if now >= booking_start:
 
             booking.status = BookingStatus.CANCELLED
-            booking.save(
-                update_fields=['status']
+            booking.save(update_fields=['status'])
+
+            # ---------------------------------------------------------
+            # CANCEL UNPAID AMENITY DUE / PAYMONGO TRANSACTION
+            # ---------------------------------------------------------
+            # If the booking was cancelled before payment was completed,
+            # the member must no longer be asked to pay for this booking.
+
+            booking_description = (
+                f"Amenity booking: "
+                f"{booking.amenity.name} "
+                f"on "
+                f"{booking.booking_date} "
+                f"({booking.time_range_display()})"
             )
+
+            unpaid_booking_due = (
+                Due.objects
+                .filter(
+                    member=booking.member,
+                    due_type=DueType.AMENITY,
+                    description=booking_description,
+                    is_paid=False,
+                )
+                .first()
+            )
+
+            if unpaid_booking_due:
+
+                # Cancel any pending PayMongo checkout linked to this Due.
+                PayMongoTransaction.objects.filter(
+                    due=unpaid_booking_due,
+                    member=booking.member,
+                    status=PayMongoTransactionStatus.PENDING,
+                ).update(
+                    status=PayMongoTransactionStatus.CANCELLED
+                )
+
+                # Remove the unpaid Due because the booking itself was cancelled.
+                unpaid_booking_due.delete()
             
 
             Activity.objects.create(

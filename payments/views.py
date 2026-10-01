@@ -40,7 +40,12 @@ from bookings.models import Booking
 from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
-from .services import generate_monthly_dues, update_member_good_standing, refresh_good_standing_for_all_members
+from .services import (
+    generate_monthly_dues,
+    update_unpaid_monthly_dues,
+    update_member_good_standing,
+    refresh_good_standing_for_all_members,
+)
 from accounts.models import UserRole, CustomUser
 from community.services import notify_admins, notify_user
 
@@ -1640,16 +1645,45 @@ def admin_payment_settings(request):
     settings_obj = PaymentSettings.get()
 
     if request.method == 'POST':
-        form = PaymentSettingsForm(request.POST, request.FILES, instance=settings_obj)
+        form = PaymentSettingsForm(
+            request.POST,
+            request.FILES,
+            instance=settings_obj
+        )
+
         if form.is_valid():
+
+            # Save the new admin settings first.
             form.save()
-            messages.success(request, "Payment settings updated successfully.")
+
+            # Automatically update existing unpaid monthly dues.
+            updated_count = update_unpaid_monthly_dues()
+
+            if updated_count:
+                messages.success(
+                    request,
+                    (
+                        f"Payment settings updated successfully. "
+                        f"{updated_count} unpaid monthly due(s) "
+                        f"were automatically updated."
+                    )
+                )
+            else:
+                messages.success(
+                    request,
+                    "Payment settings updated successfully."
+                )
+
             return redirect('payments:admin_payment_settings')
+
     else:
         form = PaymentSettingsForm(instance=settings_obj)
 
-    return render(request, 'payments/admin_payment_settings.html', {'form': form})
-
+    return render(
+        request,
+        'payments/admin_payment_settings.html',
+        {'form': form}
+    )
 
 # --- SECTION: Admin — Reject Payment ---
 # Purpose: Admin rejects the payment submission — member must resubmit.
