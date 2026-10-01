@@ -4,13 +4,6 @@
 
 {% block content %}
 
-<!-- Back Button -->
-<div class="mb-4">
-  <a href="{% url 'accounts:pending_approvals' %}?tab=all" class="btn btn-outline-secondary btn-sm">
-    <i class="bi bi-arrow-left me-1"></i>Back to All Users
-  </a>
-</div>
-
 <!-- Page Header -->
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
@@ -20,7 +13,9 @@
     <p class="text-muted small mb-0">Read-only view of this member's account</p>
   </div>
   <!-- Status Badge -->
-  {% if target_user.is_active %}
+  {% if target_user.is_deleted %}
+    <span class="badge bg-dark fs-6">Deleted</span>
+  {% elif target_user.is_active %}
     <span class="badge bg-success fs-6">Active</span>
   {% else %}
     <span class="badge bg-danger fs-6">Suspended</span>
@@ -59,7 +54,15 @@
 
       <!-- Account status actions -->
       <div class="d-grid gap-2">
-        {% if target_user.is_active %}
+
+        {% if target_user.is_deleted %}
+
+          <span class="btn btn-secondary w-100 disabled">
+            <i class="bi bi-trash3 me-1"></i>Account Deleted
+          </span>
+
+        {% elif target_user.is_active %}
+
           <form method="post" action="{% url 'accounts:suspend_user' target_user.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-warning w-100"
@@ -67,7 +70,9 @@
               <i class="bi bi-slash-circle me-1"></i>Suspend Account
             </button>
           </form>
+
         {% else %}
+
           <form method="post" action="{% url 'accounts:unsuspend_user' target_user.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-success w-100"
@@ -75,11 +80,14 @@
               <i class="bi bi-check-circle me-1"></i>Activate Account
             </button>
           </form>
+
         {% endif %}
 
-        <a href="{% url 'accounts:admin_reset_password' target_user.id %}" class="btn btn-outline-secondary w-100">
-          <i class="bi bi-key me-1"></i>Reset Password
-        </a>
+        {% if not target_user.is_deleted %}
+          <a href="{% url 'accounts:admin_reset_password' target_user.id %}" class="btn btn-outline-secondary w-100">
+            <i class="bi bi-key me-1"></i>Reset Password
+          </a>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -131,7 +139,9 @@
           <div class="col-sm-6">
             <label class="form-label text-muted small mb-1">Account Status</label>
             <p class="mb-0">
-              {% if target_user.is_active %}
+              {% if target_user.is_deleted %}
+                <span class="badge bg-dark">Deleted</span>
+              {% elif target_user.is_active %}
                 <span class="badge bg-success">Active</span>
               {% else %}
                 <span class="badge bg-danger">Suspended</span>

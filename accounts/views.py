@@ -150,6 +150,12 @@ def delete_account(request):
                 "is_active",
             ]
         )
+        notify_admins(
+            "Account deleted",
+            f"{user.get_full_name() or user.username} has deleted their HOA account.",
+            reverse("accounts:pending_approvals") + "?tab=all&status=deleted",
+
+        )
 
         logout(request)
 
@@ -911,6 +917,7 @@ def pending_approvals_view(request):
 
     page_number = request.GET.get('page')
     role_filter = request.GET.get('role', '')
+    status_filter = request.GET.get('status', '')
 
     # Pending tab dataset — only show users who have verified their email
     pending_users_qs = CustomUser.objects.filter(
@@ -928,6 +935,21 @@ def pending_approvals_view(request):
     if role_filter:
         all_users_qs = all_users_qs.filter(role=role_filter)
 
+    if status_filter == 'active':
+        all_users_qs = all_users_qs.filter(
+            is_deleted=False,
+            is_active=True
+        )
+    elif status_filter == 'suspended':
+        all_users_qs = all_users_qs.filter(
+            is_deleted=False,
+            is_active=False
+        )
+    elif status_filter == 'deleted':
+        all_users_qs = all_users_qs.filter(
+            is_deleted=True
+        )
+        
     if active_tab == 'all':
         all_paginator = Paginator(all_users_qs, 10)
         all_page_obj  = all_paginator.get_page(page_number)
@@ -944,6 +966,7 @@ def pending_approvals_view(request):
         'all_page_obj':     all_page_obj,
         'active_tab':       active_tab,
         'role_filter':      role_filter,
+        'status_filter':    status_filter,
         'pending_count':    pending_users_qs.count(),
         'role_choices':     [('HOMEOWNER', 'Homeowner'), ('TENANT', 'Tenant')],
     })
