@@ -64,6 +64,20 @@ def admin_required(view_func):
     wrapper.__name__ = view_func.__name__
     return wrapper
 
+def auto_generate_monthly_dues():
+    """
+    Automatically generate monthly dues when the configured
+    Monthly Due Day is reached.
+    """
+    today = timezone.localdate()
+    settings_obj = PaymentSettings.get()
+
+    # Only generate on the configured day.
+    if today.day != settings_obj.monthly_due_day:
+        return
+
+    generate_monthly_dues(billing_date=today)
+
 
 # ============================================================
 # MEMBER VIEWS
@@ -78,6 +92,8 @@ def my_payments(request):
     Shows the logged-in member's dues, payment history, and completed
     security-deposit refunds for both assets and amenity bookings.
     """
+
+    auto_generate_monthly_dues()
 
     user = request.user
 
@@ -1436,8 +1452,8 @@ def monthly_dues_reminder(request):
 def admin_dues_list(request):
 
     """Admin views all dues with filter options and refund information."""
-    
 
+    auto_generate_monthly_dues()
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
