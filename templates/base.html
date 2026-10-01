@@ -912,22 +912,6 @@
     })();
   </script>
   
-  <style id="chatgpt-sidebar-desktop">
-    @media (min-width:768px){
-      .admin-sidebar,.member-sidebar{transition:transform .25s ease!important;}
-      .admin-main,.member-main{transition:none!important;}
-      body.sidebar-collapsed .admin-sidebar,body.sidebar-collapsed .member-sidebar,html.sidebar-collapsed .admin-sidebar,html.sidebar-collapsed .member-sidebar{transform:translateX(-100%)!important;}
-      body.sidebar-collapsed .admin-main,body.sidebar-collapsed .member-main,html.sidebar-collapsed .admin-main,html.sidebar-collapsed .member-main{margin-left:0!important;width:100%!important;max-width:100%!important;}
-      .desktop-sidebar-toggle{position:relative!important;z-index:2000!important;pointer-events:auto!important;}
-      body.sidebar-collapsed .desktop-sidebar-toggle,html.sidebar-collapsed .desktop-sidebar-toggle{position:fixed!important;left:16px!important;top:16px!important;}
-      .chatgpt-sidebar-overlay{display:none;position:fixed!important;inset:0!important;background:rgba(0,0,0,.18)!important;z-index:1045!important;}
-      body.sidebar-flyout-open .chatgpt-sidebar-overlay,html.sidebar-flyout-open .chatgpt-sidebar-overlay{display:block!important;}
-      body.sidebar-collapsed.sidebar-flyout-open .admin-sidebar,body.sidebar-collapsed.sidebar-flyout-open .member-sidebar,html.sidebar-collapsed.sidebar-flyout-open .admin-sidebar,html.sidebar-collapsed.sidebar-flyout-open .member-sidebar{transform:translateX(0)!important;z-index:1060!important;box-shadow:8px 0 24px rgba(0,0,0,.25)!important;}
-      .chatgpt-sidebar-close{display:none!important;}
-      body.sidebar-collapsed.sidebar-flyout-open .chatgpt-sidebar-close,html.sidebar-collapsed.sidebar-flyout-open .chatgpt-sidebar-close{display:flex!important;position:absolute!important;right:12px!important;top:12px!important;z-index:2001!important;width:34px!important;height:34px!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:9px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;cursor:pointer!important;}
-    }
-    @media(max-width:767.98px){.chatgpt-sidebar-overlay,.chatgpt-sidebar-close{display:none!important;}}
-  </style>
   
   <style>
     /* Facilities & Assets expandable sidebar menus */
@@ -951,7 +935,7 @@
 {% if user.is_authenticated and user.role == 'ADMIN' %}
 <body>
   <div class="d-flex">
-    <aside class="admin-sidebar"><button type="button" class="chatgpt-sidebar-close" onclick="closeDesktopSidebarFlyout()" aria-label="Close sidebar"><i class="bi bi-x-lg"></i></button>
+    <aside class="admin-sidebar">
       <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
         <i class="bi bi-x-lg"></i>
       </button>
@@ -1089,7 +1073,6 @@
   </form>
 </div>
 </aside>
-<div class="sidebar-overlay" onclick="closeMobileSidebar()"></div><div class="chatgpt-sidebar-overlay" onclick="closeDesktopSidebarFlyout()"></div>
 
 <div class="admin-main">
   <header class="admin-topbar">
@@ -1200,7 +1183,7 @@ Profile
   {% else %}
   <body>
     <div class="d-flex">
-      <aside class="member-sidebar"><button type="button" class="chatgpt-sidebar-close" onclick="closeDesktopSidebarFlyout()" aria-label="Close sidebar"><i class="bi bi-x-lg"></i></button>
+      <aside class="member-sidebar">
         <button type="button" class="mobile-close-btn" aria-label="Close menu" onclick="closeMobileSidebar()">
           <i class="bi bi-x-lg"></i>
         </button>
@@ -1338,7 +1321,7 @@ Profile
   </form>
 </div>
 </aside>
-<div class="sidebar-overlay" onclick="closeMobileSidebar()"></div><div class="chatgpt-sidebar-overlay" onclick="closeDesktopSidebarFlyout()"></div>
+<div class="sidebar-overlay" onclick="closeMobileSidebar()"></div><div class="member-sidebar-overlay" onclick="closeDesktopSidebarFlyout()"></div>
 
 <div class="member-main">
   <header class="member-topbar">
@@ -1739,56 +1722,54 @@ class="btn btn-sm btn-primary">
   })();
 </script>
 <script>
-  document.addEventListener('DOMContentLoaded',function(){
-    const toggle=document.getElementById('desktopSidebarToggle'); if(!toggle)return;
-    const KEY='hoa_sidebar_collapsed', html=document.documentElement, body=document.body;
-    const desktop=()=>window.innerWidth>=768;
-    function flyout(v){if(!desktop())return; html.classList.toggle('sidebar-flyout-open',v); body.classList.toggle('sidebar-flyout-open',v);}
-    function collapsed(v){if(!desktop())return; html.classList.toggle('sidebar-collapsed',v); body.classList.toggle('sidebar-collapsed',v); if(!v)flyout(false); localStorage.setItem(KEY,v?'true':'false');}
-    if(desktop()) collapsed(localStorage.getItem(KEY)==='true');
-    toggle.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      
-      /* PHONE */
-      if (!desktop()) {
-        if (typeof window.openMobileSidebar === 'function') {
-          window.openMobileSidebar();
-        }
-        return;
-      }
-      
-      /* PC */
-      if (body.classList.contains('sidebar-collapsed')) {
-        flyout(!body.classList.contains('sidebar-flyout-open'));
-      } else {
-        collapsed(true);
-      }
-    });
-    window.closeDesktopSidebarFlyout=function(){flyout(false);};
-  });
-</script>
+document.addEventListener('DOMContentLoaded', function () {
+    const toggle = document.getElementById('desktopSidebarToggle');
 
-<script>
-  (function(){
-    function initSidebarSubmenus(){
-      document.querySelectorAll('.sidebar-submenu-toggle').forEach(function(button){
-        if(button.dataset.submenuReady==='1') return;
-        button.dataset.submenuReady='1';
-        button.addEventListener('click',function(event){
-          event.preventDefault(); event.stopPropagation();
-          var group=button.closest('.sidebar-menu-group');
-          var submenu=group ? group.querySelector(':scope > .sidebar-submenu') : null;
-          if(!group || !submenu) return;
-          var isOpen=group.classList.toggle('is-open');
-          submenu.classList.toggle('d-none',!isOpen);
-          button.setAttribute('aria-expanded',isOpen?'true':'false');
-        });
-      });
+    if (!toggle) return;
+
+    const KEY = 'hoa_sidebar_collapsed';
+    const html = document.documentElement;
+    const body = document.body;
+
+    function desktop() {
+        return window.innerWidth >= 768;
     }
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initSidebarSubmenus);
-    else initSidebarSubmenus();
-  })();
+
+    function setCollapsed(value) {
+        if (!desktop()) return;
+
+        html.classList.toggle('sidebar-collapsed', value);
+        body.classList.toggle('sidebar-collapsed', value);
+
+        localStorage.setItem(KEY, value ? 'true' : 'false');
+    }
+
+    // Restore previous state
+    if (desktop()) {
+        setCollapsed(localStorage.getItem(KEY) === 'true');
+    }
+
+    toggle.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // MOBILE
+        if (!desktop()) {
+            if (typeof window.openMobileSidebar === 'function') {
+                window.openMobileSidebar();
+            }
+            return;
+        }
+
+        // DESKTOP
+        const isCollapsed =
+            body.classList.contains('sidebar-collapsed') ||
+            html.classList.contains('sidebar-collapsed');
+
+        // Simply open/close the sidebar
+        setCollapsed(!isCollapsed);
+    });
+});
 </script>
 
 </body>
