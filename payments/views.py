@@ -82,14 +82,70 @@ def my_payments(request):
     user = request.user
 
     unpaid_dues = (
-        Due.objects
+    Due.objects
+    .filter(
+        member=user,
+        is_paid=False,
+    )
+    .prefetch_related('payments')
+    .order_by('due_date')
+)
+
+    # ---------------------------------------------------------
+    # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
+    # ---------------------------------------------------------
+
+    cancelled_bookings = (
+        Booking.objects
         .filter(
             member=user,
-            is_paid=False,
+            status='CANCELLED',
         )
-        .prefetch_related('payments')
-        .order_by('due_date')
+        .select_related('amenity')
     )
+
+    for cancelled_booking in cancelled_bookings:
+
+        booking_description = (
+            f"Amenity booking: "
+            f"{cancelled_booking.amenity.name} "
+            f"on "
+            f"{cancelled_booking.booking_date} "
+            f"({cancelled_booking.time_range_display()})"
+        )
+
+        stale_due = (
+            Due.objects
+            .filter(
+                member=user,
+                due_type=DueType.AMENITY,
+                description=booking_description,
+                is_paid=False,
+            )
+            .first()
+        )
+
+        if stale_due:
+            PayMongoTransaction.objects.filter(
+                due=stale_due,
+                member=user,
+                status=PayMongoTransactionStatus.PENDING,
+            ).update(
+                status=PayMongoTransactionStatus.CANCELLED
+            )
+
+            stale_due.delete()
+
+        # Reload the unpaid dues after cleanup.
+        unpaid_dues = (
+            Due.objects
+            .filter(
+                member=user,
+                is_paid=False,
+            )
+            .prefetch_related('payments')
+            .order_by('due_date')
+        )
 
     paid_dues = (
         Due.objects

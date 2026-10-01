@@ -784,6 +784,42 @@ def booking_cancel(request, booking_id):
             )
 
             cancelled.save()
+            # ------------------------------------------------------------
+            # REMOVE UNPAID DUE FOR CANCELLED BOOKING
+            # ------------------------------------------------------------
+
+            booking_description = (
+                f"Amenity booking: "
+                f"{booking.amenity.name} "
+                f"on "
+                f"{booking.booking_date} "
+                f"({booking.time_range_display()})"
+            )
+
+            unpaid_booking_due = (
+                Due.objects
+                .filter(
+                    member=booking.member,
+                    due_type=DueType.AMENITY,
+                    description=booking_description,
+                    is_paid=False,
+                )
+                .first()
+            )
+
+            if unpaid_booking_due:
+
+                # Cancel any pending PayMongo checkout.
+                PayMongoTransaction.objects.filter(
+                    due=unpaid_booking_due,
+                    member=booking.member,
+                    status=PayMongoTransactionStatus.PENDING,
+                ).update(
+                    status=PayMongoTransactionStatus.CANCELLED
+                )
+
+                # Remove the unpaid due because the booking was cancelled.
+                unpaid_booking_due.delete()
 
             # Notify the user
             notify_user(
