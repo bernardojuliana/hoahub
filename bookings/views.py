@@ -1397,15 +1397,13 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
 
 def get_booking_refund_target(booking):
     """
-    Determines the refundable amount for an amenity booking.
-
     Refund policy:
-      - CANCELLED before the scheduled start time:
-        FULL booking amount is refundable.
-      - APPROVED booking after the scheduled start time:
-        ONLY the security deposit is refundable.
-      - CANCELLED after the scheduled start time:
-        ONLY the security deposit is refundable.
+
+    CANCELLED:
+        Full amount actually paid for the booking.
+
+    APPROVED / booking already used:
+        Security deposit only.
     """
 
     total_paid = Decimal(
@@ -1419,33 +1417,11 @@ def get_booking_refund_target(booking):
     if total_paid <= 0:
         return Decimal("0.00")
 
-    # ------------------------------------------------------------
-    # CANCELLED BEFORE BOOKING START = FULL REFUND
-    # ------------------------------------------------------------
+    # CANCELLED = FULL PAYMENT REFUND
+    if booking.status == BookingStatus.CANCELLED:
+        return total_paid
 
-    if (
-        booking.status == BookingStatus.CANCELLED
-        and booking.booking_date
-        and booking.start_time
-    ):
-        now = timezone.localtime()
-
-        booking_start = timezone.make_aware(
-            datetime.combine(
-                booking.booking_date,
-                booking.start_time,
-            ),
-            timezone.get_current_timezone(),
-        )
-
-        if now < booking_start:
-            return total_paid
-
-    # ------------------------------------------------------------
-    # AFTER BOOKING START / APPROVED BOOKING
-    # = SECURITY DEPOSIT ONLY
-    # ------------------------------------------------------------
-
+    # APPROVED / already used = SECURITY DEPOSIT ONLY
     if deposit <= 0:
         return Decimal("0.00")
 
@@ -1453,6 +1429,7 @@ def get_booking_refund_target(booking):
         deposit,
         total_paid
     ).quantize(Decimal("0.01"))
+    
 # ============================================================
 # ADMIN — RETURN DEPOSIT
 # ============================================================
@@ -1481,7 +1458,6 @@ def admin_return_deposit(
             BookingStatus.APPROVED,
             BookingStatus.CANCELLED,
         ],
-        deposit_status='PENDING',
     )
     
     if request.method != 'POST':

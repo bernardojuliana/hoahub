@@ -1735,24 +1735,21 @@ def admin_payments_list(request):
             )
 
             if (
-            booking
+                booking
                 and booking.time_range_display() == booking_time
-                and Decimal(
-                    str(booking.amenity.security_deposit or 0)
-                ) > 0
                 and not booking.deposit_return_reference
-            ):
-                
+            ):    
             
-                payment.can_refund = True
-                payment.refund_type = "Facility Security Deposit"
-                payment.refund_amount = get_booking_refund_target(
+                if (
                     booking
-                )
-
-                payment.can_refund = True
-                payment.refund_type = "Facility Booking Refund"
-
+                    and booking.time_range_display() == booking_time
+                    and not booking.deposit_return_reference
+                ):
+                    payment.can_refund = True
+                    payment.refund_type = "Facility Booking Refund"
+                    payment.refund_amount = get_booking_refund_target(
+                        booking
+                    )
                 # --------------------------------------------------------
                 # USE THE SAME REFUND RULE AS BOOKING REQUESTS
                 # --------------------------------------------------------
