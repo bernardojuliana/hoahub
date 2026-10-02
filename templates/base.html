@@ -2,6 +2,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
+    (function () {
+      try {
+          if (localStorage.getItem('hoa_theme') === 'dark') {
+              document.documentElement.classList.add('dark-mode');
+          }
+      } catch (e) {}
+  })();
+  </script>
+  
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}Del Nacia Ville 4{% endblock %} | HOA Management System</title>
