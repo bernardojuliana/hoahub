@@ -1028,13 +1028,31 @@ def approve_user_view(request, user_id):
 @admin_required
 def suspend_user_view(request, user_id):
     if request.method == 'POST':
-        user_to_suspend = get_object_or_404(CustomUser, id=user_id, is_approved=True)
+        user_to_suspend = get_object_or_404(
+            CustomUser,
+            id=user_id,
+            is_approved=True
+        )
+
+        # Admin accounts cannot be modified by another admin
+        if user_to_suspend.role == UserRole.ADMIN:
+            messages.error(
+                request,
+                "Admin accounts cannot be suspended."
+            )
+            return redirect('accounts:pending_approvals')
+
         name = user_to_suspend.get_full_name() or user_to_suspend.username
+
         user_to_suspend.is_active = False
         user_to_suspend.save()
-        messages.warning(request, f"{name}'s account has been suspended.")
-    return redirect('accounts:pending_approvals')
 
+        messages.warning(
+            request,
+            f"{name}'s account has been suspended."
+        )
+
+    return redirect('accounts:pending_approvals')
 
 # --- SECTION: Admin — Unsuspend User ---
 # Purpose: Admin reactivates a previously suspended account.

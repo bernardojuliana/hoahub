@@ -5,25 +5,44 @@
 {% block content %}
 
 <style>
-/* UNREAD */
+
+/* =========================
+   LIGHT MODE
+   ========================= */
+
+/* Unread - light gray */
 .list-group-item.list-group-item-action.notification-unread {
-    background-color: #1e293b !important;
+    background-color: #e5e7eb !important;
     background-image: none !important;
+    color: #1f2937 !important;
 }
 
-/* DARK MODE - READ */
+/* Read - white */
+.list-group-item.list-group-item-action:not(.notification-unread) {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #1f2937 !important;
+}
+
+
+/* =========================
+   DARK MODE
+   ========================= */
+
+/* Read - dark gray */
 html.dark-mode .list-group-item.list-group-item-action:not(.notification-unread) {
     background-color: #3a4658 !important;
     background-image: none !important;
     color: #e2e8f0 !important;
 }
 
-/* DARK MODE - UNREAD */
+/* Unread - darker gray/blue */
 html.dark-mode .list-group-item.list-group-item-action.notification-unread {
     background-color: #1e293b !important;
     background-image: none !important;
     color: #f1f5f9 !important;
 }
+
 </style>
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
