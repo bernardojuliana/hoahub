@@ -716,7 +716,7 @@ def admin_mark_returned(
             title='Asset Returned',
             description=(
                 f'{borrow_request.asset.name} '
-                f'({borrow_request.quantity_requested} unit(s)) '
+                f'{borrow_request.quantity_requested} unit(s) '
                 f'was successfully returned.'
             ),
             status='Returned',
