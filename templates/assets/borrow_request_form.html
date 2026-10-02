@@ -51,44 +51,30 @@
 
 
 
-        <!-- Terms and Conditions Modal -->
-        <div
-          class="modal fade"
-          id="borrowTermsModal"
-          tabindex="-1"
-          aria-labelledby="borrowTermsModalLabel"
-          aria-hidden="true"
-        >
+        <!-- Borrowing Terms and Conditions Modal -->
+        <div class="modal fade" id="borrowTermsModal" tabindex="-1" aria-hidden="true">
           <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
               <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="borrowTermsModalLabel">
+                <h5 class="modal-title fw-bold">
                   Terms and Conditions for Borrowing Assets
                 </h5>
-                <button
-                  type="button"
-                  class="btn-close"
-                  data-bs-dismiss="modal"
-                  aria-label="Close"
-                ></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
 
-              <div
-                class="modal-body"
-                id="borrowTermsBody"
-                style="max-height: 60vh; overflow-y: auto;"
-              >
+              <div class="modal-body" id="borrowTermsBody"
+                   style="max-height:60vh; overflow-y:auto;">
+
                 <p>
-                  By requesting to borrow any community or village asset,
-                  the borrower agrees to follow the terms and conditions
-                  stated below.
+                  By requesting to borrow any community or village asset, the borrower agrees
+                  to follow the terms and conditions stated below.
                 </p>
 
                 <h6 class="fw-bold">1. Eligible Borrowers</h6>
                 <p>
-                  Only registered homeowners, tenants, residents, or authorized
-                  users of the community/village may borrow available assets,
-                  subject to the approval of the authorized administrator or management.
+                  Only registered homeowners, tenants, residents, or authorized users of the
+                  community/village may borrow available assets, subject to the approval of
+                  the authorized administrator or management.
                 </p>
 
                 <h6 class="fw-bold">2. Borrowable Assets</h6>
@@ -159,38 +145,31 @@
 
                 <h6 class="fw-bold">10. Responsibility and Liability</h6>
                 <p>
-                  The borrower assumes responsibility for the borrowed assets from
-                  the time they are released until they are officially returned and
-                  inspected by the authorized personnel.
+                  The borrower assumes responsibility for the borrowed assets from the time
+                  they are released until they are officially returned and inspected by the
+                  authorized personnel.
                 </p>
                 <p>
-                  The community/village management is not responsible for personal
-                  belongings lost or damaged during the use of the borrowed assets.
+                  The community/village management is not responsible for personal belongings
+                  lost or damaged during the use of the borrowed assets.
                 </p>
 
                 <h6 class="fw-bold">11. Inspection</h6>
                 <p>
-                  The administrator or authorized personnel may inspect the assets
-                  before release and after return to verify their condition and completeness.
+                  The administrator or authorized personnel may inspect the assets before release
+                  and after return to verify their condition and completeness.
                 </p>
 
                 <h6 class="fw-bold">12. Agreement</h6>
                 <p>
-                  By submitting a borrowing request, the borrower confirms that they
-                  have read, understood, and agreed to comply with these Terms and
-                  Conditions. Failure to follow the rules may result in the suspension
-                  or restriction of borrowing privileges.
+                  By submitting a borrowing request, the borrower confirms that they have read,
+                  understood, and agreed to comply with these Terms and Conditions. Failure to
+                  follow the rules may result in the suspension or restriction of borrowing privileges.
                 </p>
               </div>
 
               <div class="modal-footer">
-                <button
-                  type="button"
-                  class="btn btn-primary"
-                  id="termsUnderstandBtn"
-                  data-bs-dismiss="modal"
-                  disabled
-                >
+                <button type="button" class="btn btn-primary" id="termsAgreeBtn" disabled>
                   I Agree
                 </button>
               </div>
@@ -307,16 +286,14 @@
               id="policy_ack"
               required
             >
-
             <label
               class="form-check-label"
               for="policy_ack"
-              style="cursor: pointer;"
+              style="cursor:pointer;"
             >
               I have read the Terms and Conditions and agree to comply
               with them.
             </label>
-
             <div class="invalid-feedback">
               You must read and agree to the Terms and Conditions before submitting.
             </div>
@@ -778,6 +755,67 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
+    // Terms and Conditions
+    const policyAck = document.getElementById("policy_ack");
+    const termsModal = document.getElementById("borrowTermsModal");
+    const termsBody = document.getElementById("borrowTermsBody");
+    const termsAgreeBtn = document.getElementById("termsAgreeBtn");
+
+    let termsCanAgree = false;
+    let termsAccepted = false;
+
+    if (policyAck && termsModal) {
+        policyAck.addEventListener("click", function (event) {
+            if (termsAccepted) {
+                return;
+            }
+
+            event.preventDefault();
+
+            const modal = new bootstrap.Modal(termsModal);
+            modal.show();
+
+            termsCanAgree = false;
+            if (termsAgreeBtn) {
+                termsAgreeBtn.disabled = true;
+            }
+
+            if (termsBody) {
+                termsBody.scrollTop = 0;
+            }
+        });
+    }
+
+    if (termsBody && termsAgreeBtn) {
+        termsBody.addEventListener("scroll", function () {
+            const reachedBottom =
+                termsBody.scrollTop + termsBody.clientHeight >=
+                termsBody.scrollHeight - 5;
+
+            if (reachedBottom) {
+                termsCanAgree = true;
+                termsAgreeBtn.disabled = false;
+            }
+        });
+    }
+
+    if (termsAgreeBtn) {
+        termsAgreeBtn.addEventListener("click", function () {
+            if (!termsCanAgree) {
+                return;
+            }
+
+            termsAccepted = true;
+
+            if (policyAck) {
+                policyAck.checked = true;
+                policyAck.classList.remove("is-invalid");
+            }
+
+            bootstrap.Modal.getInstance(termsModal).hide();
+        });
+    }
+
     // Form Submission
     form.addEventListener(
         "submit",
@@ -792,16 +830,12 @@ document.addEventListener("DOMContentLoaded", function () {
             const returnDateValid =
                 validateReturnDate();
 
-            const policyAck =
-                document.getElementById("policy_ack");
-
             const policyValid =
-                policyAck && policyAck.checked;
+                policyAck && policyAck.checked && termsAccepted;
 
             if (policyAck) {
                 policyAck.classList.toggle("is-invalid", !policyValid);
             }
-
 
             if (
                 !quantityValid ||
@@ -832,99 +866,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     );
 
-
-    // Terms and Conditions
-    const policyAck = document.getElementById("policy_ack");
-    const termsModalElement = document.getElementById("borrowTermsModal");
-    const termsBody = document.getElementById("borrowTermsBody");
-    const termsUnderstandBtn = document.getElementById("termsUnderstandBtn");
-
-    let termsAgreed = false;
-    let termsOpened = false;
-
-    // Open the modal whenever the checkbox is clicked.
-    if (policyAck) {
-        policyAck.checked = false;
-
-        policyAck.addEventListener("click", function (event) {
-            if (!termsAgreed) {
-                event.preventDefault();
-
-                if (termsModalElement) {
-                    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
-                        bootstrap.Modal.getOrCreateInstance(termsModalElement).show();
-                    } else {
-                        // Fallback if Bootstrap's JS is not loaded.
-                        termsModalElement.classList.add("show");
-                        termsModalElement.style.display = "block";
-                        termsModalElement.removeAttribute("aria-hidden");
-                        termsModalElement.setAttribute("aria-modal", "true");
-                        document.body.classList.add("modal-open");
-                    }
-                }
-            }
-        });
-    }
-
-    function closeTermsModal() {
-        if (!termsModalElement) return;
-
-        if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
-            bootstrap.Modal.getOrCreateInstance(termsModalElement).hide();
-        } else {
-            termsModalElement.classList.remove("show");
-            termsModalElement.style.display = "none";
-            termsModalElement.setAttribute("aria-hidden", "true");
-            termsModalElement.removeAttribute("aria-modal");
-            document.body.classList.remove("modal-open");
-        }
-    }
-
-    function checkTermsScroll() {
-        if (!termsBody || !termsUnderstandBtn) return;
-
-        const reachedBottom =
-            termsBody.scrollTop + termsBody.clientHeight >=
-            termsBody.scrollHeight - 8;
-
-        if (reachedBottom) {
-            termsUnderstandBtn.disabled = false;
-        }
-    }
-
-    if (termsBody) {
-        termsBody.addEventListener("scroll", checkTermsScroll);
-    }
-
-    if (termsModalElement) {
-        termsModalElement.addEventListener("shown.bs.modal", function () {
-            termsOpened = true;
-            if (termsUnderstandBtn) {
-                termsUnderstandBtn.disabled = true;
-            }
-            if (termsBody) {
-                termsBody.scrollTop = 0;
-            }
-        });
-    }
-
-    if (termsUnderstandBtn) {
-        termsUnderstandBtn.addEventListener("click", function (event) {
-            if (termsUnderstandBtn.disabled) {
-                event.preventDefault();
-                return;
-            }
-
-            termsAgreed = true;
-
-            if (policyAck) {
-                policyAck.checked = true;
-                policyAck.classList.remove("is-invalid");
-            }
-
-            closeTermsModal();
-        });
-    }
 
     // Initial Validation
     validateQuantity();
