@@ -21,6 +21,27 @@
             margin: 8px;
         }
     }
+        .facility-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        width: 100%;
+    }
+
+        .facility-card {
+            width: 100%;
+        }
+    @media (max-width: 1100px) {
+        .facility-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+     }
+
+     @media (max-width: 700px) {
+        .facility-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -68,13 +89,12 @@
 
 {% if amenities %}
 
-<div class="row g-3">
+<div class="facility-grid">
 
     {% for amenity in amenities %}
 
-    <div class="col-md-4">
-
-        <div class="card border-0 shadow-sm h-100">
+    <div class="facility-card">
+        <div class="card border-0 shadow-sm">
 
             <!-- PHOTO -->
             {% if amenity.photo %}
