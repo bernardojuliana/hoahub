@@ -1015,17 +1015,22 @@ def paymongo_webhook(request):
         # =====================================================
 
         candidate_bookings = (
-            Booking.objects
-            .filter(
-                member=paymongo_transaction.member,
-                deposit_status="PENDING",
-            )
-            .select_related(
-                "member",
-                "amenity",
-            )
-            .order_by("-id")
+        Booking.objects
+        .filter(
+            member=paymongo_transaction.member,
+            status__in=[
+                BookingStatus.APPROVED,
+                BookingStatus.CANCELLED,
+            ],
+            deposit_return_reference__isnull=False,
         )
+        .select_related(
+            "member",
+            "amenity",
+        )
+        .order_by("-id")
+    )
+           
 
         booking = None
 
@@ -1738,25 +1743,11 @@ def admin_payments_list(request):
                 booking
                 and booking.time_range_display() == booking_time
                 and not booking.deposit_return_reference
-            ):    
-            
-                if (
-                    booking
-                    and booking.time_range_display() == booking_time
-                    and not booking.deposit_return_reference
-                ):
-                    payment.can_refund = True
-                    payment.refund_type = "Facility Booking Refund"
-                    payment.refund_amount = get_booking_refund_target(
-                        booking
-                    )
-                # --------------------------------------------------------
-                # USE THE SAME REFUND RULE AS BOOKING REQUESTS
-                # --------------------------------------------------------
-
-                payment.refund_amount = get_booking_refund_target(
-                    booking
-    )
+            ):
+                payment.can_refund = True
+                payment.refund_type = "Facility Booking Refund"
+                payment.refund_amount = get_booking_refund_target(booking)
+                
     return render(
         request,
         'payments/admin_payments_list.html',

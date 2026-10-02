@@ -1397,13 +1397,11 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
 
 def get_booking_refund_target(booking):
     """
+    Determines the refundable amount for an amenity booking.
+
     Refund policy:
-
-    CANCELLED:
-        Full amount actually paid for the booking.
-
-    APPROVED / booking already used:
-        Security deposit only.
+      - CANCELLED booking = FULL booking payment
+      - APPROVED booking = security deposit only
     """
 
     total_paid = Decimal(
@@ -1417,11 +1415,17 @@ def get_booking_refund_target(booking):
     if total_paid <= 0:
         return Decimal("0.00")
 
-    # CANCELLED = FULL PAYMENT REFUND
+    # ------------------------------------------------------------
+    # CANCELLED BOOKING = FULL REFUND
+    # ------------------------------------------------------------
+
     if booking.status == BookingStatus.CANCELLED:
         return total_paid
 
-    # APPROVED / already used = SECURITY DEPOSIT ONLY
+    # ------------------------------------------------------------
+    # APPROVED BOOKING = SECURITY DEPOSIT ONLY
+    # ------------------------------------------------------------
+
     if deposit <= 0:
         return Decimal("0.00")
 
@@ -1429,7 +1433,7 @@ def get_booking_refund_target(booking):
         deposit,
         total_paid
     ).quantize(Decimal("0.01"))
-    
+        
 # ============================================================
 # ADMIN — RETURN DEPOSIT
 # ============================================================
