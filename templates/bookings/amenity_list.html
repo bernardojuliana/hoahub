@@ -13,19 +13,22 @@
     }
 
     .facility-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
-        width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 1rem !important;
+        width: 100% !important;
     }
 
     .facility-card {
-        width: 100%;
+        display: block !important;
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 0 !important;
     }
 
     @media (max-width: 700px) {
         .facility-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr !important;
         }
     }
 
@@ -39,6 +42,7 @@
         }
     }
 </style>
+
 {% endblock %}
 
 {% block content %}
