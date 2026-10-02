@@ -221,6 +221,17 @@
             </label>
 
             {{ form.quantity_requested }}
+            <script>
+              (function () {
+                const q = document.querySelector('[name="quantity_requested"]');
+                const borrowForm = document.getElementById("borrowForm");
+                if (q && borrowForm) {
+                  q.setAttribute("min", "1");
+                  q.setAttribute("max", borrowForm.dataset.maxAvailable);
+                  q.setAttribute("step", "1");
+                }
+              })();
+            </script>
 
             <div class="text-muted small">
                 Max available: {{ asset.quantity_available }}
@@ -307,11 +318,14 @@
               type="checkbox"
               id="policy_ack"
               required
+              aria-label="I have read the Terms and Conditions"
             >
             <label
               class="form-check-label"
               for="policy_ack"
               style="cursor: pointer;"
+              data-bs-toggle="modal"
+              data-bs-target="#termsModal"
             >
               I have read the Terms and Conditions and agree to comply with them.
             </label>
@@ -349,122 +363,56 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("borrowForm");
+    const qtyInput = document.querySelector('[name="quantity_requested"]');
+    const submitBtn = document.getElementById("submitBorrowBtn");
+    const quantityError = document.getElementById("quantity-error");
+    const feePreview = document.getElementById("fee-preview");
+    const borrowDateInput = document.querySelector('[name="borrow_date"]');
+    const borrowDateError = document.getElementById("borrow-date-error");
 
-    // Form Elements
-    const form =
-        document.getElementById("borrowForm");
+    if (!form) return;
 
-    const qtyInput =
-        document.querySelector('[name="quantity_requested"]');
+    const maxAvailable = Number(form.dataset.maxAvailable || 0);
+    const feePerUnit = Number(form.dataset.feePerUnit || 0);
+    const feeLabel = form.dataset.feeLabel || "Fee";
 
-    const submitBtn =
-        document.getElementById("submitBorrowBtn");
-
-    const quantityError =
-        document.getElementById("quantity-error");
-
-    const feePreview =
-        document.getElementById("fee-preview");
-
-    const borrowDateInput =
-        document.querySelector('[name="borrow_date"]');
-
-
-    const borrowDateError =
-        document.getElementById("borrow-date-error");
-
-
-
-    // Asset Values
-    const maxAvailable =
-        Number(form.dataset.maxAvailable);
-
-    const feePerUnit =
-        Number(form.dataset.feePerUnit || 0);
-
-    const feeLabel =
-        form.dataset.feeLabel || "Fee";
-
-
-    // Current Date
-    const today = new Date();
-
-    const year =
-        today.getFullYear();
-
-    const month =
-        String(today.getMonth() + 1).padStart(2, "0");
-
-    const day =
-        String(today.getDate()).padStart(2, "0");
-
+    const now = new Date();
     const todayString =
-        year + "-" + month + "-" + day;
+        now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0");
 
-
-    // Date Limits
+    // Prevent selecting a past date.
     if (borrowDateInput) {
-        borrowDateInput.setAttribute(
-            "min",
-            todayString
-        );
+        borrowDateInput.min = todayString;
     }
 
-
-    // Quantity Limits
+    // Prevent entering more than the available quantity.
     if (qtyInput) {
-        qtyInput.setAttribute("min", "1");
-        qtyInput.setAttribute(
-            "max",
-            maxAvailable
-        );
-        qtyInput.setAttribute("step", "1");
+        qtyInput.min = "1";
+        qtyInput.max = String(maxAvailable);
+        qtyInput.step = "1";
     }
 
-
-    // Quantity Error
     function showQuantityError(message) {
-
-        submitBtn.disabled = true;
-
-        qtyInput.classList.add(
-            "is-invalid"
-        );
-
-        quantityError.textContent =
-            message;
-
-        quantityError.classList.remove(
-            "d-none"
-        );
-
-    }
-
-
-    // Clear Quantity Error
-    function clearQuantityError() {
-
-        submitBtn.disabled = false;
-
-        qtyInput.classList.remove(
-            "is-invalid"
-        );
-
-        quantityError.textContent = "";
-
-        quantityError.classList.add(
-            "d-none"
-        );
-
-    }
-
-
-    // Fee Preview
-    function updateFeePreview(quantity) {
-
-        if (!feePreview) {
-            return;
+        if (quantityError) {
+            quantityError.textContent = message;
+            quantityError.classList.remove("d-none");
         }
+        if (qtyInput) qtyInput.classList.add("is-invalid");
+    }
+
+    function clearQuantityError() {
+        if (quantityError) {
+            quantityError.textContent = "";
+            quantityError.classList.add("d-none");
+        }
+        if (qtyInput) qtyInput.classList.remove("is-invalid");
+    }
+
+    function updateFeePreview(quantity) {
+        if (!feePreview) return;
 
         if (
             Number.isInteger(quantity) &&
@@ -472,198 +420,96 @@ document.addEventListener("DOMContentLoaded", function () {
             quantity <= maxAvailable &&
             feePerUnit > 0
         ) {
-
-            const total =
-                (feePerUnit * quantity).toFixed(2);
-
             feePreview.textContent =
-                "Estimated " +
-                feeLabel +
-                ": ₱" +
-                total;
-
+                "Estimated " + feeLabel + ": ₱" +
+                (feePerUnit * quantity).toFixed(2);
         } else {
-
             feePreview.textContent = "";
-
         }
-
     }
 
-
-    // Quantity Validation
     function validateQuantity() {
+        if (!qtyInput) return true;
 
-        if (!qtyInput) {
-            return true;
-        }
-
-        const value =
-            qtyInput.value.trim();
-
+        const value = qtyInput.value.trim();
 
         if (value === "") {
-
-            clearQuantityError();
-
+            showQuantityError("Please enter the number of units.");
             updateFeePreview(0);
-
-            return true;
-
+            return false;
         }
 
-
-        const quantity =
-            Number(value);
-
+        const quantity = Number(value);
 
         if (!Number.isInteger(quantity)) {
-
-            showQuantityError(
-                "Please enter a whole number."
-            );
-
-            updateFeePreview(quantity);
-
+            showQuantityError("Please enter a whole number.");
+            updateFeePreview(0);
             return false;
-
         }
-
 
         if (quantity < 1) {
-
-            showQuantityError(
-                "Minimum quantity is 1."
-            );
-
-            updateFeePreview(quantity);
-
+            showQuantityError("Minimum quantity is 1.");
+            updateFeePreview(0);
             return false;
-
         }
-
 
         if (quantity > maxAvailable) {
-
             showQuantityError(
-                "You can only request up to " +
-                maxAvailable +
-                " unit(s)."
+                "Only " + maxAvailable +
+                " unit(s) are available. You cannot request more than that."
             );
-
-            updateFeePreview(quantity);
-
+            updateFeePreview(0);
             return false;
-
         }
-
 
         clearQuantityError();
-
         updateFeePreview(quantity);
-
         return true;
-
     }
 
-
-    // Borrow Date Validation
     function validateBorrowDate() {
-
-        if (!borrowDateInput) {
-            return true;
-        }
+        if (!borrowDateInput) return true;
 
         const value = borrowDateInput.value;
 
         if (!value) {
             borrowDateInput.classList.remove("is-invalid");
-            borrowDateError.classList.add("d-none");
-            borrowDateError.textContent = "";
+            if (borrowDateError) {
+                borrowDateError.textContent = "";
+                borrowDateError.classList.add("d-none");
+            }
             return false;
         }
 
         if (value < todayString) {
             borrowDateInput.classList.add("is-invalid");
-            borrowDateError.textContent =
-                "Borrow date cannot be in the past.";
-            borrowDateError.classList.remove("d-none");
+            if (borrowDateError) {
+                borrowDateError.textContent =
+                    "Borrow date cannot be in the past.";
+                borrowDateError.classList.remove("d-none");
+            }
             return false;
         }
 
         borrowDateInput.classList.remove("is-invalid");
-        borrowDateError.classList.add("d-none");
-        borrowDateError.textContent = "";
-
+        if (borrowDateError) {
+            borrowDateError.textContent = "";
+            borrowDateError.classList.add("d-none");
+        }
         return true;
     }
 
-
-    // Quantity Input
     if (qtyInput) {
-
         qtyInput.addEventListener("input", validateQuantity);
         qtyInput.addEventListener("change", validateQuantity);
-
     }
 
-
-    // Borrow Date Input
     if (borrowDateInput) {
-
-        borrowDateInput.addEventListener(
-            "change",
-            validateBorrowDate
-        );
-
+        borrowDateInput.addEventListener("change", validateBorrowDate);
+        borrowDateInput.addEventListener("input", validateBorrowDate);
     }
 
-
-    // Form Submission
-    form.addEventListener(
-        "submit",
-        function (event) {
-
-            const quantityValid =
-                validateQuantity();
-
-            const borrowDateValid =
-                validateBorrowDate();
-
-            const returnDateValid =
-                validateReturnDate();
-
-
-            if (
-                !quantityValid ||
-                !borrowDateValid ||
-                !returnDateValid
-            ) {
-
-                event.preventDefault();
-
-                return;
-
-            }
-
-
-            const confirmed =
-                confirm(
-                    "Submit this borrow request?"
-                );
-
-
-            if (!confirmed) {
-
-                event.preventDefault();
-
-            }
-
-        }
-    );
-
-
-    // Terms & Conditions Modal
+    // ---------- Terms & Conditions ----------
     const policyCheckbox = document.getElementById("policy_ack");
     const termsModalElement = document.getElementById("termsModal");
     const termsContent = document.getElementById("terms-content");
@@ -671,34 +517,99 @@ document.addEventListener("DOMContentLoaded", function () {
     const scrollMessage = document.getElementById("terms-scroll-message");
 
     let hasReadTerms = false;
+    let termsModal = null;
 
     if (
         policyCheckbox &&
         termsModalElement &&
         termsContent &&
-        agreeButton &&
-        typeof bootstrap !== "undefined"
+        agreeButton
     ) {
-        const termsModal = new bootstrap.Modal(termsModalElement);
+        // Use Bootstrap when available.
+        if (
+            typeof bootstrap !== "undefined" &&
+            bootstrap.Modal
+        ) {
+            termsModal = new bootstrap.Modal(termsModalElement);
+        }
+
+        function openTermsModal() {
+            termsContent.scrollTop = 0;
+            hasReadTerms = false;
+            agreeButton.disabled = true;
+            if (scrollMessage) {
+                scrollMessage.textContent =
+                    "Please scroll to the bottom to continue.";
+            }
+
+            if (termsModal) {
+                termsModal.show();
+            } else {
+                // Fallback so the modal still works if Bootstrap JS
+                // did not load.
+                let backdrop = document.getElementById("borrowTermsBackdrop");
+                if (!backdrop) {
+                    backdrop = document.createElement("div");
+                    backdrop.id = "borrowTermsBackdrop";
+                    backdrop.style.cssText =
+                        "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1040;";
+                    document.body.appendChild(backdrop);
+                }
+                termsModalElement.style.display = "block";
+                termsModalElement.style.zIndex = "1050";
+                termsModalElement.classList.add("show");
+                termsModalElement.removeAttribute("aria-hidden");
+                termsModalElement.setAttribute("aria-modal", "true");
+                document.body.classList.add("modal-open");
+            }
+        }
+
+        function closeTermsModal() {
+            if (termsModal) {
+                termsModal.hide();
+            } else {
+                termsModalElement.style.display = "none";
+                termsModalElement.classList.remove("show");
+                termsModalElement.setAttribute("aria-hidden", "true");
+                termsModalElement.removeAttribute("aria-modal");
+                document.body.classList.remove("modal-open");
+                const backdrop = document.getElementById("borrowTermsBackdrop");
+                if (backdrop) backdrop.remove();
+            }
+        }
 
         policyCheckbox.addEventListener("click", function (event) {
             if (!hasReadTerms) {
                 event.preventDefault();
                 policyCheckbox.checked = false;
-                termsModal.show();
+                openTermsModal();
+            }
+        });
+
+        // Opening through the label/data-bs-toggle should also reset the modal.
+        termsModalElement.addEventListener("show.bs.modal", function () {
+            termsContent.scrollTop = 0;
+            hasReadTerms = false;
+            agreeButton.disabled = true;
+            if (scrollMessage) {
+                scrollMessage.textContent =
+                    "Please scroll to the bottom to continue.";
             }
         });
 
         termsContent.addEventListener("scroll", function () {
             const reachedBottom =
-                termsContent.scrollTop + termsContent.clientHeight >=
+                termsContent.scrollTop +
+                termsContent.clientHeight >=
                 termsContent.scrollHeight - 10;
 
             if (reachedBottom) {
                 hasReadTerms = true;
                 agreeButton.disabled = false;
-                scrollMessage.textContent =
-                    "You have reached the end of the Terms and Conditions.";
+                if (scrollMessage) {
+                    scrollMessage.textContent =
+                        "You have reached the end of the Terms and Conditions.";
+                }
             }
         });
 
@@ -706,31 +617,61 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!hasReadTerms) return;
 
             policyCheckbox.checked = true;
-            termsModal.hide();
+            policyCheckbox.classList.remove("is-invalid");
+            closeTermsModal();
         });
 
-        termsModalElement.addEventListener("show.bs.modal", function () {
-            termsContent.scrollTop = 0;
-            agreeButton.disabled = true;
-            scrollMessage.textContent =
-                "Please scroll to the bottom to continue.";
-        });
+        // Clicking the Cancel button closes the modal without agreement.
+        const termsCancelButton =
+            termsModalElement.querySelector('[data-bs-dismiss="modal"]');
 
-        termsModalElement.addEventListener("hidden.bs.modal", function () {
-            if (!hasReadTerms) {
-                policyCheckbox.checked = false;
+        if (termsCancelButton) {
+            termsCancelButton.addEventListener("click", function () {
+                closeTermsModal();
+                if (!hasReadTerms) {
+                    policyCheckbox.checked = false;
+                }
+            });
+        }
+    }
+
+    // ---------- Native browser validation fallback ----------
+    if (qtyInput) {
+        qtyInput.addEventListener("invalid", function () {
+            if (Number(qtyInput.value) > maxAvailable) {
+                qtyInput.setCustomValidity(
+                    "Only " + maxAvailable + " unit(s) are available."
+                );
+            } else {
+                qtyInput.setCustomValidity("");
             }
+        });
+        qtyInput.addEventListener("input", function () {
+            qtyInput.setCustomValidity("");
         });
     }
 
+    if (borrowDateInput) {
+        borrowDateInput.addEventListener("invalid", function () {
+            if (borrowDateInput.value && borrowDateInput.value < todayString) {
+                borrowDateInput.setCustomValidity(
+                    "Borrow date cannot be in the past."
+                );
+            } else {
+                borrowDateInput.setCustomValidity("");
+            }
+        });
+        borrowDateInput.addEventListener("input", function () {
+            borrowDateInput.setCustomValidity("");
+        });
+    }
 
-    // Form Submission
+    // ---------- Submit ----------
     form.addEventListener("submit", function (event) {
-
         const quantityValid = validateQuantity();
-        const borrowDateValid = validateBorrowDate();
+        const dateValid = validateBorrowDate();
 
-        if (!quantityValid || !borrowDateValid) {
+        if (!quantityValid || !dateValid) {
             event.preventDefault();
             return;
         }
@@ -738,46 +679,38 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!policyCheckbox || !policyCheckbox.checked) {
             event.preventDefault();
 
-            if (policyCheckbox && termsModalElement && typeof bootstrap !== "undefined") {
-                new bootstrap.Modal(termsModalElement).show();
+            if (policyCheckbox && termsModalElement) {
+                openTermsModal();
             }
-
             return;
         }
 
-        const confirmed = confirm(
-            "Submit this borrow request?"
-        );
-
-        if (!confirmed) {
+        if (!confirm("Submit this borrow request?")) {
             event.preventDefault();
         }
     });
 
+    // ---------- Cancel ----------
+    const cancelLinks = form.parentElement
+        ? form.parentElement.querySelectorAll(
+            'a[href="{% url "assets:asset_list" %}"]'
+          )
+        : [];
 
-    // Cancel confirmation
-    const cancelLink = document.querySelector(
-        'a[href="{% url "assets:asset_list" %}"]'
-    );
-
-    if (cancelLink) {
+    cancelLinks.forEach(function (cancelLink) {
         cancelLink.addEventListener("click", function (event) {
-            const confirmed = confirm(
+            if (!confirm(
                 "Are you sure you want to cancel? Any information you entered will not be submitted."
-            );
-
-            if (!confirmed) {
+            )) {
                 event.preventDefault();
             }
         });
-    }
+    });
 
-
-    // Initial Validation
     validateQuantity();
     validateBorrowDate();
-
 });
 </script>
+
 
 {% endblock %}
