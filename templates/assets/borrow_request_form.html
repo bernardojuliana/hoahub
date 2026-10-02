@@ -313,16 +313,8 @@
               for="policy_ack"
               style="cursor: pointer;"
             >
-              I have read the
-              <a
-                href="#"
-                data-bs-toggle="modal"
-                data-bs-target="#borrowTermsModal"
-                onclick="event.preventDefault();"
-              >
-                Terms and Conditions
-              </a>
-              and agree to comply with them.
+              I have read the Terms and Conditions and agree to comply
+              with them.
             </label>
 
             <div class="invalid-feedback">
@@ -842,53 +834,60 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // Terms and Conditions
-    const policyAck =
-        document.getElementById("policy_ack");
+    const policyAck = document.getElementById("policy_ack");
+    const termsModalElement = document.getElementById("borrowTermsModal");
+    const termsBody = document.getElementById("borrowTermsBody");
+    const termsUnderstandBtn = document.getElementById("termsUnderstandBtn");
 
-    const termsModal =
-        document.getElementById("borrowTermsModal");
+    let termsAgreed = false;
+    let termsOpened = false;
 
-    const termsBody =
-        document.getElementById("borrowTermsBody");
-
-    const termsUnderstandBtn =
-        document.getElementById("termsUnderstandBtn");
-
-    let termsRead = false;
-
-    // Clicking the checkbox opens the Terms and Conditions first.
+    // Open the modal whenever the checkbox is clicked.
     if (policyAck) {
+        policyAck.checked = false;
+
         policyAck.addEventListener("click", function (event) {
-            event.preventDefault();
+            if (!termsAgreed) {
+                event.preventDefault();
 
-            // If already agreed, allow normal unchecking.
-            if (termsRead && policyAck.checked) {
-                policyAck.checked = false;
-                return;
-            }
-
-            policyAck.checked = false;
-
-            if (termsModal) {
-                const modal =
-                    bootstrap.Modal.getOrCreateInstance(termsModal);
-                modal.show();
+                if (termsModalElement) {
+                    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+                        bootstrap.Modal.getOrCreateInstance(termsModalElement).show();
+                    } else {
+                        // Fallback if Bootstrap's JS is not loaded.
+                        termsModalElement.classList.add("show");
+                        termsModalElement.style.display = "block";
+                        termsModalElement.removeAttribute("aria-hidden");
+                        termsModalElement.setAttribute("aria-modal", "true");
+                        document.body.classList.add("modal-open");
+                    }
+                }
             }
         });
     }
 
-    // User must scroll to the bottom before agreeing.
-    function checkTermsScroll() {
-        if (!termsBody || !termsUnderstandBtn) {
-            return;
+    function closeTermsModal() {
+        if (!termsModalElement) return;
+
+        if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(termsModalElement).hide();
+        } else {
+            termsModalElement.classList.remove("show");
+            termsModalElement.style.display = "none";
+            termsModalElement.setAttribute("aria-hidden", "true");
+            termsModalElement.removeAttribute("aria-modal");
+            document.body.classList.remove("modal-open");
         }
+    }
+
+    function checkTermsScroll() {
+        if (!termsBody || !termsUnderstandBtn) return;
 
         const reachedBottom =
             termsBody.scrollTop + termsBody.clientHeight >=
-            termsBody.scrollHeight - 5;
+            termsBody.scrollHeight - 8;
 
         if (reachedBottom) {
-            termsRead = true;
             termsUnderstandBtn.disabled = false;
         }
     }
@@ -897,14 +896,12 @@ document.addEventListener("DOMContentLoaded", function () {
         termsBody.addEventListener("scroll", checkTermsScroll);
     }
 
-    if (termsModal) {
-        termsModal.addEventListener("shown.bs.modal", function () {
-            termsRead = false;
-
+    if (termsModalElement) {
+        termsModalElement.addEventListener("shown.bs.modal", function () {
+            termsOpened = true;
             if (termsUnderstandBtn) {
                 termsUnderstandBtn.disabled = true;
             }
-
             if (termsBody) {
                 termsBody.scrollTop = 0;
             }
@@ -912,15 +909,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (termsUnderstandBtn) {
-        termsUnderstandBtn.addEventListener("click", function () {
-            if (!termsRead) {
+        termsUnderstandBtn.addEventListener("click", function (event) {
+            if (termsUnderstandBtn.disabled) {
+                event.preventDefault();
                 return;
             }
+
+            termsAgreed = true;
 
             if (policyAck) {
                 policyAck.checked = true;
                 policyAck.classList.remove("is-invalid");
             }
+
+            closeTermsModal();
         });
     }
 
