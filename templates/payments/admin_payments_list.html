@@ -71,41 +71,97 @@
           </span>
           {% endif %}
           </td>
-            <td>
-              {% if payment.status == 'PENDING' %}
-                <span class="badge bg-warning text-dark">Pending</span>
-              {% elif payment.status == 'VERIFIED' %}
-                <span class="badge bg-success">Verified</span>
-              {% else %}
-                <span class="badge bg-danger">Rejected</span>
-              {% endif %}
-            </td>
-            <td class="text-center">
-              {% if payment.status == 'PENDING' %}
+            <!-- STATUS -->
+          <td>
+            {% if payment.status == 'PENDING' %}
+              <span class="badge bg-warning text-dark">Pending</span>
+            {% elif payment.status == 'VERIFIED' %}
+              <span class="badge bg-success">Verified</span>
+            {% else %}
+              <span class="badge bg-danger">Rejected</span>
+            {% endif %}
+          </td>
+
+          <!-- ACTIONS -->
+          <td class="text-center">
+
+            {% if payment.status == 'PENDING' %}
+
               <div class="d-flex gap-1 justify-content-center">
+
                 <!-- Verify -->
-                <form method="post" action="{% url 'payments:admin_verify_payment' payment.id %}">
+                <form method="post"
+                      action="{% url 'payments:admin_verify_payment' payment.id %}">
                   {% csrf_token %}
+
                   <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-success btn-sm"
-                    onclick="return confirm('Verify this payment and mark the due as paid?')">
-                    <i class="bi bi-check-lg me-1"></i>Verify
+
+                  <button type="submit"
+                          class="btn btn-success btn-sm"
+                          onclick="return confirm('Verify this payment and mark the due as paid?')">
+
+                    <i class="bi bi-check-lg me-1"></i>
+                    Verify
+
                   </button>
                 </form>
+
+
                 <!-- Reject -->
-                <form method="post" action="{% url 'payments:admin_reject_payment' payment.id %}" onsubmit="return addRejectReason(this, 'payment')">
+                <form method="post"
+                      action="{% url 'payments:admin_reject_payment' payment.id %}"
+                      onsubmit="return addRejectReason(this, 'payment')">
+
                   {% csrf_token %}
+
                   <input type="hidden" name="admin_remarks" value="">
-                  <button type="submit" class="btn btn-danger btn-sm"
-                    >
-                    <i class="bi bi-x-lg me-1"></i>Reject
+
+                  <button type="submit"
+                          class="btn btn-danger btn-sm">
+
+                    <i class="bi bi-x-lg me-1"></i>
+                    Reject
+
                   </button>
                 </form>
+
               </div>
-              {% else %}
-                <span class="text-muted small">{{ payment.admin_remarks|default:"—" }}</span>
-              {% endif %}
-            </td>
+
+            {% else %}
+
+              <span class="text-muted small">
+                {{ payment.admin_remarks|default:"—" }}
+              </span>
+
+            {% endif %}
+
+
+            <!-- REFUND -->
+            {% if payment.can_refund %}
+
+              <div class="mt-1">
+
+                <form method="post"
+                      action="{% url 'payments:admin_refund_payment' payment.id %}"
+                      onsubmit="return confirm('Refund this security deposit through PayMongo?');">
+
+                  {% csrf_token %}
+
+                  <button type="submit"
+                          class="btn btn-warning btn-sm">
+
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                    Refund
+
+                  </button>
+
+                </form>
+
+              </div>
+
+            {% endif %}
+
+          </td>
           </tr>
           {% endfor %}
         </tbody>

@@ -50,6 +50,8 @@ from accounts.models import UserRole, CustomUser
 from community.services import notify_admins, notify_user
 
 
+
+
 # --- SECTION: Helper — Admin Access Check ---
 
 def admin_required(view_func):
@@ -1628,32 +1630,243 @@ def admin_due_delete(request, due_id):
     return redirect('payments:admin_dues_list')
 
 
-# --- SECTION: Admin — All Payment Submissions ---
-# Purpose: Admin sees all submitted payments waiting for review.
-
 @admin_required
 def admin_payments_list(request):
-    """Admin views all payment submissions. Default filter shows pending ones first."""
-    
-
+    """Admin views all payment submissions."""
 
     status_filter = request.GET.get('status', '')
-    payments_qs = Payment.objects.select_related('member', 'due').order_by('-date_submitted')
+
+    payments_qs = (
+        Payment.objects
+        .select_related('member', 'due')
+        .order_by('-date_submitted')
+    )
 
     if status_filter:
         payments_qs = payments_qs.filter(status=status_filter)
 
     paginator = Paginator(payments_qs, 10)
-    page_obj  = paginator.get_page(request.GET.get('page'))
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    # ============================================================
+    # CHECK WHICH PAYMENTS ARE REFUNDABLE
+    # ============================================================
+
+    for payment in page_obj:
+
+        payment.can_refund = False
+        payment.refund_type = None
+
+        due = payment.due
+
+        if not due or not due.description:
+            continue
+
+        # --------------------------------------------------------
+        # ASSET / BORROW REQUEST
+        # --------------------------------------------------------
+
+        borrow_match = re.search(
+            r"Borrow Request #(\d+)$",
+            due.description or ""
+        )
+
+        if borrow_match:
+
+            borrow_request = (
+                BorrowRequest.objects
+                .filter(
+                    id=borrow_match.group(1),
+                    member=payment.member,
+                    fee_type="SECURITY_DEPOSIT",
+                    fee_status=FeeStatus.PAID,
+                    status="RETURNED",
+                )
+                .first()
+            )
+
+            if (
+                borrow_request
+                and not hasattr(borrow_request, 'damage_report')
+                and not borrow_request.deposit_return_reference
+            ):
+                payment.can_refund = True
+                payment.refund_type = "Asset Security Deposit"
+
+                continue
+
+        # --------------------------------------------------------
+        # FACILITY / BOOKING REQUEST
+        # --------------------------------------------------------
+
+        booking_match = re.search(
+            r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+            due.description or ""
+        )
+
+        if booking_match:
+
+            amenity_name = booking_match.group(1)
+            booking_date = booking_match.group(2)
+            booking_time = booking_match.group(3)
+
+            booking = (
+                Booking.objects
+                .filter(
+                    member=payment.member,
+                    amenity__name=amenity_name,
+                    booking_date=booking_date,
+                    deposit_status='PENDING',
+                    status__in=['APPROVED', 'CANCELLED'],
+                )
+                .order_by('-id')
+                .first()
+            )
+
+            if (
+                booking
+                and booking.time_range_display() == booking_time
+                and Decimal(
+                    str(booking.amenity.security_deposit or 0)
+                ) > 0
+                and not booking.deposit_return_reference
+            ):
+                payment.can_refund = True
+                payment.refund_type = "Facility Security Deposit"
 
     return render(request, 'payments/admin_payments_list.html', {
-        'payments':       page_obj,
-        'page_obj':       page_obj,
-        'status_choices': [(status.value, status.label) for status in PaymentStatus],
-        'status_filter':  status_filter,
+        'payments': page_obj,
+        'page_obj': page_obj,
+        'status_choices': [
+            (status.value, status.label)
+            for status in PaymentStatus
+        ],
+        'status_filter': status_filter,
     })
+# ============================================================
+# ADMIN — REFUND SECURITY DEPOSIT FROM PAYMENT SUBMISSIONS
+# ============================================================
 
+@admin_required
+def admin_refund_payment(request, payment_id):
+    payment = get_object_or_404(
+        Payment.objects.select_related('member', 'due'),
+        id=payment_id
+    )
 
+    if request.method != 'POST':
+        return redirect('payments:admin_payments_list')
+
+    due = payment.due
+
+    if not due or not due.description:
+        messages.error(
+            request,
+            "This payment is not linked to a refundable security deposit."
+        )
+        return redirect('payments:admin_payments_list')
+
+    description = due.description
+
+    # =========================================================
+    # BORROW REQUEST / ASSET SECURITY DEPOSIT
+    # =========================================================
+    borrow_match = re.search(
+        r"Borrow Request #(\d+)$",
+        description
+    )
+
+    if borrow_match:
+        borrow_request_id = int(borrow_match.group(1))
+
+        borrow_request = (
+            BorrowRequest.objects
+            .filter(
+                id=borrow_request_id,
+                member=payment.member,
+                fee_type="SECURITY_DEPOSIT",
+            )
+            .first()
+        )
+
+        if not borrow_request:
+            messages.error(
+                request,
+                "This payment is not a valid asset security deposit."
+            )
+            return redirect('payments:admin_payments_list')
+
+        from assets.views import admin_refund_deposit
+
+        return admin_refund_deposit(
+            request,
+            borrow_request.id
+        )
+
+    # =========================================================
+    # BOOKING REQUEST / FACILITY SECURITY DEPOSIT
+    # =========================================================
+    booking_match = re.search(
+        r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+        description
+    )
+
+    if booking_match:
+        amenity_name = booking_match.group(1)
+        booking_date = booking_match.group(2)
+        booking_time = booking_match.group(3)
+
+        bookings = (
+            Booking.objects
+            .filter(
+                member=payment.member,
+                amenity__name=amenity_name,
+                booking_date=booking_date,
+                deposit_status='PENDING',
+                status__in=['APPROVED', 'CANCELLED'],
+            )
+            .select_related('amenity')
+            .order_by('-id')
+        )
+
+        matched_booking = None
+
+        for booking in bookings:
+            expected_description = (
+                f"Amenity booking: "
+                f"{booking.amenity.name} "
+                f"on "
+                f"{booking.booking_date} "
+                f"({booking.time_range_display()})"
+            )
+
+            if (
+                description == expected_description
+                and booking.time_range_display() == booking_time
+            ):
+                matched_booking = booking
+                break
+
+        if not matched_booking:
+            messages.error(
+                request,
+                "This payment is not a valid facility security deposit."
+            )
+            return redirect('payments:admin_payments_list')
+
+        from bookings.views import admin_return_deposit
+
+        return admin_return_deposit(
+            request,
+            matched_booking.id
+        )
+
+    messages.error(
+        request,
+        "Only refundable security deposits can be refunded."
+    )
+
+    return redirect('payments:admin_payments_list')
 # --- SECTION: Admin — Verify Payment ---
 # Purpose: Admin confirms the payment proof is valid and marks the due as paid.
 
