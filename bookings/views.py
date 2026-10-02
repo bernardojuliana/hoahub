@@ -912,10 +912,11 @@ def admin_amenity_list(request):
 # ------------------------------------------------------------
 # ADMIN — ADD AMENITY
 # ------------------------------------------------------------
+
 @xframe_options_sameorigin
 @admin_required
 def admin_amenity_add(request):
-    """Admin adds a new amenity."""
+    """Admin adds a new facility."""
 
     if request.method == 'POST':
 
@@ -926,11 +927,29 @@ def admin_amenity_add(request):
 
         if form.is_valid():
 
-            form.save()
+            amenity = form.save()
+
+            # ------------------------------------------------
+            # MODAL MODE
+            # Do NOT redirect the iframe to the facility list.
+            # Instead, return a success page/message to the
+            # parent window.
+            # ------------------------------------------------
+            if request.GET.get('modal') == '1':
+                return render(
+                    request,
+                    'bookings/admin_amenity_form.html',
+                    {
+                        'form': AmenityForm(instance=amenity),
+                        'form_title': 'Add New Facility',
+                        'amenity': amenity,
+                        'modal_success': True,
+                    }
+                )
 
             messages.success(
                 request,
-                "Amenity added successfully."
+                "Facility added successfully."
             )
 
             return redirect(
@@ -938,7 +957,6 @@ def admin_amenity_add(request):
             )
 
     else:
-
         form = AmenityForm()
 
     return render(
@@ -949,8 +967,7 @@ def admin_amenity_add(request):
             'form_title': 'Add New Facility',
         }
     )
-
-
+    
 # ------------------------------------------------------------
 # ADMIN — EDIT AMENITY
 # ------------------------------------------------------------
