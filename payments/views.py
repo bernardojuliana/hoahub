@@ -35,7 +35,8 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from activity.models import Activity
-from bookings.models import Booking
+from bookings.models import Booking, BookingStatus
+from bookings.views import get_booking_refund_target
 
 from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
@@ -1723,8 +1724,10 @@ def admin_payments_list(request):
                     member=payment.member,
                     amenity__name=amenity_name,
                     booking_date=booking_date,
-                    deposit_status='PENDING',
-                    status__in=['APPROVED', 'CANCELLED'],
+                    status__in=[
+                        BookingStatus.APPROVED,
+                        BookingStatus.CANCELLED,
+                    ],
                 )
                 .select_related('amenity')
                 .order_by('-id')
@@ -1732,13 +1735,20 @@ def admin_payments_list(request):
             )
 
             if (
-                booking
+            booking
                 and booking.time_range_display() == booking_time
                 and Decimal(
                     str(booking.amenity.security_deposit or 0)
                 ) > 0
                 and not booking.deposit_return_reference
             ):
+                
+            
+                payment.can_refund = True
+                payment.refund_type = "Facility Security Deposit"
+                payment.refund_amount = get_booking_refund_target(
+                    booking
+                )
 
                 payment.can_refund = True
                 payment.refund_type = "Facility Booking Refund"
@@ -1746,7 +1756,6 @@ def admin_payments_list(request):
                 # --------------------------------------------------------
                 # USE THE SAME REFUND RULE AS BOOKING REQUESTS
                 # --------------------------------------------------------
-                from bookings.views import get_booking_refund_target
 
                 payment.refund_amount = get_booking_refund_target(
                     booking
