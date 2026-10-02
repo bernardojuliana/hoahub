@@ -1850,7 +1850,6 @@ def admin_refund_payment(request, payment_id):
                 member=payment.member,
                 amenity__name=amenity_name,
                 booking_date=booking_date,
-                deposit_status='PENDING',
                 status__in=['APPROVED', 'CANCELLED'],
             )
             .select_related('amenity')
