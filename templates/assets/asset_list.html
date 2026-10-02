@@ -190,6 +190,9 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
       `;
 
+      if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+      }
 
       fetch(requestUrl, {
         headers: {
