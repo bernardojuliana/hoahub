@@ -255,6 +255,7 @@
 
                             <li><hr class="dropdown-divider"></li>
 
+                            {% if member.role != 'ADMIN' %}
                             {% if member.is_active %}
                                 <li>
                                     <form method="post"
@@ -280,9 +281,7 @@
                                     </form>
                                 </li>
                             {% endif %}
-
                         {% endif %}
-
                     </ul>
                 </div>
             </td>

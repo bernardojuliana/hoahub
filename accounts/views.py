@@ -930,8 +930,8 @@ def pending_approvals_view(request):
     # All users tab dataset
     all_users_qs = CustomUser.objects.filter(
         is_approved=True
-    ).exclude(role=UserRole.ADMIN).order_by('last_name', 'first_name')
-
+    ).order_by('last_name', 'first_name')
+    
     if role_filter:
         all_users_qs = all_users_qs.filter(role=role_filter)
 
@@ -968,7 +968,7 @@ def pending_approvals_view(request):
         'role_filter':      role_filter,
         'status_filter':    status_filter,
         'pending_count':    pending_users_qs.count(),
-        'role_choices':     [('HOMEOWNER', 'Homeowner'), ('TENANT', 'Tenant')],
+        'role_choices':     [('ADMIN', 'Admin'), ('HOMEOWNER', 'Homeowner'), ('TENANT', 'Tenant')],
     })
 
 
@@ -1047,6 +1047,11 @@ def unsuspend_user_view(request, user_id):
             id=user_id,
             is_approved=True
         )
+
+        # Admin accounts cannot be modified by another admin
+        if user_to_unsuspend.role == UserRole.ADMIN:
+            messages.error(request, "Admin accounts cannot be modified.")
+            return redirect('accounts:pending_approvals')
 
         # Deleted accounts must remain disabled.
         if user_to_unsuspend.is_deleted:
