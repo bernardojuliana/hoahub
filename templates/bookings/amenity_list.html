@@ -6,7 +6,7 @@
 {% block extra_head %}
 <style>
     /* =========================================
-       BOOKING / EDIT MODAL IFRAME
+       BOOKING / EDIT MODAL
        ========================================= */
 
     .booking-modal-frame {
@@ -23,62 +23,102 @@
 
     .facility-grid {
         display: grid !important;
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 20px !important;
+
+        /* 3 SEPARATE COLUMNS */
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr)) !important;
+
+        /* SPACE BETWEEN CARDS */
+        column-gap: 24px !important;
+        row-gap: 24px !important;
+
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
+
         margin: 0 !important;
         padding: 0 !important;
+
         box-sizing: border-box !important;
     }
 
 
     /* =========================================
-       FACILITY CARD
+       FACILITY CARD WRAPPER
        ========================================= */
 
     .facility-card {
+        display: block !important;
+
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+
         margin: 0 !important;
         padding: 0 !important;
+
         box-sizing: border-box !important;
+
+        /* IMPORTANT:
+           Do not allow the card to occupy
+           the entire grid */
+        grid-column: auto !important;
+        grid-row: auto !important;
     }
 
+
+    /* =========================================
+       ACTUAL BOOTSTRAP CARD
+       ========================================= */
+
     .facility-card > .card {
+        display: flex !important;
+        flex-direction: column !important;
+
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+
         height: 100% !important;
+
         margin: 0 !important;
+        padding: 0 !important;
+
         box-sizing: border-box !important;
+
         overflow: hidden !important;
     }
 
 
     /* =========================================
-       FACILITY IMAGE
+       CARD IMAGE
        ========================================= */
 
     .facility-card .card-img-top {
-        display: block;
+        display: block !important;
+
         width: 100% !important;
         max-width: 100% !important;
+
         height: 180px !important;
+
         object-fit: cover !important;
+
+        box-sizing: border-box !important;
     }
 
 
     /* =========================================
-       NO PHOTO AREA
+       NO PHOTO PLACEHOLDER
        ========================================= */
 
     .facility-card .bg-light {
-        width: 100%;
-        max-width: 100%;
+        width: 100% !important;
+        max-width: 100% !important;
+
         height: 180px !important;
-        box-sizing: border-box;
+
+        box-sizing: border-box !important;
     }
 
 
@@ -90,7 +130,10 @@
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+
         box-sizing: border-box !important;
+
+        overflow: hidden !important;
     }
 
 
@@ -102,7 +145,10 @@
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+
         box-sizing: border-box !important;
+
+        margin-top: auto !important;
     }
 
 
@@ -111,16 +157,11 @@
        ========================================= */
 
     .facility-card h6,
-    .facility-card p,
-    .facility-card div {
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    .facility-card h6,
     .facility-card p {
-        overflow-wrap: anywhere;
-        word-break: break-word;
+        max-width: 100% !important;
+
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
     }
 
 
@@ -131,13 +172,16 @@
     .facility-card .row {
         width: 100% !important;
         max-width: 100% !important;
+
         margin-left: 0 !important;
         margin-right: 0 !important;
+
         box-sizing: border-box !important;
     }
 
     .facility-card .row > [class*="col-"] {
         min-width: 0 !important;
+
         box-sizing: border-box !important;
     }
 
@@ -147,8 +191,10 @@
        ========================================= */
 
     .facility-card .btn {
-        max-width: 100%;
-        box-sizing: border-box;
+        width: 100% !important;
+        max-width: 100% !important;
+
+        box-sizing: border-box !important;
     }
 
 
@@ -158,8 +204,13 @@
        ========================================= */
 
     @media (min-width: 901px) {
+
         .facility-grid {
-            grid-template-columns: repeat(3, 1fr) !important;
+            grid-template-columns:
+                repeat(3, minmax(0, 1fr)) !important;
+
+            column-gap: 24px !important;
+            row-gap: 24px !important;
         }
     }
 
@@ -169,10 +220,14 @@
        2 COLUMNS
        ========================================= */
 
-    @media (max-width: 900px) {
+    @media (min-width: 577px) and (max-width: 900px) {
+
         .facility-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
-            gap: 16px !important;
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr)) !important;
+
+            column-gap: 20px !important;
+            row-gap: 20px !important;
         }
     }
 
@@ -183,9 +238,12 @@
        ========================================= */
 
     @media (max-width: 576px) {
+
         .facility-grid {
             grid-template-columns: 1fr !important;
-            gap: 16px !important;
+
+            column-gap: 0 !important;
+            row-gap: 16px !important;
         }
 
         .booking-modal-frame {
