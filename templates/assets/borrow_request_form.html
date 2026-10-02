@@ -367,7 +367,7 @@
 
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+(function () {
     const form = document.getElementById("borrowForm");
     if (!form) return;
 
@@ -795,7 +795,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // ------------------------------------------------------------
     validateQuantity();
     validateBorrowDate();
-});
+})();
 </script>
 
 

@@ -13,7 +13,6 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
-from django.db import transaction
 
 
 import requests
@@ -110,7 +109,9 @@ def borrow_request_submit(request, asset_id):
             request,
             f"'{asset.name}' is currently not available for borrowing."
         )
-        return redirect('assets:asset_list')
+        return redirect(
+            'assets:asset_list'
+        )
 
     # Overdue Payments
     has_overdue_payments = Due.objects.filter(
@@ -124,7 +125,9 @@ def borrow_request_submit(request, asset_id):
             request,
             "You cannot borrow assets while you have overdue payments."
         )
-        return redirect('assets:asset_list')
+        return redirect(
+            'assets:asset_list'
+        )
 
     # User Role and Fee
     user_is_homeowner = (
@@ -135,51 +138,29 @@ def borrow_request_submit(request, asset_id):
         fee_label = 'Security Deposit'
         fee_per_unit = asset.security_deposit
         computed_type = FeeType.SECURITY_DEPOSIT
+
     else:
         fee_label = 'Rental Fee'
         fee_per_unit = asset.rental_fee
         computed_type = FeeType.RENTAL_FEE
 
-    # ------------------------------------------------------------
-    # BORROW REQUEST
-    # ------------------------------------------------------------
+    # Borrow Form
     if request.method == 'POST':
-        form = BorrowRequestForm(request.POST)
+        form = BorrowRequestForm(
+            request.POST
+        )
 
         if form.is_valid():
-            quantity_requested = form.cleaned_data['quantity_requested']
+            quantity_requested = (
+                form.cleaned_data['quantity_requested']
+            )
+
+            # Past Borrow Date
             borrow_date = form.cleaned_data.get('borrow_date')
-
-            # ----------------------------------------------------
-            # SERVER-SIDE PAST-DATE BLOCK
-            # ----------------------------------------------------
-            today = timezone.localdate()
-
-            if not borrow_date:
-                form.add_error(
-                    'borrow_date',
-                    'Please select a borrow date.'
-                )
-                return render(
-                    request,
-                    'assets/borrow_request_form.html',
-                    {
-                        'form': form,
-                        'asset': asset,
-                        'fee_label': fee_label,
-                        'fee_per_unit': fee_per_unit,
-                        'user_is_homeowner': user_is_homeowner,
-                    }
-                )
-
-            if borrow_date < today:
-                form.add_error(
-                    'borrow_date',
-                    'Borrow date cannot be in the past.'
-                )
+            if borrow_date and borrow_date < timezone.localdate():
                 messages.error(
                     request,
-                    "The borrow date cannot be in the past."
+                    "Borrow date cannot be in the past. Please select today or a future date."
                 )
                 return render(
                     request,
@@ -193,43 +174,15 @@ def borrow_request_submit(request, asset_id):
                     }
                 )
 
-            # ----------------------------------------------------
-            # SERVER-SIDE QUANTITY CHECK
-            # ----------------------------------------------------
-            if quantity_requested < 1:
-                form.add_error(
-                    'quantity_requested',
-                    'Quantity must be at least 1.'
-                )
-                return render(
-                    request,
-                    'assets/borrow_request_form.html',
-                    {
-                        'form': form,
-                        'asset': asset,
-                        'fee_label': fee_label,
-                        'fee_per_unit': fee_per_unit,
-                        'user_is_homeowner': user_is_homeowner,
-                    }
-                )
-
-            if quantity_requested > asset.quantity_available:
-                form.add_error(
-                    'quantity_requested',
-                    (
-                        f"Only {asset.quantity_available} unit(s) are "
-                        f"currently available. You requested "
-                        f"{quantity_requested}."
-                    )
-                )
-
+            # Available Quantity
+            if (
+                quantity_requested
+                > asset.quantity_available
+            ):
                 messages.error(
                     request,
-                    (
-                        f"Only {asset.quantity_available} unit(s) are "
-                        f"currently available. You cannot request "
-                        f"{quantity_requested}."
-                    )
+                    f"Only {asset.quantity_available} unit(s) available. "
+                    f"You requested {quantity_requested}."
                 )
 
                 return render(
@@ -244,16 +197,15 @@ def borrow_request_submit(request, asset_id):
                     }
                 )
 
-            # ----------------------------------------------------
-            # SAVE REQUEST
-            #
-            # The request is still PENDING here. Available quantity
-            # is reduced only after admin approval, as in the
-            # existing system.
-            # ----------------------------------------------------
-            total_fee = fee_per_unit * quantity_requested
+            # Fee Calculation
+            total_fee = (
+                fee_per_unit
+                * quantity_requested
+            )
 
-            borrow_request = form.save(commit=False)
+            borrow_request = form.save(
+                commit=False
+            )
 
             borrow_request.member = request.user
             borrow_request.asset = asset
@@ -264,13 +216,14 @@ def borrow_request_submit(request, asset_id):
                 borrow_request.fee_type = computed_type
                 borrow_request.fee_amount = total_fee
                 borrow_request.fee_status = FeeStatus.PENDING
+
             else:
                 borrow_request.fee_type = ''
                 borrow_request.fee_amount = 0
                 borrow_request.fee_status = FeeStatus.NOT_APPLICABLE
 
             borrow_request.save()
-
+            
             Activity.objects.create(
                 user=request.user,
                 activity_type='ASSET',
@@ -296,7 +249,9 @@ def borrow_request_submit(request, asset_id):
                 '/assets/admin/borrow-requests/',
             )
 
-            return redirect('assets:my_borrow_requests')
+            return redirect(
+                'assets:my_borrow_requests'
+            )
 
     else:
         form = BorrowRequestForm()
