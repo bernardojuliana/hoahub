@@ -1161,6 +1161,16 @@ def admin_bookings_list(request):
     page_obj = paginator.get_page(
         request.GET.get('page')
     )
+    # ============================================================
+    # DETERMINE WHICH BOOKINGS CAN BE REFUNDED
+    # ============================================================
+
+    for booking in page_obj:
+
+        booking.can_refund = (
+            get_booking_refund_target(booking)
+            > Decimal("0.00")
+        )
 
     # ============================================================
     # RETURN ADMIN BOOKING LIST
