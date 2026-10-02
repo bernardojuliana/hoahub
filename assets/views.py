@@ -230,7 +230,7 @@ def borrow_request_submit(request, asset_id):
                 title='Asset Borrow Request Submitted',
                 description=(
                     f'Your request to borrow {asset.name} '
-                    f'({quantity_requested} unit(s)) was submitted.'
+                    f'{quantity_requested} unit(s) was submitted.'
                 ),
                 status='Pending',
             )
