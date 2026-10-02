@@ -1130,9 +1130,6 @@ def admin_bookings_list(request):
     page_obj = paginator.get_page(
         request.GET.get('page')
     )
-    page_obj = paginator.get_page(
-        request.GET.get('page')
-    )
 
     # ============================================================
     # SYNC REFUND INFO FROM DUES MANAGEMENT TO BOOKING LIST
