@@ -183,6 +183,27 @@ class AmenityForm(forms.ModelForm):
         self.fields['free_end_time'].widget.choices = time_choices
         self.fields['available_from'].widget.choices = time_choices
         self.fields['available_until'].widget.choices = time_choices
+                # Preserve saved time values when editing
+        if self.instance and self.instance.pk:
+            if self.instance.free_start_time:
+                self.fields['free_start_time'].initial = (
+                    self.instance.free_start_time.strftime('%H:%M')
+                )
+
+            if self.instance.free_end_time:
+                self.fields['free_end_time'].initial = (
+                    self.instance.free_end_time.strftime('%H:%M')
+                )
+
+            if self.instance.available_from:
+                self.fields['available_from'].initial = (
+                    self.instance.available_from.strftime('%H:%M')
+                )
+
+            if self.instance.available_until:
+                self.fields['available_until'].initial = (
+                    self.instance.available_until.strftime('%H:%M')
+                )
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
