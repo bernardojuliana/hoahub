@@ -238,6 +238,12 @@
             </div>
 
             <div
+              id="availability-warning"
+              class="alert alert-warning py-2 px-3 mt-2 d-none"
+              role="alert"
+            ></div>
+
+            <div
               id="quantity-error"
               class="text-danger small mt-1 d-none"
             ></div>
@@ -324,8 +330,6 @@
               class="form-check-label"
               for="policy_ack"
               style="cursor: pointer;"
-              data-bs-toggle="modal"
-              data-bs-target="#termsModal"
             >
               I have read the Terms and Conditions and agree to comply with them.
             </label>
@@ -364,43 +368,109 @@
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("borrowForm");
-    const qtyInput = document.querySelector('[name="quantity_requested"]');
-    const submitBtn = document.getElementById("submitBorrowBtn");
-    const quantityError = document.getElementById("quantity-error");
-    const feePreview = document.getElementById("fee-preview");
-    const borrowDateInput = document.querySelector('[name="borrow_date"]');
-    const borrowDateError = document.getElementById("borrow-date-error");
-
     if (!form) return;
+
+    const qtyInput = form.querySelector('[name="quantity_requested"]');
+    const borrowDateInput = form.querySelector('[name="borrow_date"]');
+    const submitBtn = document.getElementById("submitBorrowBtn");
+
+    const quantityError = document.getElementById("quantity-error");
+    const availabilityWarning = document.getElementById("availability-warning");
+    const borrowDateError = document.getElementById("borrow-date-error");
+    const feePreview = document.getElementById("fee-preview");
+
+    const policyCheckbox = document.getElementById("policy_ack");
+    const termsModalElement = document.getElementById("termsModal");
+    const termsContent = document.getElementById("terms-content");
+    const agreeButton = document.getElementById("agree-terms-btn");
+    const scrollMessage = document.getElementById("terms-scroll-message");
 
     const maxAvailable = Number(form.dataset.maxAvailable || 0);
     const feePerUnit = Number(form.dataset.feePerUnit || 0);
     const feeLabel = form.dataset.feeLabel || "Fee";
 
-    const now = new Date();
-    const todayString =
-        now.getFullYear() + "-" +
-        String(now.getMonth() + 1).padStart(2, "0") + "-" +
-        String(now.getDate()).padStart(2, "0");
+    let hasReadTerms = false;
+    let termsAgreed = false;
+    let termsModal = null;
 
-    // Prevent selecting a past date.
+    // ------------------------------------------------------------
+    // DATE
+    // ------------------------------------------------------------
+    function getTodayString() {
+        const now = new Date();
+        return now.getFullYear() + "-" +
+            String(now.getMonth() + 1).padStart(2, "0") + "-" +
+            String(now.getDate()).padStart(2, "0");
+    }
+
+    function setDateError(message) {
+        if (borrowDateInput) {
+            borrowDateInput.classList.add("is-invalid");
+            borrowDateInput.setCustomValidity(message || "");
+        }
+
+        if (borrowDateError) {
+            borrowDateError.textContent = message || "";
+            borrowDateError.classList.toggle("d-none", !message);
+        }
+    }
+
+    function clearDateError() {
+        if (borrowDateInput) {
+            borrowDateInput.classList.remove("is-invalid");
+            borrowDateInput.setCustomValidity("");
+        }
+
+        if (borrowDateError) {
+            borrowDateError.textContent = "";
+            borrowDateError.classList.add("d-none");
+        }
+    }
+
+    function validateBorrowDate() {
+        if (!borrowDateInput) return true;
+
+        const value = borrowDateInput.value;
+        const todayString = getTodayString();
+
+        if (!value) {
+            setDateError("Please select a borrow date.");
+            return false;
+        }
+
+        if (value < todayString) {
+            setDateError("Borrow date cannot be in the past.");
+            return false;
+        }
+
+        clearDateError();
+        return true;
+    }
+
     if (borrowDateInput) {
-        borrowDateInput.min = todayString;
+        borrowDateInput.min = getTodayString();
+
+        borrowDateInput.addEventListener("input", validateBorrowDate);
+        borrowDateInput.addEventListener("change", validateBorrowDate);
+
+        borrowDateInput.addEventListener("invalid", function () {
+            validateBorrowDate();
+        });
     }
 
-    // Prevent entering more than the available quantity.
-    if (qtyInput) {
-        qtyInput.min = "1";
-        qtyInput.max = String(maxAvailable);
-        qtyInput.step = "1";
-    }
-
+    // ------------------------------------------------------------
+    // QUANTITY / AVAILABILITY
+    // ------------------------------------------------------------
     function showQuantityError(message) {
         if (quantityError) {
             quantityError.textContent = message;
             quantityError.classList.remove("d-none");
         }
-        if (qtyInput) qtyInput.classList.add("is-invalid");
+
+        if (qtyInput) {
+            qtyInput.classList.add("is-invalid");
+            qtyInput.setCustomValidity(message || "");
+        }
     }
 
     function clearQuantityError() {
@@ -408,7 +478,25 @@ document.addEventListener("DOMContentLoaded", function () {
             quantityError.textContent = "";
             quantityError.classList.add("d-none");
         }
-        if (qtyInput) qtyInput.classList.remove("is-invalid");
+
+        if (qtyInput) {
+            qtyInput.classList.remove("is-invalid");
+            qtyInput.setCustomValidity("");
+        }
+    }
+
+    function showAvailabilityWarning(message) {
+        if (availabilityWarning) {
+            availabilityWarning.textContent = message;
+            availabilityWarning.classList.remove("d-none");
+        }
+    }
+
+    function clearAvailabilityWarning() {
+        if (availabilityWarning) {
+            availabilityWarning.textContent = "";
+            availabilityWarning.classList.add("d-none");
+        }
     }
 
     function updateFeePreview(quantity) {
@@ -431,181 +519,167 @@ document.addEventListener("DOMContentLoaded", function () {
     function validateQuantity() {
         if (!qtyInput) return true;
 
-        const value = qtyInput.value.trim();
+        const rawValue = qtyInput.value.trim();
 
-        if (value === "") {
+        if (rawValue === "") {
             showQuantityError("Please enter the number of units.");
+            clearAvailabilityWarning();
             updateFeePreview(0);
             return false;
         }
 
-        const quantity = Number(value);
+        const quantity = Number(rawValue);
 
         if (!Number.isInteger(quantity)) {
             showQuantityError("Please enter a whole number.");
+            clearAvailabilityWarning();
             updateFeePreview(0);
             return false;
         }
 
         if (quantity < 1) {
             showQuantityError("Minimum quantity is 1.");
+            clearAvailabilityWarning();
             updateFeePreview(0);
             return false;
         }
 
         if (quantity > maxAvailable) {
-            showQuantityError(
-                "Only " + maxAvailable +
-                " unit(s) are available. You cannot request more than that."
-            );
+            const message =
+                "Not enough units available. Only " +
+                maxAvailable +
+                " unit(s) are currently available. You cannot request " +
+                quantity +
+                " unit(s).";
+
+            showQuantityError(message);
+            showAvailabilityWarning(message);
             updateFeePreview(0);
             return false;
         }
 
         clearQuantityError();
+        clearAvailabilityWarning();
         updateFeePreview(quantity);
         return true;
     }
 
-    function validateBorrowDate() {
-        if (!borrowDateInput) return true;
-
-        const value = borrowDateInput.value;
-
-        if (!value) {
-            borrowDateInput.classList.remove("is-invalid");
-            if (borrowDateError) {
-                borrowDateError.textContent = "";
-                borrowDateError.classList.add("d-none");
-            }
-            return false;
-        }
-
-        if (value < todayString) {
-            borrowDateInput.classList.add("is-invalid");
-            if (borrowDateError) {
-                borrowDateError.textContent =
-                    "Borrow date cannot be in the past.";
-                borrowDateError.classList.remove("d-none");
-            }
-            return false;
-        }
-
-        borrowDateInput.classList.remove("is-invalid");
-        if (borrowDateError) {
-            borrowDateError.textContent = "";
-            borrowDateError.classList.add("d-none");
-        }
-        return true;
-    }
-
     if (qtyInput) {
+        qtyInput.min = "1";
+        qtyInput.max = String(maxAvailable);
+        qtyInput.step = "1";
+
         qtyInput.addEventListener("input", validateQuantity);
         qtyInput.addEventListener("change", validateQuantity);
+
+        qtyInput.addEventListener("invalid", function () {
+            validateQuantity();
+        });
     }
 
-    if (borrowDateInput) {
-        borrowDateInput.addEventListener("change", validateBorrowDate);
-        borrowDateInput.addEventListener("input", validateBorrowDate);
-    }
-
-    // ---------- Terms & Conditions ----------
-    const policyCheckbox = document.getElementById("policy_ack");
-    const termsModalElement = document.getElementById("termsModal");
-    const termsContent = document.getElementById("terms-content");
-    const agreeButton = document.getElementById("agree-terms-btn");
-    const scrollMessage = document.getElementById("terms-scroll-message");
-
-    let hasReadTerms = false;
-    let termsModal = null;
-
+    // ------------------------------------------------------------
+    // TERMS & CONDITIONS MODAL
+    // ------------------------------------------------------------
     if (
-        policyCheckbox &&
         termsModalElement &&
         termsContent &&
-        agreeButton
+        agreeButton &&
+        policyCheckbox
     ) {
-        // Use Bootstrap when available.
         if (
             typeof bootstrap !== "undefined" &&
             bootstrap.Modal
         ) {
-            termsModal = new bootstrap.Modal(termsModalElement);
+            termsModal = new bootstrap.Modal(termsModalElement, {
+                backdrop: "static"
+            });
         }
 
-        function openTermsModal() {
-            termsContent.scrollTop = 0;
+        function resetTermsModal() {
             hasReadTerms = false;
             agreeButton.disabled = true;
+
             if (scrollMessage) {
                 scrollMessage.textContent =
                     "Please scroll to the bottom to continue.";
             }
 
+            termsContent.scrollTop = 0;
+        }
+
+        function openTermsModal() {
+            resetTermsModal();
+
             if (termsModal) {
                 termsModal.show();
-            } else {
-                // Fallback so the modal still works if Bootstrap JS
-                // did not load.
-                let backdrop = document.getElementById("borrowTermsBackdrop");
-                if (!backdrop) {
-                    backdrop = document.createElement("div");
-                    backdrop.id = "borrowTermsBackdrop";
-                    backdrop.style.cssText =
-                        "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1040;";
-                    document.body.appendChild(backdrop);
-                }
-                termsModalElement.style.display = "block";
-                termsModalElement.style.zIndex = "1050";
-                termsModalElement.classList.add("show");
-                termsModalElement.removeAttribute("aria-hidden");
-                termsModalElement.setAttribute("aria-modal", "true");
-                document.body.classList.add("modal-open");
+                return;
             }
+
+            // Fallback if Bootstrap JS is unavailable.
+            let backdrop = document.getElementById("borrowTermsBackdrop");
+
+            if (!backdrop) {
+                backdrop = document.createElement("div");
+                backdrop.id = "borrowTermsBackdrop";
+                backdrop.style.cssText =
+                    "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1040;";
+                document.body.appendChild(backdrop);
+            }
+
+            termsModalElement.style.display = "block";
+            termsModalElement.style.zIndex = "1050";
+            termsModalElement.classList.add("show");
+            termsModalElement.removeAttribute("aria-hidden");
+            termsModalElement.setAttribute("aria-modal", "true");
+            document.body.classList.add("modal-open");
         }
 
         function closeTermsModal() {
             if (termsModal) {
                 termsModal.hide();
-            } else {
-                termsModalElement.style.display = "none";
-                termsModalElement.classList.remove("show");
-                termsModalElement.setAttribute("aria-hidden", "true");
-                termsModalElement.removeAttribute("aria-modal");
-                document.body.classList.remove("modal-open");
-                const backdrop = document.getElementById("borrowTermsBackdrop");
-                if (backdrop) backdrop.remove();
+                return;
             }
+
+            termsModalElement.style.display = "none";
+            termsModalElement.classList.remove("show");
+            termsModalElement.setAttribute("aria-hidden", "true");
+            termsModalElement.removeAttribute("aria-modal");
+            document.body.classList.remove("modal-open");
+
+            const backdrop = document.getElementById("borrowTermsBackdrop");
+            if (backdrop) backdrop.remove();
         }
 
+        // Clicking the checkbox MUST open the modal first.
         policyCheckbox.addEventListener("click", function (event) {
-            if (!hasReadTerms) {
+            if (!termsAgreed) {
                 event.preventDefault();
                 policyCheckbox.checked = false;
                 openTermsModal();
             }
         });
 
-        // Opening through the label/data-bs-toggle should also reset the modal.
-        termsModalElement.addEventListener("show.bs.modal", function () {
-            termsContent.scrollTop = 0;
-            hasReadTerms = false;
-            agreeButton.disabled = true;
-            if (scrollMessage) {
-                scrollMessage.textContent =
-                    "Please scroll to the bottom to continue.";
-            }
-        });
+        // Clicking the label also opens the modal.
+        const policyLabel = document.querySelector('label[for="policy_ack"]');
+        if (policyLabel) {
+            policyLabel.addEventListener("click", function (event) {
+                if (!termsAgreed) {
+                    event.preventDefault();
+                    policyCheckbox.checked = false;
+                    openTermsModal();
+                }
+            });
+        }
 
         termsContent.addEventListener("scroll", function () {
             const reachedBottom =
-                termsContent.scrollTop +
-                termsContent.clientHeight >=
+                termsContent.scrollTop + termsContent.clientHeight >=
                 termsContent.scrollHeight - 10;
 
             if (reachedBottom) {
                 hasReadTerms = true;
                 agreeButton.disabled = false;
+
                 if (scrollMessage) {
                     scrollMessage.textContent =
                         "You have reached the end of the Terms and Conditions.";
@@ -616,97 +690,108 @@ document.addEventListener("DOMContentLoaded", function () {
         agreeButton.addEventListener("click", function () {
             if (!hasReadTerms) return;
 
+            termsAgreed = true;
             policyCheckbox.checked = true;
+            policyCheckbox.setCustomValidity("");
             policyCheckbox.classList.remove("is-invalid");
+
             closeTermsModal();
         });
 
-        // Clicking the Cancel button closes the modal without agreement.
-        const termsCancelButton =
-            termsModalElement.querySelector('[data-bs-dismiss="modal"]');
+        // Cancel/close means the agreement is NOT accepted.
+        termsModalElement.addEventListener("hidden.bs.modal", function () {
+            if (!termsAgreed) {
+                policyCheckbox.checked = false;
+            }
+        });
+    }
 
-        if (termsCancelButton) {
-            termsCancelButton.addEventListener("click", function () {
-                closeTermsModal();
-                if (!hasReadTerms) {
-                    policyCheckbox.checked = false;
-                }
-            });
+    // ------------------------------------------------------------
+    // T&C VALIDATION
+    // ------------------------------------------------------------
+    function validateTerms() {
+        if (!policyCheckbox) return true;
+
+        if (!termsAgreed || !policyCheckbox.checked) {
+            policyCheckbox.checked = false;
+            policyCheckbox.classList.add("is-invalid");
+            policyCheckbox.setCustomValidity(
+                "You must read and agree to the Terms and Conditions before submitting."
+            );
+            return false;
         }
+
+        policyCheckbox.classList.remove("is-invalid");
+        policyCheckbox.setCustomValidity("");
+        return true;
     }
 
-    // ---------- Native browser validation fallback ----------
-    if (qtyInput) {
-        qtyInput.addEventListener("invalid", function () {
-            if (Number(qtyInput.value) > maxAvailable) {
-                qtyInput.setCustomValidity(
-                    "Only " + maxAvailable + " unit(s) are available."
-                );
-            } else {
-                qtyInput.setCustomValidity("");
-            }
-        });
-        qtyInput.addEventListener("input", function () {
-            qtyInput.setCustomValidity("");
-        });
-    }
-
-    if (borrowDateInput) {
-        borrowDateInput.addEventListener("invalid", function () {
-            if (borrowDateInput.value && borrowDateInput.value < todayString) {
-                borrowDateInput.setCustomValidity(
-                    "Borrow date cannot be in the past."
-                );
-            } else {
-                borrowDateInput.setCustomValidity("");
-            }
-        });
-        borrowDateInput.addEventListener("input", function () {
-            borrowDateInput.setCustomValidity("");
-        });
-    }
-
-    // ---------- Submit ----------
+    // ------------------------------------------------------------
+    // SUBMIT
+    // ------------------------------------------------------------
     form.addEventListener("submit", function (event) {
+        // Always validate EVERYTHING before allowing the POST.
         const quantityValid = validateQuantity();
         const dateValid = validateBorrowDate();
+        const termsValid = validateTerms();
 
-        if (!quantityValid || !dateValid) {
+        if (!quantityValid || !dateValid || !termsValid) {
             event.preventDefault();
-            return;
-        }
+            event.stopPropagation();
 
-        if (!policyCheckbox || !policyCheckbox.checked) {
-            event.preventDefault();
-
-            if (policyCheckbox && termsModalElement) {
+            // If T&C is the missing requirement, show the modal immediately.
+            if (!termsValid && termsModalElement) {
                 openTermsModal();
             }
-            return;
+
+            return false;
+        }
+
+        // Final hard checks immediately before POST.
+        const finalQuantity = Number(qtyInput ? qtyInput.value : 0);
+        const finalDate = borrowDateInput ? borrowDateInput.value : "";
+        const todayString = getTodayString();
+
+        if (
+            !Number.isInteger(finalQuantity) ||
+            finalQuantity < 1 ||
+            finalQuantity > maxAvailable
+        ) {
+            event.preventDefault();
+            validateQuantity();
+            return false;
+        }
+
+        if (!finalDate || finalDate < todayString) {
+            event.preventDefault();
+            validateBorrowDate();
+            return false;
+        }
+
+        if (!termsAgreed || !policyCheckbox.checked) {
+            event.preventDefault();
+            validateTerms();
+            openTermsModal();
+            return false;
         }
 
         if (!confirm("Submit this borrow request?")) {
             event.preventDefault();
+            return false;
+        }
+
+        // Prevent double-click / duplicate submission.
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-1" ' +
+                'role="status" aria-hidden="true"></span>Submitting...';
         }
     });
 
-    // ---------- Cancel ----------
-    const cancelLinks = form.parentElement
-        ? form.parentElement.querySelectorAll(
-            'a[href="{% url "assets:asset_list" %}"]'
-          )
-        : [];
-
-    cancelLinks.forEach(function (cancelLink) {
-        cancelLink.addEventListener("click", function (event) {
-            if (!confirm(
-                "Are you sure you want to cancel? Any information you entered will not be submitted."
-            )) {
-                event.preventDefault();
-            }
-        });
-    });
-
+    // ------------------------------------------------------------
+    // INITIAL VALIDATION
+    // ------------------------------------------------------------
     validateQuantity();
     validateBorrowDate();
 });
