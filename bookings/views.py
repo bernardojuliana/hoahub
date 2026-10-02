@@ -1082,7 +1082,7 @@ def admin_bookings_list(request):
     sync_pending_paymongo_booking_refunds()
 
     # Get status and category filters from query parameters
-    status_filter = request.GET.get('status', 'PENDING')
+    status_filter = request.GET.get('status', 'ALL')
     category_filter = request.GET.get('category', 'facility')
 
     # Query all bookings with optimization
