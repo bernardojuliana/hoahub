@@ -196,10 +196,14 @@
                 </span>
 
                 <div class="booking-refund-meta">
-                  {% if booking.amenity.security_deposit %}
-                    <span class="booking-refund-amount">
-                      ₱{{ booking.amenity.security_deposit|floatformat:2 }}
-                    </span>
+                  {% if booking.status == 'CANCELLED' %}
+                  <span class="booking-refund-amount">
+                      ₱{{ booking.total_fee|floatformat:2 }}
+                  </span>
+                  {% elif booking.amenity.security_deposit %}
+                      <span class="booking-refund-amount">
+                          ₱{{ booking.amenity.security_deposit|floatformat:2 }}
+                      </span>
                   {% endif %}
 
                   {% if booking.deposit_return_method %}

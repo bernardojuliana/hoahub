@@ -377,7 +377,7 @@ def my_payments(request):
                     refund_info = {
                         'status': 'Refunded',
                         'amount': (
-                            booking.amenity.security_deposit
+                            get_booking_refund_target(booking),
                         ),
                         'method': (
                             booking.deposit_return_method

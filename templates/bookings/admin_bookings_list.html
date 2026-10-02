@@ -355,16 +355,22 @@
                             {% else %}
 
                                 <!-- SECURITY DEPOSIT REFUND -->
-                                {% if booking.deposit_status == 'PENDING' and booking.status != 'REJECTED' and booking.status != 'PENDING' %}
-                                    <button
-                                        type="button"
-                                        class="btn btn-outline-success btn-sm"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#returnDepositModal{{ booking.id }}"
-                                    >
-                                        <i class="bi bi-arrow-return-left me-1"></i>
-                                        Refund
-                                    </button>
+                                {% if booking.status == 'APPROVED' or booking.status == 'CANCELLED' %}
+                                    {% if not booking.deposit_return_reference %}
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline-success btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#returnDepositModal{{ booking.id }}"
+                                        >
+                                            <i class="bi bi-arrow-return-left me-1"></i>
+                                            Refund
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted small">
+                                            {{ booking.admin_remarks|default:"-" }}
+                                        </span>
+                                    {% endif %}
                                 {% else %}
                                     <span class="text-muted small">
                                         {{ booking.admin_remarks|default:"-" }}
@@ -392,7 +398,8 @@ RETURN DEPOSIT MODALS
 ============================================================ -->
 
 {% for booking in bookings %}
-    {% if booking.deposit_status == 'PENDING' and booking.status != 'REJECTED' and booking.status != 'PENDING' %}
+    {% if booking.status == 'APPROVED' or booking.status == 'CANCELLED' %}
+        {% if not booking.deposit_return_reference %}
         <div
             class="modal fade"
             id="returnDepositModal{{ booking.id }}"
@@ -557,6 +564,7 @@ RETURN DEPOSIT MODALS
 
         </div>
 
+        {% endif %}
     {% endif %}
 
 {% endfor %}
@@ -749,22 +757,26 @@ function getRefundDetails(bookingId) {
             amountElement.dataset.securityDeposit || '0'
         ) || 0;
 
-    /*
-     * ONLY the security deposit is refundable.
-     * Lights/usage fees are NON-REFUNDABLE.
-     *
-     * If cancelled before the booking starts, the FULL
-     * refundable security deposit is returned.
-     *
-     * If the booking has already started/been used,
-     * the security deposit remains the only refundable amount.
-     */
-    const refundAmount = securityDeposit;
-    const label = 'Security Deposit to Refund';
-    const explanation =
-        status === 'CANCELLED'
-            ? 'Cancelled booking — the refundable security deposit will be returned. Lights/usage fees are non-refundable.'
-            : 'Only the refundable security deposit will be returned. Lights/usage fees are non-refundable.';
+    let refundAmount;
+    let label;
+    let explanation;
+
+    if (status === 'CANCELLED') {
+        const totalFee =
+            parseFloat(
+                amountElement.dataset.totalFee || '0'
+            ) || 0;
+
+        refundAmount = totalFee;
+        label = 'Full Booking Payment to Refund';
+        explanation =
+            'Cancelled booking — the full booking payment will be refunded.';
+    } else {
+        refundAmount = securityDeposit;
+        label = 'Security Deposit to Refund';
+        explanation =
+            'Approved booking — only the refundable security deposit will be returned.';
+    }
 
     amountElement.textContent =
         `₱${refundAmount.toLocaleString('en-PH', {

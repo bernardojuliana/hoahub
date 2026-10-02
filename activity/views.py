@@ -25,20 +25,35 @@ def my_activity(request):
     )
 
     for booking in refunded_bookings:
-        refund_amount = Decimal(str(booking.amenity.security_deposit or 0))
+
         reference = booking.deposit_return_reference or ''
         method = booking.deposit_return_method or 'PayMongo'
 
-        title = 'Booking Security Deposit Refunded'
-        description = (
-            f'Your security deposit of PHP {refund_amount:,.2f} for '
-            f'{booking.amenity.name} on {booking.booking_date} '
-            f'({booking.time_range_display()}) was successfully refunded '
-            f'through {method}.'
-        )
-        if reference:
-            description += f' Reference: {reference}.'
+        # CANCELLED = full booking payment
+        # APPROVED = security deposit only
+        if booking.status == 'CANCELLED':
+            refund_amount = Decimal(
+                str(booking.total_fee or 0)
+            )
+            title = 'Booking Payment Refunded'
+            refund_label = 'booking payment'
+        else:
+            refund_amount = Decimal(
+                str(booking.amenity.security_deposit or 0)
+            )
+            title = 'Booking Security Deposit Refunded'
+            refund_label = 'security deposit'
 
+    description = (
+        f'Your {refund_label} of PHP {refund_amount:,.2f} for '
+        f'{booking.amenity.name} on {booking.booking_date} '
+        f'({booking.time_range_display()}) was successfully refunded '
+        f'through {method}.'
+    )
+
+    if reference:
+        description += f' Reference: {reference}.'
+        
         exists = Activity.objects.filter(
             user=request.user,
             activity_type='REFUND',

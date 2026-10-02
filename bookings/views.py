@@ -1120,6 +1120,7 @@ def admin_bookings_list(request):
             status=status_filter
         )
 
+
     # Apply pagination
     paginator = Paginator(
         bookings_qs,
@@ -1129,6 +1130,37 @@ def admin_bookings_list(request):
     page_obj = paginator.get_page(
         request.GET.get('page')
     )
+    page_obj = paginator.get_page(
+        request.GET.get('page')
+    )
+
+    # ============================================================
+    # SYNC REFUND INFO FROM DUES MANAGEMENT TO BOOKING LIST
+    # ============================================================
+    for booking in page_obj:
+        booking.refund_info = None
+
+        expected_description = (
+            f"Amenity booking: "
+            f"{booking.amenity.name} "
+            f"on {booking.booking_date} "
+            f"({booking.time_range_display()})"
+        )
+
+        due = (
+            Due.objects
+            .filter(
+                member=booking.member,
+                description=expected_description,
+                due_type=DueType.AMENITY,
+            )
+            .order_by('-id')
+            .first()
+        )
+
+        if due:
+            booking.refund_info = due.refund_info
+        
 
     return render(
         request,
