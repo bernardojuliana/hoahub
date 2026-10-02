@@ -1070,22 +1070,40 @@ def admin_bookings_list(request):
     Admin views all booking requests.
 
     Supported filters:
-      Status: PENDING, APPROVED, REJECTED, CANCELLED, ALL (Default = PENDING)
-      Category: facility, equipment (Default = facility)
+      Status: PENDING, APPROVED, REJECTED, CANCELLED, ALL
+      Category: facility, equipment
     """
 
-    # Automatically cancel any pending bookings that have past dates
+    # ============================================================
+    # AUTO-CANCEL EXPIRED PENDING BOOKINGS
+    # ============================================================
+
     auto_cancel_pending_bookings()
 
-    # Sync PayMongo refunds whose webhook has not yet updated
-    # the booking record.
+    # ============================================================
+    # SYNC PAYMONGO REFUNDS
+    # ============================================================
+
     sync_pending_paymongo_booking_refunds()
 
-    # Get status and category filters from query parameters
-    status_filter = request.GET.get('status', 'ALL')
-    category_filter = request.GET.get('category', 'facility')
+    # ============================================================
+    # GET FILTERS
+    # ============================================================
 
-    # Query all bookings with optimization
+    status_filter = request.GET.get(
+        'status',
+        'PENDING'
+    )
+
+    category_filter = request.GET.get(
+        'category',
+        'facility'
+    )
+
+    # ============================================================
+    # GET BOOKINGS
+    # ============================================================
+
     bookings_qs = (
         Booking.objects
         .select_related(
@@ -1098,11 +1116,19 @@ def admin_bookings_list(request):
         )
     )
 
-    # Filter by amenity category
-    if category_filter:
-        bookings_qs = bookings_qs.filter(amenity__category=category_filter)
+    # ============================================================
+    # FILTER BY CATEGORY
+    # ============================================================
 
-    # Filter by booking status
+    if category_filter:
+        bookings_qs = bookings_qs.filter(
+            amenity__category=category_filter
+        )
+
+    # ============================================================
+    # VALID BOOKING STATUSES
+    # ============================================================
+
     valid_statuses = {
         BookingStatus.PENDING,
         BookingStatus.APPROVED,
@@ -1110,9 +1136,12 @@ def admin_bookings_list(request):
         BookingStatus.CANCELLED,
     }
 
+    # ============================================================
+    # FILTER BY STATUS
+    # ============================================================
+
     if status_filter != 'ALL':
 
-        # Protect against invalid status values
         if status_filter not in valid_statuses:
             status_filter = 'PENDING'
 
@@ -1120,8 +1149,10 @@ def admin_bookings_list(request):
             status=status_filter
         )
 
+    # ============================================================
+    # PAGINATION
+    # ============================================================
 
-    # Apply pagination
     paginator = Paginator(
         bookings_qs,
         10
@@ -1132,32 +1163,8 @@ def admin_bookings_list(request):
     )
 
     # ============================================================
-    # SYNC REFUND INFO FROM DUES MANAGEMENT TO BOOKING LIST
+    # RETURN ADMIN BOOKING LIST
     # ============================================================
-    for booking in page_obj:
-        booking.refund_info = None
-
-        expected_description = (
-            f"Amenity booking: "
-            f"{booking.amenity.name} "
-            f"on {booking.booking_date} "
-            f"({booking.time_range_display()})"
-        )
-
-        due = (
-            Due.objects
-            .filter(
-                member=booking.member,
-                description=expected_description,
-                due_type=DueType.AMENITY,
-            )
-            .order_by('-id')
-            .first()
-        )
-
-        if due:
-            booking.refund_info = due.refund_info
-        
 
     return render(
         request,
@@ -1165,16 +1172,31 @@ def admin_bookings_list(request):
         {
             'bookings': page_obj,
             'page_obj': page_obj,
+
             'status_choices': [
-                (BookingStatus.PENDING, 'Pending Approval'),
-                (BookingStatus.APPROVED, 'Approved'),
-                (BookingStatus.REJECTED, 'Rejected'),
-                (BookingStatus.CANCELLED, 'Cancelled'),
+                (
+                    BookingStatus.PENDING,
+                    'Pending Approval'
+                ),
+                (
+                    BookingStatus.APPROVED,
+                    'Approved'
+                ),
+                (
+                    BookingStatus.REJECTED,
+                    'Rejected'
+                ),
+                (
+                    BookingStatus.CANCELLED,
+                    'Cancelled'
+                ),
             ],
+
             'status_filter': status_filter,
             'category_filter': category_filter,
         }
     )
+
 
 # ============================================================
 # ADMIN — APPROVE BOOKING
