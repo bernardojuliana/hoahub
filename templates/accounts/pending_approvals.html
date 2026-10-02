@@ -5,6 +5,7 @@
 {% block content %}
 
 <!-- Page Header -->
+
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h3 class="fw-bold mb-0">
@@ -12,333 +13,584 @@
     </h3>
     <p class="text-muted small mb-0">Manage HOA member registrations and accounts</p>
   </div>
-  {% if pending_count %}
-  <span class="badge bg-warning text-dark fs-6">
-    {{ pending_count }} pending
-  </span>
-  {% endif %}
+
+{% if pending_count %} <span class="badge bg-warning text-dark fs-6">
+{{ pending_count }} pending </span>
+{% endif %}
+
 </div>
 
 <!-- Tabs -->
+
 <ul class="nav nav-tabs mb-4" id="userTabs" role="tablist">
+
   <li class="nav-item" role="presentation">
     <a class="nav-link {% if active_tab != 'all' %}active{% endif %}"
        href="?tab=pending"
        role="tab">
-      <i class="bi bi-person-clock me-1"></i>Pending Approvals
-      {% if pending_count %}
-        <span class="badge bg-warning text-dark ms-1">{{ pending_count }}</span>
-      {% endif %}
-    </a>
+      <i class="bi bi-person-clock me-1"></i>
+      Pending Approvals
+
+```
+  {% if pending_count %}
+    <span class="badge bg-warning text-dark ms-1">
+      {{ pending_count }}
+    </span>
+  {% endif %}
+</a>
+```
+
   </li>
+
   <li class="nav-item" role="presentation">
     <a class="nav-link {% if active_tab == 'all' %}active{% endif %}"
        href="?tab=all"
        role="tab">
-      <i class="bi bi-people me-1"></i>All Users
+      <i class="bi bi-people me-1"></i>
+      All Users
     </a>
   </li>
+
 </ul>
 
 <!-- Tab Content -->
+
 {% if active_tab != 'all' %}
 
-  <!-- ── PENDING APPROVALS TAB ── -->
-  {% if pending_users %}
+  <!-- ============================= -->
+
+  <!-- PENDING APPROVALS -->
+
+  <!-- ============================= -->
+
+{% if pending_users %}
+
   <div class="card shadow-sm border-0">
     <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Name</th>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Address</th>
-              <th>Contact</th>
-              <th>Document</th>
-              <th>Registered</th>
-              <th class="text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for pending_user in pending_users %}
-            <tr>
-              <td class="fw-semibold">{{ pending_user.get_full_name|default:"—" }}</td>
-              <td>{{ pending_user.username }}</td>
-              <td>{{ pending_user.email }}</td>
-              <td>
-                <span class="badge bg-secondary">{{ pending_user.role }}</span>
-              </td>
-              <td>{{ pending_user.address|default:"—" }}</td>
-              <td>{{ pending_user.contact_number|default:"—" }}</td>
-              <td>
-                {% if pending_user.document %}
-                  <a href="{{ pending_user.document.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-file-earmark me-1"></i>View
-                  </a>
-                {% else %}
-                  <span class="text-muted small">None</span>
-                {% endif %}
-              </td>
-              <td class="text-muted small">{{ pending_user.date_joined|date:"M d, Y" }}</td>
-              <td class="text-center">
-                <div class="d-flex gap-2 justify-content-center">
 
-                  <!-- Approve Button -->
-                  <form method="post" action="{% url 'accounts:approve_user' pending_user.id %}">
-                    {% csrf_token %}
-                    <button
-                      type="submit"
-                      class="btn btn-success btn-sm"
-                      onclick="return confirm('Approve {{ pending_user.get_full_name|default:pending_user.username }}\'s account?')"
-                    >
-                      <i class="bi bi-check-lg me-1"></i>Approve
-                    </button>
-                  </form>
+```
+  <div class="table-responsive">
 
-                  <!-- Reject Button -->
-                  <form method="post" action="{% url 'accounts:reject_user' pending_user.id %}">
-                    {% csrf_token %}
-                    <button
-                      type="submit"
-                      class="btn btn-danger btn-sm"
-                      onclick="return confirm('Reject and permanently delete {{ pending_user.get_full_name|default:pending_user.username }}\'s registration?')"
-                    >
-                      <i class="bi bi-x-lg me-1"></i>Reject
-                    </button>
-                  </form>
+    <table class="table table-hover align-middle mb-0">
 
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Address</th>
+          <th>Contact</th>
+          <th>Document</th>
+          <th>Registered</th>
+          <th class="text-center">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for pending_user in pending_users %}
+
+        <tr>
+
+          <td class="fw-semibold">
+            {{ pending_user.get_full_name|default:"—" }}
+          </td>
+
+          <td>
+            {{ pending_user.username }}
+          </td>
+
+          <td>
+            {{ pending_user.email }}
+          </td>
+
+          <td>
+            <span class="badge bg-secondary">
+              {{ pending_user.role }}
+            </span>
+          </td>
+
+          <td>
+            {{ pending_user.address|default:"—" }}
+          </td>
+
+          <td>
+            {{ pending_user.contact_number|default:"—" }}
+          </td>
+
+          <td>
+            {% if pending_user.document %}
+              <a href="{{ pending_user.document.url }}"
+                 target="_blank"
+                 class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-file-earmark me-1"></i>
+                View
+              </a>
+            {% else %}
+              <span class="text-muted small">None</span>
+            {% endif %}
+          </td>
+
+          <td class="text-muted small">
+            {{ pending_user.date_joined|date:"M d, Y" }}
+          </td>
+
+          <td class="text-center">
+
+            <div class="d-flex gap-2 justify-content-center">
+
+              <!-- Approve -->
+              <form method="post"
+                    action="{% url 'accounts:approve_user' pending_user.id %}">
+                {% csrf_token %}
+
+                <button
+                  type="submit"
+                  class="btn btn-success btn-sm"
+                  onclick="return confirm('Approve {{ pending_user.get_full_name|default:pending_user.username }}\'s account?')">
+                  <i class="bi bi-check-lg me-1"></i>
+                  Approve
+                </button>
+              </form>
+
+
+              <!-- Reject -->
+              <form method="post"
+                    action="{% url 'accounts:reject_user' pending_user.id %}">
+                {% csrf_token %}
+
+                <button
+                  type="submit"
+                  class="btn btn-danger btn-sm"
+                  onclick="return confirm('Reject and permanently delete {{ pending_user.get_full_name|default:pending_user.username }}\'s registration?')">
+                  <i class="bi bi-x-lg me-1"></i>
+                  Reject
+                </button>
+              </form>
+
+            </div>
+
+          </td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
   </div>
 
-  {% include "partials/pagination.html" with page_obj=page_obj %}
+</div>
+```
 
-  {% else %}
-  <!-- Empty State -->
-  <div class="card shadow-sm border-0">
-    <div class="card-body text-center py-5">
-      <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
-      <h5 class="mt-3 fw-bold">All caught up!</h5>
-      <p class="text-muted">There are no pending user registrations at this time.</p>
-    </div>
   </div>
-  {% endif %}
+
+{% include "partials/pagination.html" with page_obj=page_obj %}
 
 {% else %}
 
-  <!-- ── ALL USERS TAB ── -->
+  <!-- Empty State -->
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body text-center py-5">
+
+```
+  <i class="bi bi-check-circle-fill text-success"
+     style="font-size: 3rem;"></i>
+
+  <h5 class="mt-3 fw-bold">
+    All caught up!
+  </h5>
+
+  <p class="text-muted">
+    There are no pending user registrations at this time.
+  </p>
+
+</div>
+```
+
+  </div>
+
+{% endif %}
+
+{% else %}
+
+  <!-- ============================= -->
+
+  <!-- ALL USERS -->
+
+  <!-- ============================= -->
 
   <!-- Filters -->
-<div class="d-flex gap-2 mb-3 flex-wrap">
 
-  <a href="?tab=all"
-     class="btn btn-sm {% if not role_filter and not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    All
-  </a>
+  <div class="d-flex gap-2 mb-3 flex-wrap">
 
-  <a href="?tab=all&status=active{% if role_filter %}&role={{ role_filter }}{% endif %}"
-     class="btn btn-sm {% if status_filter == 'active' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    Active
-  </a>
+```
+<a href="?tab=all"
+   class="btn btn-sm {% if not role_filter and not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+  All
+</a>
 
-  <a href="?tab=all&status=suspended{% if role_filter %}&role={{ role_filter }}{% endif %}"
-     class="btn btn-sm {% if status_filter == 'suspended' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    Suspended
-  </a>
+<a href="?tab=all&status=active{% if role_filter %}&role={{ role_filter }}{% endif %}"
+   class="btn btn-sm {% if status_filter == 'active' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+  Active
+</a>
 
-  <a href="?tab=all&status=deleted{% if role_filter %}&role={{ role_filter }}{% endif %}"
-     class="btn btn-sm {% if status_filter == 'deleted' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    Deleted
-  </a>
+<a href="?tab=all&status=suspended{% if role_filter %}&role={{ role_filter }}{% endif %}"
+   class="btn btn-sm {% if status_filter == 'suspended' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+  Suspended
+</a>
 
-  <span class="vr mx-1"></span>
+<a href="?tab=all&status=deleted{% if role_filter %}&role={{ role_filter }}{% endif %}"
+   class="btn btn-sm {% if status_filter == 'deleted' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+  Deleted
+</a>
 
-  <a href="?tab=all{% if status_filter %}&status={{ status_filter }}{% endif %}"
-     class="btn btn-sm {% if not role_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-    All Roles
-  </a>
+<span class="vr mx-1"></span>
 
-  {% for value, label in role_choices %}
+<a href="?tab=all{% if status_filter %}&status={{ status_filter }}{% endif %}"
+   class="btn btn-sm {% if not role_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+  All Roles
+</a>
+
+{% for value, label in role_choices %}
+
   <a href="?tab=all&role={{ value }}{% if status_filter %}&status={{ status_filter }}{% endif %}"
      class="btn btn-sm {% if role_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
     {{ label }}
   </a>
-  {% endfor %}
+
+{% endfor %}
+```
+
+  </div>
+
+{% if all_users %}
+
+  <div class="card shadow-sm border-0">
+
+```
+<div class="card-body p-0">
+
+  <div class="table-responsive">
+
+    <table class="table table-hover align-middle mb-0">
+
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Address</th>
+          <th>Contact</th>
+          <th>Joined</th>
+          <th>Status</th>
+          <th class="text-center">Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for member in all_users %}
+
+        <tr>
+
+          <td class="fw-semibold">
+            {{ member.get_full_name|default:"—" }}
+          </td>
+
+          <td>
+            {{ member.username }}
+          </td>
+
+          <td>
+            {{ member.email }}
+          </td>
+
+
+          <!-- ROLE -->
+          <td>
+
+            {% if member.role == 'ADMIN' %}
+
+              <span class="badge bg-primary">
+                Admin
+              </span>
+
+            {% elif member.role == 'HOMEOWNER' %}
+
+              <span class="badge bg-primary">
+                Homeowner
+              </span>
+
+            {% elif member.role == 'TENANT' %}
+
+              <span class="badge bg-info text-dark">
+                Tenant
+              </span>
+
+            {% else %}
+
+              <span class="badge bg-secondary">
+                {{ member.role }}
+              </span>
+
+            {% endif %}
+
+          </td>
+
+
+          <td>
+            {{ member.address|default:"—" }}
+          </td>
+
+          <td>
+            {{ member.contact_number|default:"—" }}
+          </td>
+
+          <td class="text-muted small">
+            {{ member.date_joined|date:"M d, Y" }}
+          </td>
+
+
+          <!-- STATUS -->
+          <td>
+
+            {% if member.is_deleted %}
+
+              <span class="badge bg-dark">
+                <i class="bi bi-trash3 me-1"></i>
+                Deleted
+              </span>
+
+            {% elif member.is_active %}
+
+              <span class="badge bg-success">
+                Active
+              </span>
+
+            {% else %}
+
+              <span class="badge bg-danger">
+                Suspended
+              </span>
+
+            {% endif %}
+
+          </td>
+
+
+          <!-- ACTIONS -->
+          <td class="text-center">
+
+            <div class="dropdown">
+
+              <button
+                class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+                <i class="bi bi-three-dots-vertical"></i>
+              </button>
+
+
+              <ul class="dropdown-menu dropdown-menu-end">
+
+                <!-- View Details -->
+                <li>
+                  <a
+                    class="dropdown-item dark-mode-dropdown-item"
+                    href="{% url 'accounts:user_detail' member.id %}">
+                    <i class="bi bi-person-lines-fill me-2 text-primary"></i>
+                    View Details
+                  </a>
+                </li>
+
+
+                {% if not member.is_deleted %}
+
+                  <!-- Reset Password -->
+                  <li>
+                    <a
+                      class="dropdown-item dark-mode-dropdown-item"
+                      href="{% url 'accounts:admin_reset_password' member.id %}">
+                      <i class="bi bi-key me-2 text-secondary"></i>
+                      Reset Password
+                    </a>
+                  </li>
+
+                  <li>
+                    <hr class="dropdown-divider">
+                  </li>
+
+
+                  {% if member.role != 'ADMIN' %}
+
+                    {% if member.is_active %}
+
+                      <!-- Suspend -->
+                      <li>
+                        <form method="post"
+                              action="{% url 'accounts:suspend_user' member.id %}">
+                          {% csrf_token %}
+
+                          <button
+                            type="submit"
+                            class="dropdown-item text-warning">
+                            <i class="bi bi-slash-circle me-2"></i>
+                            Suspend Account
+                          </button>
+                        </form>
+                      </li>
+
+                    {% else %}
+
+                      <!-- Activate -->
+                      <li>
+                        <form method="post"
+                              action="{% url 'accounts:unsuspend_user' member.id %}">
+                          {% csrf_token %}
+
+                          <button
+                            type="submit"
+                            class="dropdown-item text-success">
+                            <i class="bi bi-check-circle me-2"></i>
+                            Activate Account
+                          </button>
+                        </form>
+                      </li>
+
+                    {% endif %}
+
+                  {% endif %}
+
+                {% endif %}
+
+              </ul>
+
+            </div>
+
+          </td>
+
+        </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
 
 </div>
-  {% if all_users %}
-  <div class="card shadow-sm border-0">
-    <div class="card-body p-0">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th>Name</th>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Address</th>
-              <th>Contact</th>
-              <th>Joined</th>
-              <th>Status</th>
-              <th class="text-center">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for member in all_users %}
-            <tr>
-              <td class="fw-semibold">{{ member.get_full_name|default:"—" }}</td>
-              <td>{{ member.username }}</td>
-              <td>{{ member.email }}</td>
-              <td>
-                {% if member.role == 'ADMIN' %}
-                  <span class="badge bg-primary">Admin</span>
-                {% if member.role == 'HOMEOWNER' %}
-                  <span class="badge bg-primary">Homeowner</span>
-                {% elif member.role == 'TENANT' %}
-                  <span class="badge bg-info text-dark">Tenant</span>
-                {% else %}
-                  <span class="badge bg-secondary">{{ member.role }}</span>
-                {% endif %}
-              </td>
-              <td>{{ member.address|default:"—" }}</td>
-              <td>{{ member.contact_number|default:"—" }}</td>
-              <td class="text-muted small">{{ member.date_joined|date:"M d, Y" }}</td>
-              <td>
-                {% if member.is_deleted %}
-                  <span class="badge bg-dark">
-                    <i class="bi bi-trash3 me-1"></i>Deleted
-                  </span>
-                {% elif member.is_active %}
-                  <span class="badge bg-success">Active</span>
-                {% else %}
-                  <span class="badge bg-danger">Suspended</span>
-                {% endif %}
-              </td>
-              <td class="text-center">
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                        <i class="bi bi-three-dots-vertical"></i>
-                    </button>
+```
 
-                    <ul class="dropdown-menu dropdown-menu-end">
-
-                        <!-- View Details -->
-                        <li>
-                            <a class="dropdown-item dark-mode-dropdown-item"
-                              href="{% url 'accounts:user_detail' member.id %}">
-                                <i class="bi bi-person-lines-fill me-2 text-primary"></i>
-                                View Details
-                            </a>
-                        </li>
-
-                        {% if not member.is_deleted %}
-
-                            <!-- Reset Password -->
-                            <li>
-                                <a class="dropdown-item dark-mode-dropdown-item"
-                                  href="{% url 'accounts:admin_reset_password' member.id %}">
-                                    <i class="bi bi-key me-2 text-secondary"></i>
-                                    Reset Password
-                                </a>
-                            </li>
-
-                            <li><hr class="dropdown-divider"></li>
-
-                            {% if member.role != 'ADMIN' %}
-                            {% if member.is_active %}
-                                <li>
-                                    <form method="post"
-                                          action="{% url 'accounts:suspend_user' member.id %}">
-                                        {% csrf_token %}
-                                        <button type="submit"
-                                                class="dropdown-item text-warning">
-                                            <i class="bi bi-slash-circle me-2"></i>
-                                            Suspend Account
-                                        </button>
-                                    </form>
-                                </li>
-                            {% else %}
-                                <li>
-                                    <form method="post"
-                                          action="{% url 'accounts:unsuspend_user' member.id %}">
-                                        {% csrf_token %}
-                                        <button type="submit"
-                                                class="dropdown-item text-success">
-                                            <i class="bi bi-check-circle me-2"></i>
-                                            Activate Account
-                                        </button>
-                                    </form>
-                                </li>
-                            {% endif %}
-                        {% endif %}
-                    </ul>
-                </div>
-            </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
   </div>
 
-  <!-- Pagination for All Users tab (preserves tab + role params) -->
-  {% if all_page_obj.has_other_pages %}
+  <!-- Pagination -->
+
+{% if all_page_obj.has_other_pages %}
+
   <nav aria-label="Page navigation" class="mt-4">
-    <ul class="pagination justify-content-center mb-0">
-      <li class="page-item {% if not all_page_obj.has_previous %}disabled{% endif %}">
-        <a class="page-link" href="{% if all_page_obj.has_previous %}?tab=all&role={{ role_filter }}&page={{ all_page_obj.previous_page_number }}{% else %}#{% endif %}" aria-label="Previous">
-          <i class="bi bi-chevron-left"></i>
-        </a>
-      </li>
-      {% for num in all_page_obj.paginator.page_range %}
-        {% if all_page_obj.number == num %}
-          <li class="page-item active"><span class="page-link">{{ num }}</span></li>
-        {% elif num > all_page_obj.number|add:"-3" and num < all_page_obj.number|add:"3" %}
-          <li class="page-item">
-            <a class="page-link" href="?tab=all&role={{ role_filter }}&page={{ num }}">{{ num }}</a>
-          </li>
-        {% endif %}
-      {% endfor %}
-      <li class="page-item {% if not all_page_obj.has_next %}disabled{% endif %}">
-        <a class="page-link" href="{% if all_page_obj.has_next %}?tab=all&role={{ role_filter }}&page={{ all_page_obj.next_page_number }}{% else %}#{% endif %}" aria-label="Next">
-          <i class="bi bi-chevron-right"></i>
-        </a>
-      </li>
-    </ul>
-    <p class="text-center text-muted small mt-2 mb-0">
-      Page {{ all_page_obj.number }} of {{ all_page_obj.paginator.num_pages }}
-      &mdash; {{ all_page_obj.paginator.count }} total
-    </p>
-  </nav>
-  {% endif %}
 
-  {% else %}
-  <div class="card shadow-sm border-0">
-    <div class="card-body text-center py-5">
-      <i class="bi bi-people text-muted" style="font-size: 3rem;"></i>
-      <h5 class="mt-3 fw-bold">No users found</h5>
-      <p class="text-muted">No approved members match the current filter.</p>
-    </div>
-  </div>
-  {% endif %}
+```
+<ul class="pagination justify-content-center mb-0">
+
+  <li class="page-item {% if not all_page_obj.has_previous %}disabled{% endif %}">
+    <a
+      class="page-link"
+      href="{% if all_page_obj.has_previous %}?tab=all&role={{ role_filter }}&page={{ all_page_obj.previous_page_number }}{% else %}#{% endif %}"
+      aria-label="Previous">
+      <i class="bi bi-chevron-left"></i>
+    </a>
+  </li>
+
+
+  {% for num in all_page_obj.paginator.page_range %}
+
+    {% if all_page_obj.number == num %}
+
+      <li class="page-item active">
+        <span class="page-link">
+          {{ num }}
+        </span>
+      </li>
+
+    {% elif num > all_page_obj.number|add:"-3" and num < all_page_obj.number|add:"3" %}
+
+      <li class="page-item">
+        <a
+          class="page-link"
+          href="?tab=all&role={{ role_filter }}&page={{ num }}">
+          {{ num }}
+        </a>
+      </li>
+
+    {% endif %}
+
+  {% endfor %}
+
+
+  <li class="page-item {% if not all_page_obj.has_next %}disabled{% endif %}">
+    <a
+      class="page-link"
+      href="{% if all_page_obj.has_next %}?tab=all&role={{ role_filter }}&page={{ all_page_obj.next_page_number }}{% else %}#{% endif %}"
+      aria-label="Next">
+      <i class="bi bi-chevron-right"></i>
+    </a>
+  </li>
+
+</ul>
+
+
+<p class="text-center text-muted small mt-2 mb-0">
+  Page {{ all_page_obj.number }}
+  of {{ all_page_obj.paginator.num_pages }}
+  &mdash;
+  {{ all_page_obj.paginator.count }} total
+</p>
+```
+
+  </nav>
 
 {% endif %}
 
+{% else %}
+
+```
+<!-- No Users -->
+<div class="card shadow-sm border-0">
+
+  <div class="card-body text-center py-5">
+
+    <i class="bi bi-people text-muted"
+       style="font-size: 3rem;"></i>
+
+    <h5 class="mt-3 fw-bold">
+      No users found
+    </h5>
+
+    <p class="text-muted">
+      No approved members match the current filter.
+    </p>
+
+  </div>
+
+</div>
+```
+
+{% endif %}
+
+{% endif %}
+
+<!-- Dark Mode -->
+
 <style>
+
 html.dark-mode .dark-mode-dropdown-item {
     color: #f1f5f9 !important;
 }
