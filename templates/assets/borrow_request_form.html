@@ -50,6 +50,180 @@
         {% endif %}
 
 
+          <!-- =================================================
+               TERMS & CONDITIONS MODAL
+          ================================================== -->
+
+          <div
+            class="modal fade"
+            id="termsModal"
+            tabindex="-1"
+            aria-labelledby="termsModalLabel"
+            aria-hidden="true"
+          >
+
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+
+              <div class="modal-content">
+
+
+                <!-- Modal Header -->
+
+                <div class="modal-header">
+
+                  <h5 class="modal-title" id="termsModalLabel">
+                    Terms and Conditions for Borrowing the Asset of Delnacia Village Homeowner Association
+                  </h5>
+
+                  
+
+                </div>
+
+
+                <!-- Modal Body -->
+
+                <div
+                  class="modal-body"
+                  id="terms-content"
+                  style="max-height: 60vh; overflow-y: auto;"
+                >
+
+                  <p>
+                    By requesting to borrow any community or village asset, the borrower agrees
+                    to follow the terms and conditions stated below.
+                  </p>
+
+                  <h6>1. Eligible Borrowers</h6>
+                  <ul>
+                    <li>Only registered homeowners, tenants, residents, or authorized users of the community/village may borrow available assets, subject to the approval of the authorized administrator or management.</li>
+                  </ul>
+
+                  <h6>2. Borrowable Assets</h6>
+                  <p>The following assets may be borrowed, depending on availability:</p>
+                  <ul>
+                    <li>Chairs</li>
+                    <li>Tables</li>
+                    <li>Lights</li>
+                    <li>Speakers and audio equipment</li>
+                    <li>Balls and sports equipment</li>
+                    <li>Tents and canopies</li>
+                    <li>Other community-owned equipment or facilities approved for borrowing</li>
+                  </ul>
+
+                  <h6>3. Reservation and Approval</h6>
+                  <ul>
+                    <li>Borrowers must submit a borrowing request before using any asset.</li>
+                    <li>Requests are subject to asset availability and approval by the administrator or authorized personnel.</li>
+                    <li>Assets may not be reserved for another person without proper authorization.</li>
+                    <li>The approved date and time must be followed.</li>
+                  </ul>
+
+                  <h6>4. Proper Use of Assets</h6>
+                  <ul>
+                    <li>Borrowed assets must only be used for the purpose stated in the request.</li>
+                    <li>Borrowers must handle all assets carefully and responsibly.</li>
+                    <li>Assets must not be modified, damaged, transferred, or lent to another person without permission.</li>
+                    <li>Electrical equipment such as lights and speakers must be used properly and safely.</li>
+                  </ul>
+
+                  <h6>5. Pick-Up and Return</h6>
+                  <ul>
+                    <li>Borrowers are responsible for the proper collection and return of the borrowed assets.</li>
+                    <li>All assets must be returned on or before the agreed date and time.</li>
+                    <li>Assets must be returned clean, complete, and in the same condition as when received.</li>
+                    <li>Late returns may affect the borrower's future borrowing privileges.</li>
+                  </ul>
+
+                  <h6>6. Damage, Loss, or Missing Items</h6>
+                  <ul>
+                    <li>The borrower is responsible for any damage, loss, or missing parts that occur while the asset is under their responsibility.</li>
+                    <li>The administrator may require the borrower to repair, replace, or pay the reasonable cost of the damaged or lost asset.</li>
+                    <li>Normal wear and tear will be assessed separately by the administrator.</li>
+                  </ul>
+
+                  <h6>7. Cleaning and Maintenance</h6>
+                  <ul>
+                    <li>Borrowers must clean the assets after use before returning them.</li>
+                    <li>Food, drinks, dirt, or other materials must be removed from tables, chairs, tents, and other equipment.</li>
+                    <li>Borrowers must not perform repairs or modifications without authorization.</li>
+                  </ul>
+
+                  <h6>8. Prohibited Use</h6>
+                  <p>Borrowed assets must not be used for:</p>
+                  <ul>
+                    <li>Illegal activities</li>
+                    <li>Activities that may cause damage to the community property</li>
+                    <li>Unauthorized commercial purposes</li>
+                    <li>Activities that may endanger residents or other people</li>
+                    <li>Any purpose different from the approved borrowing request without permission</li>
+                  </ul>
+
+                  <h6>9. Cancellation</h6>
+                  <ul>
+                    <li>Borrowers should inform the administrator as soon as possible if they need to cancel their reservation.</li>
+                    <li>Failure to cancel or repeated failure to use reserved assets may affect future borrowing requests.</li>
+                  </ul>
+
+                  <h6>10. Responsibility and Liability</h6>
+                  <ul>
+                    <li>The borrower assumes responsibility for the borrowed assets from the time they are released until they are officially returned and inspected by the authorized personnel.</li>
+                    <li>The community/village management is not responsible for personal belongings lost or damaged during the use of the borrowed assets.</li>
+                  </ul>
+
+                  <h6>11. Inspection</h6>
+                  <ul>
+                    <li>The administrator or authorized personnel may inspect the assets before release and after return to verify their condition and completeness.</li>
+                  </ul>
+
+                  <h6>12. Agreement</h6>
+                  <p>
+                    By submitting a borrowing request, the borrower confirms that they have read,
+                    understood, and agreed to these Terms and Conditions. Failure to follow the
+                    rules may result in the suspension or restriction of borrowing privileges.
+                  </p>
+
+                  <div id="terms-bottom" style="height: 1px;"></div>
+                </div>
+
+
+                <!-- Modal Footer -->
+
+                <div class="modal-footer">
+
+                  <span
+                    id="terms-scroll-message"
+                    class="text-muted me-auto"
+                  >
+                    Please scroll to the bottom to continue.
+                  </span>
+
+                  <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="agree-terms-btn"
+                    disabled
+                  >
+                    I Agree
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+
         <!-- Borrow Request Form -->
         <form
           method="post"
@@ -142,26 +316,37 @@
             </div>
     
 
-          <!-- Terms and Conditions -->
-          <div class="mb-3 form-check">
-            <input
-              class="form-check-input"
-              type="checkbox"
-              id="policy_ack"
-              required
-            >
-            <label class="form-check-label" for="policy_ack">
-              I have read the Terms and Conditions and agree to comply with them.
-            </label>
-          </div>
-
-
           <!-- Form Errors -->
           {% if form.non_field_errors %}
           <div class="alert alert-danger">
             {{ form.non_field_errors.0 }}
           </div>
           {% endif %}
+
+
+          <!-- =================================================
+               TERMS & CONDITIONS ACKNOWLEDGEMENT
+          ================================================== -->
+
+          <div class="mb-3 form-check">
+
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="policy_ack"
+              required
+            >
+
+            <label
+              class="form-check-label"
+              for="policy_ack"
+              style="cursor: pointer;"
+            >
+              I have read the Terms and Conditions and agree to comply
+              with them.
+            </label>
+
+          </div>
 
 
           <!-- Buttons -->
@@ -179,7 +364,6 @@
             <a
                 href="{% url 'assets:asset_list' %}"
                 class="btn btn-outline-secondary"
-                id="cancelBorrowBtn"
             >
                 Cancel
             </a>
@@ -189,156 +373,6 @@
         </form>
 
       </div>
-    </div>
-  </div>
-</div>
-
-
-<!-- TERMS & CONDITIONS MODAL -->
-<div
-  class="modal fade"
-  id="termsModal"
-  tabindex="-1"
-  aria-labelledby="termsModalLabel"
-  aria-hidden="true"
->
-  <div class="modal-dialog modal-lg modal-dialog-scrollable">
-    <div class="modal-content">
-
-      <div class="modal-header">
-        <h5 class="modal-title" id="termsModalLabel">
-          Terms and Conditions for Borrowing an Asset
-        </h5>
-      </div>
-
-      <div
-        class="modal-body"
-        id="terms-content"
-        style="max-height: 60vh; overflow-y: auto;"
-      >
-
-        <h6 class="fw-bold">
-          TERMS AND CONDITIONS FOR BORROWING THE ASSET OF DELNACIA VILLAGE HOMEOWNER ASSOCIATION
-        </h6>
-
-        <p>
-          By requesting to borrow any community or village asset, the borrower agrees to follow the terms and conditions stated below.
-        </p>
-
-        <h6 class="fw-bold mt-4">1. Eligible Borrowers</h6>
-        <p>
-          Only registered homeowners, tenants, residents, or authorized users of the community/village may borrow available assets, subject to the approval of the authorized administrator or management.
-        </p>
-
-        <h6 class="fw-bold mt-4">2. Borrowable Assets</h6>
-        <ul>
-          <li>Chairs</li>
-          <li>Tables</li>
-          <li>Lights</li>
-          <li>Speakers and audio equipment</li>
-          <li>Balls and sports equipment</li>
-          <li>Tents and canopies</li>
-          <li>Other community-owned equipment or facilities approved for borrowing</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">3. Reservation and Approval</h6>
-        <ul>
-          <li>Borrowers must submit a borrowing request before using any asset.</li>
-          <li>Requests are subject to asset availability and approval by the administrator or authorized personnel.</li>
-          <li>Assets may not be reserved for another person without proper authorization.</li>
-          <li>The approved date and time must be followed.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">4. Proper Use of Assets</h6>
-        <ul>
-          <li>Borrowed assets must only be used for the purpose stated in the request.</li>
-          <li>Borrowers must handle all assets carefully and responsibly.</li>
-          <li>Assets must not be modified, damaged, transferred, or lent to another person without permission.</li>
-          <li>Electrical equipment such as lights and speakers must be used properly and safely.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">5. Pick-Up and Return</h6>
-        <ul>
-          <li>Borrowers are responsible for the proper collection and return of the borrowed assets.</li>
-          <li>All assets must be returned on or before the agreed date and time.</li>
-          <li>Assets must be returned clean, complete, and in the same condition as when received.</li>
-          <li>Late returns may affect the borrower’s future borrowing privileges.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">6. Damage, Loss, or Missing Items</h6>
-        <ul>
-          <li>The borrower is responsible for any damage, loss, or missing parts that occur while the asset is under their responsibility.</li>
-          <li>The administrator may require the borrower to repair, replace, or pay the reasonable cost of the damaged or lost asset.</li>
-          <li>Normal wear and tear will be assessed separately by the administrator.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">7. Cleaning and Maintenance</h6>
-        <ul>
-          <li>Borrowers must clean the assets after use before returning them.</li>
-          <li>Food, drinks, dirt, or other materials must be removed from tables, chairs, tents, and other equipment.</li>
-          <li>Borrowers must not perform repairs or modifications without authorization.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">8. Prohibited Use</h6>
-        <p>Borrowed assets must not be used for:</p>
-        <ul>
-          <li>Illegal activities</li>
-          <li>Activities that may cause damage to the community property</li>
-          <li>Unauthorized commercial purposes</li>
-          <li>Activities that may endanger residents or other people</li>
-          <li>Any purpose different from the approved borrowing request without permission</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">9. Cancellation</h6>
-        <ul>
-          <li>Borrowers should inform the administrator as soon as possible if they need to cancel their reservation.</li>
-          <li>Failure to cancel or repeated failure to use reserved assets may affect future borrowing requests.</li>
-        </ul>
-
-        <h6 class="fw-bold mt-4">10. Responsibility and Liability</h6>
-        <p>
-          The borrower assumes responsibility for the borrowed assets from the time they are released until they are officially returned and inspected by the authorized personnel.
-        </p>
-        <p>
-          The community/village management is not responsible for personal belongings lost or damaged during the use of the borrowed assets.
-        </p>
-
-        <h6 class="fw-bold mt-4">11. Inspection</h6>
-        <p>
-          The administrator or authorized personnel may inspect the assets before release and after return to verify their condition and completeness.
-        </p>
-
-        <h6 class="fw-bold mt-4">12. Agreement</h6>
-        <p>
-          By submitting a borrowing request, the borrower confirms that they have read, understood, and agreed to comply with these Terms and Conditions. Failure to follow the rules may result in the suspension or restriction of borrowing privileges.
-        </p>
-
-        <div id="terms-bottom" style="height: 1px;"></div>
-      </div>
-
-      <div class="modal-footer">
-        <span id="terms-scroll-message" class="text-muted me-auto">
-          Please scroll to the bottom to continue.
-        </span>
-
-        <button
-          type="button"
-          class="btn btn-secondary"
-          data-bs-dismiss="modal"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-primary"
-          id="agree-terms-btn"
-          disabled
-        >
-          I Agree
-        </button>
-      </div>
-
     </div>
   </div>
 </div>
@@ -370,6 +404,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const borrowDateError =
         document.getElementById("borrow-date-error");
 
+    const returnDateError =
+        document.getElementById("return-date-error");
+
 
     // Asset Values
     const maxAvailable =
@@ -396,83 +433,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const todayString =
         year + "-" + month + "-" + day;
-
-
-    // Terms and Conditions
-    const policyCheckbox =
-        document.getElementById("policy_ack");
-
-    const termsModalElement =
-        document.getElementById("termsModal");
-
-    const termsContent =
-        document.getElementById("terms-content");
-
-    const agreeButton =
-        document.getElementById("agree-terms-btn");
-
-    const scrollMessage =
-        document.getElementById("terms-scroll-message");
-
-    let hasReadTerms = false;
-
-    if (
-        policyCheckbox &&
-        termsModalElement &&
-        termsContent &&
-        agreeButton
-    ) {
-        const termsModal =
-            new bootstrap.Modal(termsModalElement);
-
-        policyCheckbox.addEventListener("click", function (event) {
-            if (!hasReadTerms) {
-                event.preventDefault();
-                policyCheckbox.checked = false;
-                termsModal.show();
-            }
-        });
-
-        termsContent.addEventListener("scroll", function () {
-            const reachedBottom =
-                termsContent.scrollTop +
-                termsContent.clientHeight >=
-                termsContent.scrollHeight - 10;
-
-            if (reachedBottom) {
-                hasReadTerms = true;
-                agreeButton.disabled = false;
-
-                if (scrollMessage) {
-                    scrollMessage.textContent =
-                        "You have reached the end of the Terms and Conditions.";
-                }
-            }
-        });
-
-        agreeButton.addEventListener("click", function () {
-            if (!hasReadTerms) return;
-
-            policyCheckbox.checked = true;
-            termsModal.hide();
-        });
-
-        termsModalElement.addEventListener("show.bs.modal", function () {
-            termsContent.scrollTop = 0;
-            agreeButton.disabled = true;
-
-            if (scrollMessage) {
-                scrollMessage.textContent =
-                    "Please scroll to the bottom to continue.";
-            }
-        });
-
-        termsModalElement.addEventListener("hidden.bs.modal", function () {
-            if (!hasReadTerms) {
-                policyCheckbox.checked = false;
-            }
-        });
-    }
 
 
     // Date Limits
@@ -697,11 +657,112 @@ document.addEventListener("DOMContentLoaded", function () {
         borrowDateError.textContent = "";
 
 
+        // Return Date Limit
+        if (returnDateInput) {
+
+            returnDateInput.setAttribute(
+                "min",
+                value
+            );
+
+            if (
+                returnDateInput.value &&
+                returnDateInput.value < value
+            ) {
+
+                returnDateInput.value = "";
+
+            }
+
+        }
+
 
         return true;
 
     }
 
+
+    // Return Date Validation
+    function validateReturnDate() {
+
+        if (!returnDateInput) {
+            return true;
+        }
+
+        const value =
+            returnDateInput.value;
+
+
+        if (!value) {
+
+            returnDateInput.classList.remove(
+                "is-invalid"
+            );
+
+            returnDateError.classList.add(
+                "d-none"
+            );
+
+            returnDateError.textContent = "";
+
+            return true;
+
+        }
+
+
+        if (value < todayString) {
+
+            returnDateInput.classList.add(
+                "is-invalid"
+            );
+
+            returnDateError.textContent =
+                "Return date cannot be in the past.";
+
+            returnDateError.classList.remove(
+                "d-none"
+            );
+
+            return false;
+
+        }
+
+
+        if (
+            borrowDateInput &&
+            borrowDateInput.value &&
+            value < borrowDateInput.value
+        ) {
+
+            returnDateInput.classList.add(
+                "is-invalid"
+            );
+
+            returnDateError.textContent =
+                "Return date cannot be before the borrow date.";
+
+            returnDateError.classList.remove(
+                "d-none"
+            );
+
+            return false;
+
+        }
+
+
+        returnDateInput.classList.remove(
+            "is-invalid"
+        );
+
+        returnDateError.classList.add(
+            "d-none"
+        );
+
+        returnDateError.textContent = "";
+
+        return true;
+
+    }
 
 
     // Quantity Input
@@ -724,28 +785,146 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 validateBorrowDate();
 
+                validateReturnDate();
+
             }
         );
 
     }
 
 
+    // Return Date Input
+    if (returnDateInput) {
 
-    // Cancel Confirmation
-    const cancelBorrowBtn =
-        document.getElementById("cancelBorrowBtn");
+        returnDateInput.addEventListener(
+            "change",
+            validateReturnDate
+        );
 
-    if (cancelBorrowBtn) {
-        cancelBorrowBtn.addEventListener("click", function (event) {
-            const confirmed = confirm(
-                "Are you sure you want to cancel? Any information you entered will not be submitted."
-            );
-
-            if (!confirmed) {
-                event.preventDefault();
-            }
-        });
     }
+
+
+/*
+ * ============================================================
+ * TERMS AND CONDITIONS
+ * ============================================================
+ */
+
+document.addEventListener(
+  'DOMContentLoaded',
+  function () {
+
+    const policyCheckbox =
+      document.getElementById('policy_ack');
+
+    const termsModalElement =
+      document.getElementById('termsModal');
+
+    const termsContent =
+      document.getElementById('terms-content');
+
+    const agreeButton =
+      document.getElementById('agree-terms-btn');
+
+    const scrollMessage =
+      document.getElementById('terms-scroll-message');
+
+    if (
+      !policyCheckbox ||
+      !termsModalElement ||
+      !termsContent ||
+      !agreeButton
+    ) {
+      return;
+    }
+
+    const termsModal =
+      new bootstrap.Modal(termsModalElement);
+
+    let hasReadTerms = false;
+
+    policyCheckbox.addEventListener(
+      'click',
+      function (event) {
+
+        if (!hasReadTerms) {
+
+          event.preventDefault();
+
+          policyCheckbox.checked = false;
+
+          termsModal.show();
+
+        }
+
+      }
+    );
+
+    termsContent.addEventListener(
+      'scroll',
+      function () {
+
+        const reachedBottom =
+          termsContent.scrollTop +
+          termsContent.clientHeight >=
+          termsContent.scrollHeight - 10;
+
+        if (reachedBottom) {
+
+          hasReadTerms = true;
+
+          agreeButton.disabled = false;
+
+          scrollMessage.textContent =
+            'You have reached the end of the Terms and Conditions.';
+
+        }
+
+      }
+    );
+
+    agreeButton.addEventListener(
+      'click',
+      function () {
+
+        if (!hasReadTerms) {
+          return;
+        }
+
+        policyCheckbox.checked = true;
+
+        termsModal.hide();
+
+      }
+    );
+
+    termsModalElement.addEventListener(
+      'show.bs.modal',
+      function () {
+
+        termsContent.scrollTop = 0;
+
+        agreeButton.disabled = true;
+
+        scrollMessage.textContent =
+          'Please scroll to the bottom to continue.';
+
+      }
+    );
+
+    termsModalElement.addEventListener(
+      'hidden.bs.modal',
+      function () {
+
+        if (!hasReadTerms) {
+          policyCheckbox.checked = false;
+        }
+
+      }
+    );
+
+  }
+);
 
 
     // Form Submission
@@ -759,9 +938,27 @@ document.addEventListener("DOMContentLoaded", function () {
             const borrowDateValid =
                 validateBorrowDate();
 
+            const policyAck =
+                document.getElementById("policy_ack");
+
+            if (!policyAck || !policyAck.checked) {
+                event.preventDefault();
+                if (policyAck) {
+                    policyAck.classList.add("is-invalid");
+                }
+                return;
+            }
+
+
+
+            const returnDateValid =
+                validateReturnDate();
+
+
             if (
                 !quantityValid ||
-                !borrowDateValid
+                !borrowDateValid ||
+                !returnDateValid
             ) {
 
                 event.preventDefault();
@@ -791,6 +988,8 @@ document.addEventListener("DOMContentLoaded", function () {
     validateQuantity();
 
     validateBorrowDate();
+
+    validateReturnDate();
 
 });
 </script>
