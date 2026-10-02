@@ -1451,8 +1451,9 @@ def get_booking_refund_target(booking):
     Determines the refundable amount for an amenity booking.
 
     Refund policy:
-      - CANCELLED booking = FULL booking payment
-      - APPROVED booking = security deposit only
+      - CANCELLED + PAID = FULL booking payment
+      - APPROVED + PAID + booking already ended = security deposit only
+      - Otherwise = no refund
     """
 
     total_paid = Decimal(
@@ -1467,23 +1468,68 @@ def get_booking_refund_target(booking):
         return Decimal("0.00")
 
     # ------------------------------------------------------------
-    # CANCELLED BOOKING = FULL REFUND
+    # CHECK IF THE BOOKING WAS ACTUALLY PAID
+    # ------------------------------------------------------------
+
+    booking_description = (
+        f"Amenity booking: "
+        f"{booking.amenity.name} "
+        f"on {booking.booking_date} "
+        f"({booking.time_range_display()})"
+    )
+
+    paid = Due.objects.filter(
+        member=booking.member,
+        due_type=DueType.AMENITY,
+        amount=booking.total_fee,
+        description=booking_description,
+        is_paid=True,
+    ).exists()
+
+    if not paid:
+        return Decimal("0.00")
+
+    # ------------------------------------------------------------
+    # CANCELLED + PAID = FULL REFUND
     # ------------------------------------------------------------
 
     if booking.status == BookingStatus.CANCELLED:
         return total_paid
 
     # ------------------------------------------------------------
-    # APPROVED BOOKING = SECURITY DEPOSIT ONLY
+    # APPROVED + PAID
+    # ONLY REFUND AFTER BOOKING HAS ENDED
     # ------------------------------------------------------------
 
-    if deposit <= 0:
-        return Decimal("0.00")
+    if booking.status == BookingStatus.APPROVED:
 
-    return min(
-        deposit,
-        total_paid
-    ).quantize(Decimal("0.01"))
+        if not booking.booking_date or not booking.end_time:
+            return Decimal("0.00")
+
+        now = timezone.localtime()
+
+        booking_end = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                booking.end_time,
+            ),
+            timezone.get_current_timezone(),
+        )
+
+        # Booking has not been consumed yet.
+        if now < booking_end:
+            return Decimal("0.00")
+
+        # Booking already ended → deposit only.
+        if deposit <= 0:
+            return Decimal("0.00")
+
+        return min(
+            deposit,
+            total_paid
+        ).quantize(Decimal("0.01"))
+
+    return Decimal("0.00")
         
 # ============================================================
 # ADMIN — RETURN DEPOSIT
