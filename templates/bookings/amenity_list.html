@@ -141,14 +141,36 @@
        CARD FOOTER
        ========================================= */
 
+    .facility-card {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+    }
+
+    .facility-card > .card {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+    }
+
+    .facility-card .card-body {
+        flex: 1 1 auto !important;
+    }
+
     .facility-card .card-footer {
-        width: 100% !important;
-        max-width: 100% !important;
-        min-width: 0 !important;
-
-        box-sizing: border-box !important;
-
         margin-top: auto !important;
+        padding: 0 18px 18px 18px !important;
+    }
+
+    .facility-card .card-footer .btn {
+        width: 100% !important;
+        height: 40px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
     }
 
 
