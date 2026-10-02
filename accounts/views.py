@@ -909,69 +909,119 @@ def admin_reset_password_view(request, user_id):
 
 @admin_required
 def pending_approvals_view(request):
-    """
-    Admin-only view showing pending approvals and all approved users as tabs.
-    """
-
     active_tab = request.GET.get('tab', 'pending')
-
     page_number = request.GET.get('page')
     role_filter = request.GET.get('role', '')
     status_filter = request.GET.get('status', '')
 
-    # Pending tab dataset — only show users who have verified their email
+    # =========================================================
+    # PENDING APPROVALS
+    # Only HOMEOWNER and TENANT can appear here.
+    # ADMIN accounts are NOT for approval.
+    # =========================================================
     pending_users_qs = CustomUser.objects.filter(
         is_approved=False,
         is_active=False,
         email_verified=True,
         is_deleted=False,
+    ).exclude(
+        role=UserRole.ADMIN
     ).order_by('date_joined')
 
-    # All users tab dataset
+    # =========================================================
+    # ALL USERS
+    # Includes ADMIN, HOMEOWNER, and TENANT.
+    # =========================================================
     all_users_qs = CustomUser.objects.filter(
         is_approved=True
-    ).order_by('last_name', 'first_name')
-    
-    if role_filter:
-        all_users_qs = all_users_qs.filter(role=role_filter)
+    ).order_by(
+        'last_name',
+        'first_name'
+    )
 
+    # Role filter
+    if role_filter:
+        all_users_qs = all_users_qs.filter(
+            role=role_filter
+        )
+
+    # Status filter
     if status_filter == 'active':
         all_users_qs = all_users_qs.filter(
             is_deleted=False,
             is_active=True
         )
+
     elif status_filter == 'suspended':
         all_users_qs = all_users_qs.filter(
             is_deleted=False,
             is_active=False
         )
+
     elif status_filter == 'deleted':
         all_users_qs = all_users_qs.filter(
             is_deleted=True
         )
-        
+
+    # =========================================================
+    # PAGINATION
+    # =========================================================
     if active_tab == 'all':
-        all_paginator = Paginator(all_users_qs, 10)
-        all_page_obj  = all_paginator.get_page(page_number)
+
+        all_paginator = Paginator(
+            all_users_qs,
+            10
+        )
+
+        all_page_obj = all_paginator.get_page(
+            page_number
+        )
+
         pending_page_obj = None
+
     else:
-        pending_paginator = Paginator(pending_users_qs, 10)
-        pending_page_obj  = pending_paginator.get_page(page_number)
+
+        pending_paginator = Paginator(
+            pending_users_qs,
+            10
+        )
+
+        pending_page_obj = pending_paginator.get_page(
+            page_number
+        )
+
         all_page_obj = None
 
-    return render(request, 'accounts/pending_approvals.html', {
-        'pending_users':    pending_page_obj,
-        'page_obj':         pending_page_obj,
-        'all_users':        all_page_obj,
-        'all_page_obj':     all_page_obj,
-        'active_tab':       active_tab,
-        'role_filter':      role_filter,
-        'status_filter':    status_filter,
-        'pending_count':    pending_users_qs.count(),
-        'role_choices':     [('ADMIN', 'Admin'), ('HOMEOWNER', 'Homeowner'), ('TENANT', 'Tenant')],
-    })
+    # =========================================================
+    # RENDER
+    # =========================================================
+    return render(
+        request,
+        'accounts/pending_approvals.html',
+        {
+            'pending_users': pending_page_obj,
+            'page_obj': pending_page_obj,
 
+            'all_users': all_page_obj,
+            'all_page_obj': all_page_obj,
 
+            'active_tab': active_tab,
+
+            'role_filter': role_filter,
+            'status_filter': status_filter,
+
+            # Actual pending count.
+            # ADMIN is excluded automatically.
+            'pending_count': pending_users_qs.count(),
+
+            'role_choices': [
+                ('ADMIN', 'Admin'),
+                ('HOMEOWNER', 'Homeowner'),
+                ('TENANT', 'Tenant'),
+            ],
+        }
+    )
+    
 # --- SECTION: Admin — Approve User ---
 # Purpose: Admin approves a pending user, making their account active.
 
@@ -1027,70 +1077,99 @@ def approve_user_view(request, user_id):
 
 @admin_required
 def suspend_user_view(request, user_id):
-    if request.method == 'POST':
-        user_to_suspend = get_object_or_404(
-            CustomUser,
-            id=user_id,
-            is_approved=True
-        )
+    user_to_suspend = get_object_or_404(
+        CustomUser,
+        id=user_id
+    )
 
-        # Admin accounts cannot be modified by another admin
-        if user_to_suspend.role == UserRole.ADMIN:
-            messages.error(
-                request,
-                "Admin accounts cannot be suspended."
-            )
-            return redirect('accounts:pending_approvals')
-
-        name = user_to_suspend.get_full_name() or user_to_suspend.username
-
-        user_to_suspend.is_active = False
-        user_to_suspend.save()
-
-        messages.warning(
+    # Admin accounts cannot be suspended
+    if user_to_suspend.role == UserRole.ADMIN:
+        messages.error(
             request,
-            f"{name}'s account has been suspended."
+            "Admin accounts cannot be suspended."
+        )
+        return redirect(
+            'accounts:pending_approvals'
         )
 
-    return redirect('accounts:pending_approvals')
+    # Deleted accounts cannot be suspended
+    if user_to_suspend.is_deleted:
+        messages.error(
+            request,
+            "Deleted accounts cannot be suspended."
+        )
+        return redirect(
+            'accounts:pending_approvals'
+        )
 
+    # Suspend the account
+    user_to_suspend.is_active = False
+    user_to_suspend.save(
+        update_fields=['is_active']
+    )
+
+    messages.success(
+        request,
+        f"{user_to_suspend.get_full_name()}'s account has been suspended."
+    )
+
+    return redirect(
+        'accounts:pending_approvals'
+    )
+    
 # --- SECTION: Admin — Unsuspend User ---
 # Purpose: Admin reactivates a previously suspended account.
 
 @admin_required
 def unsuspend_user_view(request, user_id):
-    if request.method == 'POST':
-        user_to_unsuspend = get_object_or_404(
-            CustomUser,
-            id=user_id,
-            is_approved=True
-        )
+    user_to_unsuspend = get_object_or_404(
+        CustomUser,
+        id=user_id
+    )
 
-        # Admin accounts cannot be modified by another admin
-        if user_to_unsuspend.role == UserRole.ADMIN:
-            messages.error(request, "Admin accounts cannot be modified.")
-            return redirect('accounts:pending_approvals')
-
-        # Deleted accounts must remain disabled.
-        if user_to_unsuspend.is_deleted:
-            messages.error(
-                request,
-                "This account was deleted and cannot be reactivated."
-            )
-            return redirect('accounts:pending_approvals')
-
-        name = user_to_unsuspend.get_full_name() or user_to_unsuspend.username
-
-        user_to_unsuspend.is_active = True
-        user_to_unsuspend.save(update_fields=['is_active'])
-
-        messages.success(
+    # Admin accounts cannot be unsuspended/activated
+    # through the suspend/unsuspend function.
+    if user_to_unsuspend.role == UserRole.ADMIN:
+        messages.error(
             request,
-            f"{name}'s account has been reactivated."
+            "Admin accounts cannot be activated or suspended."
+        )
+        return redirect('accounts:pending_approvals')
+
+    # Deleted accounts cannot be activated
+    if user_to_unsuspend.is_deleted:
+        messages.error(
+            request,
+            "Deleted accounts cannot be activated."
+        )
+        return redirect(
+            'accounts:pending_approvals'
         )
 
-    return redirect('accounts:pending_approvals')
+    # Only approved users can be activated
+    if not user_to_unsuspend.is_approved:
+        messages.error(
+            request,
+            "This account has not been approved yet."
+        )
+        return redirect(
+            'accounts:pending_approvals'
+        )
 
+    # Activate the account
+    user_to_unsuspend.is_active = True
+    user_to_unsuspend.save(
+        update_fields=['is_active']
+    )
+
+    messages.success(
+        request,
+        f"{user_to_unsuspend.get_full_name()}'s account has been activated."
+    )
+
+    return redirect(
+        'accounts:pending_approvals'
+    )
 # --- SECTION: Admin — User Detail ---
 # Purpose: Show admin a read-only profile page for any approved user.
 
