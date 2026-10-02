@@ -1053,6 +1053,7 @@ def paymongo_webhook(request):
             booking = candidate
             break
 
+
         if not booking:
             print(
                 "PAYMONGO REFUND: No matching booking found for",
@@ -1066,11 +1067,34 @@ def paymongo_webhook(request):
                 status=200
             )
 
+
+        # =====================================================
+        # UPDATE BOOKING AFTER SUCCESSFUL PAYMONGO REFUND
+        # =====================================================
+
+        booking.deposit_return_reference = refund_id
+        booking.deposit_return_method = "PayMongo"
+        booking.deposit_returned_at = timezone.now()
+        booking.deposit_status = "RETURNED"
+        booking.deposit_return_remarks = (
+            f"PayMongo refund successful. Refund ID: {refund_id}."
+        )
+
+        booking.save(
+            update_fields=[
+                "deposit_return_reference",
+                "deposit_return_method",
+                "deposit_returned_at",
+                "deposit_status",
+                "deposit_return_remarks",
+            ]
+        )
+
+
         return JsonResponse(
             {"received": True},
             status=200
         )
-
     # =========================================================
     # ONLY PROCESS SUCCESSFUL CHECKOUT PAYMENTS
     # =========================================================
