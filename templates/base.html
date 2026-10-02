@@ -912,16 +912,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <head>
+
   <script>
     (function () {
       try {
-        if (localStorage.getItem('hoa_sidebar_collapsed') === 'true') {
-          document.documentElement.classList.add('sidebar-collapsed');
+        if (localStorage.getItem('hoa_theme') === 'dark') {
+          document.documentElement.classList.add('dark-mode');
         }
       } catch (e) {}
     })();
   </script>
-  
   
   <style>
     /* Facilities & Assets expandable sidebar menus */
