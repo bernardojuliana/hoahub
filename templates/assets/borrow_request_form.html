@@ -591,8 +591,13 @@
             typeof bootstrap !== "undefined" &&
             bootstrap.Modal
         ) {
+            // Move the Terms modal outside the main borrow modal.
+            // This prevents Bootstrap nested-modal conflicts.
+            document.body.appendChild(termsModalElement);
+
             termsModal = new bootstrap.Modal(termsModalElement, {
-                backdrop: "static"
+                backdrop: "static",
+                keyboard: false
             });
         }
 
