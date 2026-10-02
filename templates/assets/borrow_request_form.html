@@ -203,6 +203,7 @@
         <!-- Borrow Request Form -->
         <form
           method="post"
+          action="{% url 'assets:borrow_request_submit' asset.id %}"
           id="borrowForm"
           data-max-available="{{ asset.quantity_available }}"
           data-fee-per-unit="{{ fee_per_unit }}"
@@ -366,7 +367,7 @@
 
 
 <script>
-(() => {
+document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("borrowForm");
     if (!form) return;
 
@@ -610,10 +611,6 @@
         function openTermsModal() {
             resetTermsModal();
 
-            if (termsModalElement.parentElement !== document.body) {
-                document.body.appendChild(termsModalElement);
-            }
-
             if (termsModal) {
                 termsModal.show();
                 return;
@@ -798,7 +795,7 @@
     // ------------------------------------------------------------
     validateQuantity();
     validateBorrowDate();
-})();
+});
 </script>
 
 
