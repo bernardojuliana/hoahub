@@ -23,12 +23,8 @@
 
     .facility-grid {
         display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 
-        /* 3 SEPARATE COLUMNS */
-        grid-template-columns:
-            repeat(3, minmax(0, 1fr)) !important;
-
-        /* SPACE BETWEEN CARDS */
         column-gap: 24px !important;
         row-gap: 24px !important;
 
@@ -44,31 +40,29 @@
 
 
     /* =========================================
-       FACILITY CARD WRAPPER
+       FACILITY CARD
+       FIXED HEIGHT
        ========================================= */
 
     .facility-card {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column !important;
 
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
 
+        height: 505px !important;
+
         margin: 0 !important;
         padding: 0 !important;
 
         box-sizing: border-box !important;
-
-        /* IMPORTANT:
-           Do not allow the card to occupy
-           the entire grid */
-        grid-column: auto !important;
-        grid-row: auto !important;
     }
 
 
     /* =========================================
-       ACTUAL BOOTSTRAP CARD
+       ACTUAL CARD
        ========================================= */
 
     .facility-card > .card {
@@ -109,7 +103,7 @@
 
 
     /* =========================================
-       NO PHOTO PLACEHOLDER
+       NO PHOTO
        ========================================= */
 
     .facility-card .bg-light {
@@ -127,6 +121,8 @@
        ========================================= */
 
     .facility-card .card-body {
+        flex: 1 1 auto !important;
+
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
@@ -139,37 +135,42 @@
 
     /* =========================================
        CARD FOOTER
+       ALWAYS AT BOTTOM
        ========================================= */
 
-    .facility-card {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100% !important;
-    }
-
-    .facility-card > .card {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100% !important;
-    }
-
-    .facility-card .card-body {
-        flex: 1 1 auto !important;
-    }
-
     .facility-card .card-footer {
+        flex-shrink: 0 !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+
         margin-top: auto !important;
+
         padding: 0 18px 18px 18px !important;
+
+        box-sizing: border-box !important;
     }
+
+
+    /* =========================================
+       BUTTON
+       SAME SIZE FOR ALL CARDS
+       ========================================= */
 
     .facility-card .card-footer .btn {
-        width: 100% !important;
-        height: 40px !important;
-        min-height: 40px !important;
-        max-height: 40px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
+
+        width: 100% !important;
+
+        height: 40px !important;
+        min-height: 40px !important;
+        max-height: 40px !important;
+
+        margin: 0 !important;
+
         box-sizing: border-box !important;
     }
 
@@ -188,7 +189,7 @@
 
 
     /* =========================================
-       RATES ROW
+       RATES
        ========================================= */
 
     .facility-card .row {
@@ -209,18 +210,6 @@
 
 
     /* =========================================
-       BUTTONS
-       ========================================= */
-
-    .facility-card .btn {
-        width: 100% !important;
-        max-width: 100% !important;
-
-        box-sizing: border-box !important;
-    }
-
-
-    /* =========================================
        DESKTOP
        3 COLUMNS
        ========================================= */
@@ -233,6 +222,10 @@
 
             column-gap: 24px !important;
             row-gap: 24px !important;
+        }
+
+        .facility-card {
+            height: 505px !important;
         }
     }
 
@@ -251,6 +244,10 @@
             column-gap: 20px !important;
             row-gap: 20px !important;
         }
+
+        .facility-card {
+            height: 505px !important;
+        }
     }
 
 
@@ -266,6 +263,10 @@
 
             column-gap: 0 !important;
             row-gap: 16px !important;
+        }
+
+        .facility-card {
+            height: 505px !important;
         }
 
         .booking-modal-frame {
