@@ -200,6 +200,8 @@
               <td>{{ member.username }}</td>
               <td>{{ member.email }}</td>
               <td>
+                {% if member.role == 'ADMIN' %}
+                  <span class="badge bg-primary">Admin</span>
                 {% if member.role == 'HOMEOWNER' %}
                   <span class="badge bg-primary">Homeowner</span>
                 {% elif member.role == 'TENANT' %}
