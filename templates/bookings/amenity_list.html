@@ -250,8 +250,52 @@
             </div>
 
         </div>
+        <!-- BOOKING MODAL -->
+        <div
+            class="modal fade"
+            id="bookingModal{{ amenity.id }}"
+            tabindex="-1"
+            aria-labelledby="bookingModalLabel{{ amenity.id }}"
+            aria-hidden="true"
+        >
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <div>
+                            <h5
+                                class="modal-title fw-bold"
+                                id="bookingModalLabel{{ amenity.id }}"
+                            >
+                                <i class="bi bi-calendar-plus me-2 text-primary"></i>
+                                Book Facility
+                            </h5>
+
+                            <div class="text-muted small">
+                                {{ amenity.name }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-body p-0">
+
+                        <iframe
+                            src="{% url 'bookings:booking_submit' amenity.id %}?modal=1"
+                            title="Book {{ amenity.name }}"
+                            class="booking-modal-frame"
+                        ></iframe>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+        
         {% endfor %}
     </div>
+
 
 
 
