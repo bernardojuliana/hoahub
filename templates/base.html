@@ -1670,6 +1670,39 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    document.querySelectorAll('.sidebar-submenu-toggle').forEach(function (button) {
+
+        button.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const group = button.closest('.sidebar-menu-group');
+            const submenu = group.querySelector('.sidebar-submenu');
+
+            if (!submenu) return;
+
+            const isHidden = submenu.classList.contains('d-none');
+
+            if (isHidden) {
+                // OPEN
+                submenu.classList.remove('d-none');
+                group.classList.add('is-open');
+                button.setAttribute('aria-expanded', 'true');
+            } else {
+                // CLOSE
+                submenu.classList.add('d-none');
+                group.classList.remove('is-open');
+                button.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+    });
+
+});
+</script>
 
 </body>
 </html>
