@@ -355,7 +355,7 @@
                             {% else %}
 
                                 <!-- SECURITY DEPOSIT REFUND -->
-                                {% if booking.status == 'APPROVED' or booking.status == 'CANCELLED' %}
+                                {% if booking.can_refund %}
                                     {% if not booking.deposit_return_reference %}
                                         <button
                                             type="button"
@@ -376,7 +376,7 @@
                                         {{ booking.admin_remarks|default:"-" }}
                                     </span>
                                 {% endif %}
-
+                                   
                             {% endif %}
 
                         </td>
