@@ -565,14 +565,15 @@
                 {% if user.role != 'ADMIN' %}
 
                     <button
-                    type="button"
-                    class="btn btn-primary btn-sm w-100 book-facility-btn"
-                    data-booking-modal="bookingModal{{ amenity.id }}"
-                    data-overdue="{{ has_overdue_payment|yesno:'true,false' }}"
-                >
-                    <i class="bi bi-calendar-plus me-1"></i>
-                    Book Now
-                </button>
+                        type="button"
+                        class="btn btn-primary btn-sm w-100 book-facility-btn"
+                        data-booking-modal="bookingModal{{ amenity.id }}"
+                        data-overdue="{{ has_overdue_payment|yesno:'true,false' }}"
+                    >
+                        <i class="bi bi-calendar-plus me-1"></i>
+                        Book Now
+                    </button>
+
                 {% else %}
 
                     <button
@@ -589,15 +590,19 @@
 
                 {% endif %}
 
-
-                </div>
-
             </div>
+            <!-- END CARD FOOTER -->
+
         </div>
+        <!-- END CARD -->
+
     </div>
-        
-        {% endfor %}
-    </div>
+    <!-- END FACILITY CARD -->
+
+{% endfor %}
+
+</div>
+<!-- END FACILITY GRID -->
     <!-- BOOKING MODALS -->
     {% for amenity in amenities %}
     <div
