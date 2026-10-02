@@ -5,6 +5,10 @@
 {% endblock %}
 {% block extra_head %}
 <style>
+    /* ================================
+       BOOKING / EDIT MODAL IFRAME
+       ================================ */
+
     .booking-modal-frame {
         width: 100%;
         height: 65vh;
@@ -12,27 +16,126 @@
         display: block;
     }
 
+
+    /* ================================
+       FACILITY GRID
+       ================================ */
+
     .facility-grid {
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 1rem !important;
         width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
     }
+
+
+    /* ================================
+       FACILITY CARD WRAPPER
+       ================================ */
 
     .facility-card {
         display: block !important;
         width: auto !important;
         min-width: 0 !important;
+        max-width: none !important;
         margin: 0 !important;
+        box-sizing: border-box !important;
     }
 
-    @media (max-width: 700px) {
+
+    /* Make the actual Bootstrap card
+       fill its grid column */
+
+    .facility-card > .card {
+        width: 100% !important;
+        height: 100%;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+
+    /* ================================
+       CARD IMAGE
+       ================================ */
+
+    .facility-card .card-img-top {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+    }
+
+
+    /* ================================
+       CARD BODY
+       ================================ */
+
+    .facility-card .card-body {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+
+    /* ================================
+       CARD FOOTER
+       ================================ */
+
+    .facility-card .card-footer {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+
+    /* ================================
+       RATES INSIDE CARD
+       ================================ */
+
+    .facility-card .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .facility-card .row > [class*="col-"] {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+
+    /* ================================
+       TABLET / MEDIUM SCREEN
+       Keep 3 columns
+       ================================ */
+
+    @media (max-width: 900px) {
         .facility-grid {
-            grid-template-columns: 1fr !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }
     }
 
+
+    /* ================================
+       SMALL TABLET
+       2 columns
+       ================================ */
+
+    @media (max-width: 700px) {
+        .facility-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+
+
+    /* ================================
+       MOBILE
+       1 column
+       ================================ */
+
     @media (max-width: 576px) {
+        .facility-grid {
+            grid-template-columns: 1fr !important;
+        }
+
         .booking-modal-frame {
             height: 72vh;
         }
