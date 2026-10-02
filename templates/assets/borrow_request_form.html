@@ -191,7 +191,7 @@
                   data-bs-dismiss="modal"
                   disabled
                 >
-                  I Understand
+                  I Agree
                 </button>
               </div>
             </div>
@@ -306,7 +306,6 @@
               type="checkbox"
               id="policy_ack"
               required
-              disabled
             >
 
             <label
@@ -842,7 +841,10 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
 
-    // Terms and Conditions: user must open and scroll to the bottom
+    // Terms and Conditions
+    const policyAck =
+        document.getElementById("policy_ack");
+
     const termsModal =
         document.getElementById("borrowTermsModal");
 
@@ -854,6 +856,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let termsRead = false;
 
+    // Clicking the checkbox opens the Terms and Conditions first.
+    if (policyAck) {
+        policyAck.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            // If already agreed, allow normal unchecking.
+            if (termsRead && policyAck.checked) {
+                policyAck.checked = false;
+                return;
+            }
+
+            policyAck.checked = false;
+
+            if (termsModal) {
+                const modal =
+                    bootstrap.Modal.getOrCreateInstance(termsModal);
+                modal.show();
+            }
+        });
+    }
+
+    // User must scroll to the bottom before agreeing.
     function checkTermsScroll() {
         if (!termsBody || !termsUnderstandBtn) {
             return;
@@ -881,12 +905,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 termsUnderstandBtn.disabled = true;
             }
 
-            if (policyAck) {
-                policyAck.checked = false;
-                policyAck.disabled = true;
-                policyAck.classList.remove("is-invalid");
-            }
-
             if (termsBody) {
                 termsBody.scrollTop = 0;
             }
@@ -900,18 +918,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (policyAck) {
-                policyAck.disabled = false;
+                policyAck.checked = true;
+                policyAck.classList.remove("is-invalid");
             }
-        });
-    }
-
-    // Terms and Conditions checkbox
-    const policyAck =
-        document.getElementById("policy_ack");
-
-    if (policyAck) {
-        policyAck.addEventListener("change", function () {
-            policyAck.classList.remove("is-invalid");
         });
     }
 
