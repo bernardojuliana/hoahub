@@ -50,4 +50,6 @@ urlpatterns = [
 
     # --- Notifications ---
     path('notifications/',                             views.notifications_list,          name='notifications_list'),
+
+    path('notifications/<int:notification_id>/',       views.notification_click,          name='notification_click'),
 ]

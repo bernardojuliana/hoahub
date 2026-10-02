@@ -36,7 +36,7 @@ from .models import (
 from .forms import AnnouncementForm, ComplaintForm, ComplaintUpdateForm, DonationForm
 from accounts.models import UserRole
 from activity.models import Activity
-from payments.models import Due, DueType
+from payments.models import Due
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -359,18 +359,39 @@ def notifications_list(request):
         .order_by('-date_created', '-id')
     )
 
-    paginator = Paginator(notifications_qs, 15)
-    page_obj = paginator.get_page(request.GET.get('page'))
-
+    # Mark all as read
     if request.method == 'POST':
         notifications_qs.filter(is_read=False).update(is_read=True)
         messages.success(request, "Notifications marked as read.")
         return redirect('community:notifications_list')
 
+    paginator = Paginator(notifications_qs, 15)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'community/notifications_list.html', {
         'notifications': page_obj,
         'page_obj': page_obj,
     })
+
+
+@login_required
+def notification_click(request, notification_id):
+    notification = get_object_or_404(
+        Notification,
+        id=notification_id,
+        recipient=request.user
+    )
+
+    # Mark this notification as read
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=['is_read'])
+
+    # Go to the notification's destination
+    if notification.url:
+        return redirect(notification.url)
+
+    return redirect('community:notifications_list')
 
 # --- SECTION: Admin — Log New Donation ---
 

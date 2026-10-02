@@ -70,9 +70,8 @@ html.dark-mode .list-group-item.list-group-item-action.notification-unread {
 
     {% for item in notifications %}
 
-    <a href="{{ item.url|default:'#' }}"
-       class="list-group-item list-group-item-action py-3 {% if not item.is_read %}notification-unread{% endif %}">
-
+    <a href="{% url 'community:notification_click' item.id %}"
+    class="list-group-item list-group-item-action py-3 {% if not item.is_read %}notification-unread{% endif %}">
       <div class="d-flex justify-content-between gap-3">
 
         <div>
