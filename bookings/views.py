@@ -1400,27 +1400,59 @@ def get_booking_refund_target(booking):
     Determines the refundable amount for an amenity booking.
 
     Refund policy:
-      - Only the security deposit is refundable.
-      - Lights/usage fees are NON-REFUNDABLE.
-      - If a booking is cancelled before its scheduled start time,
-        the full refundable deposit is returned.
-      - If the booking has already started/been used, only the
-        security deposit is refundable.
-
-    Therefore, this function never includes the lights/usage fee
-    in the refund amount.
+      - CANCELLED before the scheduled start time:
+        FULL booking amount is refundable.
+      - APPROVED booking after the scheduled start time:
+        ONLY the security deposit is refundable.
+      - CANCELLED after the scheduled start time:
+        ONLY the security deposit is refundable.
     """
-    deposit = Decimal(str(booking.amenity.security_deposit or 0))
+
+    total_paid = Decimal(
+        str(booking.total_fee or 0)
+    ).quantize(Decimal("0.01"))
+
+    deposit = Decimal(
+        str(booking.amenity.security_deposit or 0)
+    ).quantize(Decimal("0.01"))
+
+    if total_paid <= 0:
+        return Decimal("0.00")
+
+    # ------------------------------------------------------------
+    # CANCELLED BEFORE BOOKING START = FULL REFUND
+    # ------------------------------------------------------------
+
+    if (
+        booking.status == BookingStatus.CANCELLED
+        and booking.booking_date
+        and booking.start_time
+    ):
+        now = timezone.localtime()
+
+        booking_start = timezone.make_aware(
+            datetime.combine(
+                booking.booking_date,
+                booking.start_time,
+            ),
+            timezone.get_current_timezone(),
+        )
+
+        if now < booking_start:
+            return total_paid
+
+    # ------------------------------------------------------------
+    # AFTER BOOKING START / APPROVED BOOKING
+    # = SECURITY DEPOSIT ONLY
+    # ------------------------------------------------------------
 
     if deposit <= 0:
         return Decimal("0.00")
 
-    # The entire refundable portion is the security deposit.
-    # A pre-start cancellation receives the full refundable deposit;
-    # the non-refundable lights/usage fee is never included.
-    return deposit.quantize(Decimal("0.01"))
-
-
+    return min(
+        deposit,
+        total_paid
+    ).quantize(Decimal("0.01"))
 # ============================================================
 # ADMIN — RETURN DEPOSIT
 # ============================================================

@@ -1741,13 +1741,16 @@ def admin_payments_list(request):
             ):
 
                 payment.can_refund = True
-                payment.refund_type = "Facility Security Deposit"
+                payment.refund_type = "Facility Booking Refund"
 
-                # ACTUAL SECURITY DEPOSIT AMOUNT
-                payment.refund_amount = Decimal(
-                    str(booking.amenity.security_deposit or 0)
-                )
+                # --------------------------------------------------------
+                # USE THE SAME REFUND RULE AS BOOKING REQUESTS
+                # --------------------------------------------------------
+                from bookings.views import get_booking_refund_target
 
+                payment.refund_amount = get_booking_refund_target(
+                    booking
+    )
     return render(
         request,
         'payments/admin_payments_list.html',
