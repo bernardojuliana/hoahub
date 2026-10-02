@@ -5,6 +5,7 @@
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
+
     <div>
         <h3 class="fw-bold mb-0">
             <i class="bi bi-receipt me-2 text-primary"></i>
@@ -15,6 +16,7 @@
             Review uploaded payment proofs
         </p>
     </div>
+
 </div>
 
 
@@ -24,43 +26,54 @@
 
 <div class="d-flex gap-2 mb-4">
 
-    <a href="?status=PENDING"
-       class="btn btn-sm
-       {% if status_filter == 'PENDING' %}
-           btn-warning
-       {% else %}
-           btn-outline-secondary
-       {% endif %}">
+    <a
+        href="?status=PENDING"
+        class="btn btn-sm
+        {% if status_filter == 'PENDING' %}
+            btn-warning
+        {% else %}
+            btn-outline-secondary
+        {% endif %}"
+    >
         Pending
     </a>
 
-    <a href="?status=VERIFIED"
-       class="btn btn-sm
-       {% if status_filter == 'VERIFIED' %}
-           btn-success
-       {% else %}
-           btn-outline-secondary
-       {% endif %}">
+
+    <a
+        href="?status=VERIFIED"
+        class="btn btn-sm
+        {% if status_filter == 'VERIFIED' %}
+            btn-success
+        {% else %}
+            btn-outline-secondary
+        {% endif %}"
+    >
         Verified
     </a>
 
-    <a href="?status=REJECTED"
-       class="btn btn-sm
-       {% if status_filter == 'REJECTED' %}
-           btn-danger
-       {% else %}
-           btn-outline-secondary
-       {% endif %}">
+
+    <a
+        href="?status=REJECTED"
+        class="btn btn-sm
+        {% if status_filter == 'REJECTED' %}
+            btn-danger
+        {% else %}
+            btn-outline-secondary
+        {% endif %}"
+    >
         Rejected
     </a>
 
-    <a href="?"
-       class="btn btn-sm
-       {% if not status_filter %}
-           btn-primary
-       {% else %}
-           btn-outline-secondary
-       {% endif %}">
+
+    <a
+        href="?"
+        class="btn btn-sm
+        {% if not status_filter %}
+            btn-primary
+        {% else %}
+            btn-outline-secondary
+        {% endif %}"
+    >
         All
     </a>
 
@@ -84,17 +97,43 @@
                 <thead class="table-light">
 
                     <tr>
-                        <th>Member</th>
-                        <th>Due Type</th>
-                        <th>Amount Paid</th>
-                        <th>Reference #</th>
-                        <th>Submitted</th>
-                        <th>Proof</th>
-                        <th>Status</th>
-                        <th class="text-center">Actions</th>
+
+                        <th>
+                            Member
+                        </th>
+
+                        <th>
+                            Due Type
+                        </th>
+
+                        <th>
+                            Amount Paid
+                        </th>
+
+                        <th>
+                            Reference #
+                        </th>
+
+                        <th>
+                            Submitted
+                        </th>
+
+                        <th>
+                            Proof
+                        </th>
+
+                        <th>
+                            Status
+                        </th>
+
+                        <th class="text-center">
+                            Actions
+                        </th>
+
                     </tr>
 
                 </thead>
+
 
                 <tbody>
 
@@ -103,44 +142,62 @@
                     <tr>
 
                         <!-- MEMBER -->
+
                         <td class="fw-semibold">
+
                             {{ payment.member.get_full_name|default:payment.member.username }}
+
                         </td>
 
 
                         <!-- DUE TYPE -->
+
                         <td>
+
                             {{ payment.due.get_due_type_display }}
+
                         </td>
 
 
                         <!-- AMOUNT PAID -->
+
                         <td class="fw-bold">
+
                             PHP {{ payment.amount_paid }}
+
                         </td>
 
 
                         <!-- REFERENCE -->
+
                         <td class="text-muted small">
+
                             {{ payment.reference_number|default:"—" }}
+
                         </td>
 
 
                         <!-- SUBMITTED -->
+
                         <td class="text-muted small">
+
                             {{ payment.date_submitted|date:"M d, Y" }}
+
                         </td>
 
 
                         <!-- PROOF -->
+
                         <td>
 
                             {% if payment.proof_image %}
 
-                                <a href="{{ payment.proof_image.url }}"
-                                   target="_blank"
-                                   class="btn btn-outline-secondary btn-sm"
-                                   title="View payment proof">
+                                <a
+                                    href="{{ payment.proof_image.url }}"
+                                    target="_blank"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    title="View payment proof"
+                                >
 
                                     <i class="bi bi-eye"></i>
 
@@ -158,6 +215,7 @@
 
 
                         <!-- STATUS -->
+
                         <td>
 
                             {% if payment.status == 'PENDING' %}
@@ -184,14 +242,18 @@
 
 
                         <!-- ACTIONS -->
+
                         <td class="text-center">
 
                             <!-- VERIFY / REJECT -->
+
                             {% if payment.status == 'PENDING' %}
 
                                 <div class="d-flex gap-1 justify-content-center">
 
+
                                     <!-- VERIFY -->
+
                                     <form
                                         method="post"
                                         action="{% url 'payments:admin_verify_payment' payment.id %}"
@@ -214,6 +276,7 @@
 
 
                                     <!-- REJECT -->
+
                                     <form
                                         method="post"
                                         action="{% url 'payments:admin_reject_payment' payment.id %}"
@@ -240,16 +303,24 @@
 
                                     </form>
 
+
                                 </div>
 
                             {% endif %}
 
 
-                            <!-- SECURITY DEPOSIT REFUND -->
+                            <!-- ====================================================
+                                 REFUND BUTTON
+                            ==================================================== -->
+
                             {% if payment.can_refund %}
 
                                 <div
-                                    class="{% if payment.status == 'PENDING' %}mt-1{% endif %}"
+                                    class="
+                                        {% if payment.status == 'PENDING' %}
+                                            mt-1
+                                        {% endif %}
+                                    "
                                 >
 
                                     <button
@@ -260,6 +331,7 @@
                                     >
 
                                         <i class="bi bi-arrow-return-left me-1"></i>
+
                                         Refund
 
                                     </button>
@@ -267,6 +339,7 @@
                                 </div>
 
                             {% endif %}
+
 
                         </td>
 
@@ -305,17 +378,22 @@
             <div class="modal-content">
 
 
-                <!-- HEADER -->
+                <!-- ========================================================
+                     MODAL HEADER
+                ======================================================== -->
 
                 <div class="modal-header">
 
                     <h5 class="modal-title">
 
-                        <i class="bi bi-arrow-return-left me-2 text-success"></i>
+                        <i
+                            class="bi bi-arrow-return-left me-2 text-success"
+                        ></i>
 
                         Return Deposit via PayMongo
 
                     </h5>
+
 
                     <button
                         type="button"
@@ -327,7 +405,9 @@
                 </div>
 
 
-                <!-- FORM -->
+                <!-- ========================================================
+                     REFUND FORM
+                ======================================================== -->
 
                 <form
                     method="post"
@@ -335,6 +415,7 @@
                 >
 
                     {% csrf_token %}
+
 
                     <div class="modal-body">
 
@@ -348,7 +429,9 @@
                             </div>
 
                             <div class="fw-semibold">
+
                                 {{ payment.refund_type }}
+
                             </div>
 
                         </div>
@@ -363,7 +446,9 @@
                             </div>
 
                             <div class="fw-semibold">
+
                                 {{ payment.member.get_full_name|default:payment.member.username }}
+
                             </div>
 
                         </div>
@@ -378,29 +463,39 @@
                             </div>
 
                             <div class="fw-semibold">
-                                PHP {{ payment.amount_paid }}
+
+                                ₱{{ payment.amount_paid|floatformat:2 }}
+
                             </div>
 
                         </div>
 
 
-                        <!-- REFUND AMOUNT -->
+                        <!-- ====================================================
+                             ACTUAL REFUND AMOUNT
+                        ==================================================== -->
 
                         <div class="alert alert-light border mb-3">
 
-                            <div class="d-flex justify-content-between align-items-center">
+                            <div
+                                class="d-flex justify-content-between align-items-center"
+                            >
 
                                 <span class="fw-semibold">
                                     Amount to Refund
                                 </span>
 
-                                <span class="fs-5 fw-bold text-success">
+
+                                <span
+                                    class="fs-5 fw-bold text-success"
+                                >
 
                                     ₱{{ payment.refund_amount|floatformat:2 }}
 
                                 </span>
 
                             </div>
+
 
                             <div class="small text-muted mt-1">
 
@@ -411,7 +506,9 @@
                         </div>
 
 
-                        <!-- INFORMATION -->
+                        <!-- ====================================================
+                             INFORMATION
+                        ==================================================== -->
 
                         <div class="alert alert-info small mb-0">
 
@@ -420,38 +517,49 @@
                             This will issue a refund through
                             <strong>PayMongo TEST mode</strong>.
 
-                            The security deposit will only be considered
-                            returned after PayMongo confirms the refund.
+                            Only the security deposit will be refunded.
+                            The booking or usage fee is not included.
 
                         </div>
+
 
                     </div>
 
 
-                    <!-- FOOTER -->
+                    <!-- ========================================================
+                         MODAL FOOTER
+                    ======================================================== -->
 
                     <div class="modal-footer">
+
 
                         <button
                             type="button"
                             class="btn btn-secondary"
                             data-bs-dismiss="modal"
                         >
+
                             Cancel
+
                         </button>
+
 
                         <button
                             type="submit"
                             class="btn btn-success"
                         >
 
-                            <i class="bi bi-arrow-return-left me-1"></i>
+                            <i
+                                class="bi bi-arrow-return-left me-1"
+                            ></i>
 
                             Refund via PayMongo
 
                         </button>
 
+
                     </div>
+
 
                 </form>
 
@@ -468,9 +576,8 @@
 
 {% else %}
 
-
 <!-- ============================================================
-     NO RESULTS
+     NO PAYMENT SUBMISSIONS
 ============================================================ -->
 
 <div class="card border-0 shadow-sm">
@@ -479,15 +586,19 @@
 
         <i
             class="bi bi-inbox text-muted"
-            style="font-size:3rem;"
+            style="font-size: 3rem;"
         ></i>
+
 
         <h5 class="mt-3">
             No payment submissions found
         </h5>
 
+
         <p class="text-muted mb-0">
+
             No payment submissions match the current filter.
+
         </p>
 
     </div>
@@ -594,6 +705,7 @@
             </li>
 
         {% endif %}
+
 
     </ul>
 

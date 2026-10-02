@@ -1656,15 +1656,16 @@ def admin_payments_list(request):
 
         payment.can_refund = False
         payment.refund_type = None
+        payment.refund_amount = Decimal('0.00')
 
         due = payment.due
 
         if not due or not due.description:
             continue
 
-        # --------------------------------------------------------
-        # ASSET / BORROW REQUEST
-        # --------------------------------------------------------
+        # ========================================================
+        # ASSET / BORROW REQUEST SECURITY DEPOSIT
+        # ========================================================
 
         borrow_match = re.search(
             r"Borrow Request #(\d+)$",
@@ -1690,14 +1691,20 @@ def admin_payments_list(request):
                 and not hasattr(borrow_request, 'damage_report')
                 and not borrow_request.deposit_return_reference
             ):
+
                 payment.can_refund = True
                 payment.refund_type = "Asset Security Deposit"
 
+                # ACTUAL SECURITY DEPOSIT AMOUNT
+                payment.refund_amount = Decimal(
+                    str(borrow_request.fee_amount or 0)
+                )
+
                 continue
 
-        # --------------------------------------------------------
-        # FACILITY / BOOKING REQUEST
-        # --------------------------------------------------------
+        # ========================================================
+        # FACILITY / BOOKING REQUEST SECURITY DEPOSIT
+        # ========================================================
 
         booking_match = re.search(
             r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
@@ -1719,6 +1726,7 @@ def admin_payments_list(request):
                     deposit_status='PENDING',
                     status__in=['APPROVED', 'CANCELLED'],
                 )
+                .select_related('amenity')
                 .order_by('-id')
                 .first()
             )
@@ -1731,18 +1739,29 @@ def admin_payments_list(request):
                 ) > 0
                 and not booking.deposit_return_reference
             ):
+
                 payment.can_refund = True
                 payment.refund_type = "Facility Security Deposit"
 
-    return render(request, 'payments/admin_payments_list.html', {
-        'payments': page_obj,
-        'page_obj': page_obj,
-        'status_choices': [
-            (status.value, status.label)
-            for status in PaymentStatus
-        ],
-        'status_filter': status_filter,
-    })
+                # ACTUAL SECURITY DEPOSIT AMOUNT
+                payment.refund_amount = Decimal(
+                    str(booking.amenity.security_deposit or 0)
+                )
+
+    return render(
+        request,
+        'payments/admin_payments_list.html',
+        {
+            'payments': page_obj,
+            'page_obj': page_obj,
+            'status_choices': [
+                (status.value, status.label)
+                for status in PaymentStatus
+            ],
+            'status_filter': status_filter,
+        }
+    )
+    
 # ============================================================
 # ADMIN — REFUND SECURITY DEPOSIT FROM PAYMENT SUBMISSIONS
 # ============================================================
@@ -1867,6 +1886,7 @@ def admin_refund_payment(request, payment_id):
     )
 
     return redirect('payments:admin_payments_list')
+
 # --- SECTION: Admin — Verify Payment ---
 # Purpose: Admin confirms the payment proof is valid and marks the due as paid.
 
