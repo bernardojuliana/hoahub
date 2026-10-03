@@ -1010,12 +1010,9 @@ def pending_approvals_view(request):
     # =========================================================
     
     if active_tab == 'all':
-        all_page_obj = list(
-            all_users_qs[:10]
-        )
+        all_page_obj = all_users_qs
         pending_page_obj = None
-        pending_page_obj = None
-
+        
     else:
 
         pending_paginator = Paginator(
