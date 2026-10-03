@@ -1112,10 +1112,7 @@ def admin_bookings_list(request):
         'PENDING'
     )
 
-    category_filter = request.GET.get(
-        'category',
-        'facility'
-    )
+    category_filter = request.GET.get('category', 'ALL')
 
     # ============================================================
     # GET BOOKINGS
