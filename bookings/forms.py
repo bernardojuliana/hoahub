@@ -161,6 +161,7 @@ class AmenityForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         time_choices = [('', 'Select time')]
+
         for hour in range(6, 23):
             value = f'{hour:02d}:00'
 
@@ -178,9 +179,7 @@ class AmenityForm(forms.ModelForm):
                 (value, f'{display_hour}:00 {period}')
             )
 
-        # Make sure existing saved times appear in the dropdown
-        # when editing, even if the old saved value is not in
-        # the normal choices.
+        # Add saved times if they are not in the normal choices
         existing_times = [
             self.instance.free_start_time,
             self.instance.free_end_time,
@@ -230,7 +229,7 @@ class AmenityForm(forms.ModelForm):
                 self.fields['available_until'].initial = (
                     self.instance.available_until.strftime('%H:%M')
                 )
-                
+                        
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
