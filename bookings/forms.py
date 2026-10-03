@@ -160,10 +160,7 @@ class AmenityForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        if self.instance and self.instance.pk:
-            time_choices = []
-        else:
-            time_choices = [('', 'Select time')]
+        time_choices = [('', 'Select time')]
         for hour in range(6, 23):
             value = f'{hour:02d}:00'
 
