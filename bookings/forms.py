@@ -163,8 +163,8 @@ class AmenityForm(forms.ModelForm):
         time_choices = [('', 'Select time')]
 
         for hour in range(6, 23):
-            value = f'{hour:02d}:00'
-
+            value = f'{hour:02d}:00:00'
+            
             if hour < 12:
                 display_hour = hour
                 period = 'AM'
@@ -228,8 +228,8 @@ class AmenityForm(forms.ModelForm):
             if self.instance.available_until:
                 self.fields['available_until'].initial = (
                     self.instance.available_until.strftime('%H:%M')
-                )
-                        
+                )     
+                                 
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
