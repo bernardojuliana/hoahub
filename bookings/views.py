@@ -1134,7 +1134,7 @@ def admin_bookings_list(request):
     # FILTER BY CATEGORY
     # ============================================================
 
-    if category_filter:
+    if category_filter != 'ALL':
         bookings_qs = bookings_qs.filter(
             amenity__category=category_filter
         )
