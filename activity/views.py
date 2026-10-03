@@ -44,16 +44,16 @@ def my_activity(request):
             title = 'Booking Security Deposit Refunded'
             refund_label = 'security deposit'
 
-    description = (
-        f'Your {refund_label} of PHP {refund_amount:,.2f} for '
-        f'{booking.amenity.name} on {booking.booking_date} '
-        f'({booking.time_range_display()}) was successfully refunded '
-        f'through {method}.'
-    )
+        description = (
+            f'Your {refund_label} of PHP {refund_amount:,.2f} for '
+            f'{booking.amenity.name} on {booking.booking_date} '
+            f'({booking.time_range_display()}) was successfully refunded '
+            f'through {method}.'
+        )
 
-    if reference:
-        description += f' Reference: {reference}.'
-        
+        if reference:
+            description += f' Reference: {reference}.'
+
         exists = Activity.objects.filter(
             user=request.user,
             activity_type='REFUND',
@@ -70,7 +70,7 @@ def my_activity(request):
                 description=description,
                 status='Refunded',
             )
-    
+
     # Backfill dues into My Activities
     user_dues = Due.objects.filter(
         member=request.user
@@ -109,7 +109,6 @@ def my_activity(request):
                 description=due_description,
                 status=due_status,
             )
-
     activities = Activity.objects.filter(
         user=request.user
     ).order_by('-created_at')
