@@ -179,12 +179,39 @@ class AmenityForm(forms.ModelForm):
                 (value, f'{display_hour}:00 {period}')
             )
 
+        # Make sure existing saved times appear in the dropdown
+        # when editing, even if the old saved value is not in
+        # the normal choices.
+        existing_times = [
+            self.instance.free_start_time,
+            self.instance.free_end_time,
+            self.instance.available_from,
+            self.instance.available_until,
+        ]
+
+        for saved_time in existing_times:
+            if saved_time:
+                value = saved_time.strftime('%H:%M')
+
+                if value not in [choice[0] for choice in time_choices]:
+                    display_hour = saved_time.hour % 12 or 12
+                    period = 'AM' if saved_time.hour < 12 else 'PM'
+
+                    time_choices.append(
+                        (
+                            value,
+                            f'{display_hour}:00 {period}'
+                        )
+                    )
+
         self.fields['free_start_time'].widget.choices = time_choices
         self.fields['free_end_time'].widget.choices = time_choices
         self.fields['available_from'].widget.choices = time_choices
         self.fields['available_until'].widget.choices = time_choices
-                # Preserve saved time values when editing
+
+        # Preserve saved values when editing
         if self.instance and self.instance.pk:
+
             if self.instance.free_start_time:
                 self.fields['free_start_time'].initial = (
                     self.instance.free_start_time.strftime('%H:%M')
@@ -204,6 +231,7 @@ class AmenityForm(forms.ModelForm):
                 self.fields['available_until'].initial = (
                     self.instance.available_until.strftime('%H:%M')
                 )
+                
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
