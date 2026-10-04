@@ -21,6 +21,7 @@ import requests
 import math
 import time
 import hashlib
+import logging
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -40,6 +41,7 @@ from .models import CustomUser, UserRole, PendingRegistration
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 from community.services import notify_admins, notify_user
 
+logger = logging.getLogger(__name__)
 
 # --- SECTION: Helper — Admin Access Check ---
 # Purpose: A reusable check to block non-admins from admin-only pages.
@@ -734,69 +736,63 @@ def resend_otp_view(request):
 # before creating the Django authenticated session.
 
 def login_view(request):
-    print("=== LOGIN VIEW START ===", flush=True)
     """
     Handles login with optional SMS OTP.
 
-    When REQUIRE_LOGIN_OTP=True:
+    Flow:
         Username + Password
-        → Email verification
-        → Account approval
-        → Mobile number check
+        → Account checks
         → SMS OTP
         → OTP verification
         → Dashboard
-
-    When REQUIRE_LOGIN_OTP=False:
-        Username + Password
-        → Email verification
-        → Account approval
-        → Mobile number check
-        → Dashboard
     """
 
-    # If already logged in, go to dashboard.
     if request.user.is_authenticated:
         return redirect('dashboard:home')
 
-    _MAX_ATTEMPTS = 3
-    _LOCKOUT_SECS = 15 * 60
+    MAX_ATTEMPTS = 3
+    LOCKOUT_SECS = 15 * 60
 
     if request.method == 'POST':
 
         username = request.POST.get('username', '').strip()
         password = request.POST.get('password', '').strip()
 
-        _attempts_key = f'login_attempts_{username.lower()}'
-        _locked_key = f'login_locked_{username.lower()}'
+        attempts_key = f'login_attempts_{username.lower()}'
+        locked_key = f'login_locked_{username.lower()}'
 
-        # ---------------------------------
-        # Lockout check
-        # ---------------------------------
+        try:
 
-        locked_until = cache.get(_locked_key)
+            # ---------------------------------
+            # Lockout check
+            # ---------------------------------
 
-        if locked_until:
-            remaining = int(locked_until - time.time())
+            locked_until = cache.get(locked_key)
 
-            if remaining > 0:
-                mins = math.ceil(remaining / 60)
+            if locked_until:
+                remaining = int(locked_until - time.time())
 
-                messages.error(
-                    request,
-                    f"Too many failed login attempts. "
-                    f"Please try again in {mins} minute(s)."
-                )
+                if remaining > 0:
+                    mins = math.ceil(remaining / 60)
 
-                return redirect('accounts:login')
+                    messages.error(
+                        request,
+                        f"Too many failed login attempts. "
+                        f"Please try again in {mins} minute(s)."
+                    )
 
-            else:
-                cache.delete(_locked_key)
-                cache.delete(_attempts_key)
+                    return redirect('accounts:login')
 
-        # ---------------------------------
-        # Authenticate username/password
-        # ---------------------------------
+                cache.delete(locked_key)
+                cache.delete(attempts_key)
+
+            # ---------------------------------
+            # Authenticate username/password
+            # ---------------------------------
+
+            logger.warning(
+                "LOGIN: attempting authentication"
+            )
 
             user = authenticate(
                 request,
@@ -804,22 +800,33 @@ def login_view(request):
                 password=password
             )
 
-            print("=== AFTER AUTHENTICATE ===", bool(user), flush=True)
+            logger.warning(
+                "LOGIN: authentication completed: %s",
+                bool(user)
+            )
+
+            # ---------------------------------
+            # Invalid credentials
+            # ---------------------------------
 
             if user is None:
-                attempts = (cache.get(_attempts_key) or 0) + 1
+
+                attempts = (
+                    cache.get(attempts_key) or 0
+                ) + 1
 
                 cache.set(
-                    _attempts_key,
+                    attempts_key,
                     attempts,
-                    _LOCKOUT_SECS
+                    LOCKOUT_SECS
                 )
 
-                if attempts >= _MAX_ATTEMPTS:
+                if attempts >= MAX_ATTEMPTS:
+
                     cache.set(
-                        _locked_key,
-                        time.time() + _LOCKOUT_SECS,
-                        _LOCKOUT_SECS
+                        locked_key,
+                        time.time() + LOCKOUT_SECS,
+                        LOCKOUT_SECS
                     )
 
                     messages.error(
@@ -827,8 +834,12 @@ def login_view(request):
                         "Too many failed login attempts. "
                         "Your account has been locked for 15 minutes."
                     )
+
                 else:
-                    remaining_attempts = _MAX_ATTEMPTS - attempts
+
+                    remaining_attempts = (
+                        MAX_ATTEMPTS - attempts
+                    )
 
                     messages.error(
                         request,
@@ -839,16 +850,25 @@ def login_view(request):
 
                 return redirect('accounts:login')
 
+            # ---------------------------------
+            # Deleted account check
+            # ---------------------------------
+
             if user.is_deleted:
+
                 messages.error(
                     request,
                     "This account has been deleted and can no longer be used."
                 )
+
                 return redirect('accounts:login')
-            
-            # Clear failed login attempts.
-            cache.delete(_locked_key)
-            cache.delete(_attempts_key)
+
+            # ---------------------------------
+            # Clear failed login attempts
+            # ---------------------------------
+
+            cache.delete(locked_key)
+            cache.delete(attempts_key)
 
             # ---------------------------------
             # Email verification check
@@ -879,6 +899,20 @@ def login_view(request):
                 return redirect('accounts:login')
 
             # ---------------------------------
+            # Active account check
+            # ---------------------------------
+
+            if not user.is_active:
+
+                messages.error(
+                    request,
+                    "Your account has been suspended. "
+                    "Please contact the HOA administrator for assistance."
+                )
+
+                return redirect('accounts:login')
+
+            # ---------------------------------
             # Mobile number check
             # ---------------------------------
 
@@ -896,21 +930,20 @@ def login_view(request):
             # Remember Me
             # ---------------------------------
 
-            print("LOGIN STEP 3: session before remember_me")
-
             request.session['login_remember_me'] = bool(
                 request.POST.get('remember_me')
             )
 
-            print("LOGIN STEP 4: session remember_me saved")
             # ---------------------------------
             # SMS OTP
             # ---------------------------------
 
-            print("LOGIN STEP 5: checking OTP setting:", settings.REQUIRE_LOGIN_OTP)
-            
+            logger.warning(
+                "LOGIN: OTP enabled = %s",
+                settings.REQUIRE_LOGIN_OTP
+            )
+
             if settings.REQUIRE_LOGIN_OTP:
-                print("LOGIN STEP 6: about to call send_login_otp")
 
                 otp_sent, otp_error = send_login_otp(
                     request,
@@ -926,13 +959,10 @@ def login_view(request):
 
                     return redirect('accounts:login')
 
-                # Do NOT authenticate the user yet.
-                # Authentication happens after successful OTP verification.
-
                 return redirect('accounts:verify_otp')
 
             # ---------------------------------
-            # Temporary login when OTP is disabled
+            # Login when OTP is disabled
             # ---------------------------------
 
             login(request, user)
@@ -943,13 +973,10 @@ def login_view(request):
             )
 
             if remember_me:
-                # Remember for 30 days.
                 request.session.set_expiry(2592000)
             else:
-                # Session expires when browser closes.
                 request.session.set_expiry(0)
 
-            # Remove temporary session value.
             request.session.pop(
                 'login_remember_me',
                 None
@@ -963,95 +990,22 @@ def login_view(request):
 
             return redirect('dashboard:home')
 
-        else:
-
-            # ---------------------------------
-            # Suspended account check
-            # ---------------------------------
-
-            try:
-
-                matched = CustomUser.objects.get(
-                    username=username
-                )
-
-                if matched.is_deleted:
-
-                    messages.error(
-                        request,
-                        "This account has been deleted and can no longer be used."
-                    )
-
-                    return redirect('accounts:login')
-
-                elif matched.is_approved and not matched.is_active:
-
-                    messages.error(
-                        request,
-                        "Your account has been suspended. "
-                        "Please contact the HOA administrator "
-                        "for assistance."
-                    )
-
-                    return redirect('accounts:login')
-                    messages.error(
-                        request,
-                        "Your account has been suspended. "
-                        "Please contact the HOA administrator "
-                        "for assistance."
-                    )
-
-                    return redirect('accounts:login')
-
-            except CustomUser.DoesNotExist:
-                pass
-
-            # ---------------------------------
-            # Wrong credentials
-            # ---------------------------------
-
-            attempts = (
-                cache.get(_attempts_key) or 0
-            ) + 1
-
-            cache.set(
-                _attempts_key,
-                attempts,
-                _LOCKOUT_SECS
+        except Exception:
+            logger.exception(
+                "LOGIN ERROR: unexpected error during login"
             )
 
-            if attempts >= _MAX_ATTEMPTS:
+            messages.error(
+                request,
+                "Unable to complete login. Please try again."
+            )
 
-                cache.set(
-                    _locked_key,
-                    time.time() + _LOCKOUT_SECS,
-                    _LOCKOUT_SECS
-                )
-
-                messages.error(
-                    request,
-                    "Too many failed login attempts. "
-                    "Your account has been locked for 15 minutes."
-                )
-
-            else:
-
-                remaining_attempts = (
-                    _MAX_ATTEMPTS - attempts
-                )
-
-                messages.error(
-                    request,
-                    f"Invalid username or password. "
-                    f"You have {remaining_attempts} attempt(s) remaining "
-                    f"before a 15-minute lockout."
-                )
+            return redirect('accounts:login')
 
     return render(
         request,
         'accounts/login.html'
     )
-
 # --- SECTION: Logout View ---
 # Purpose: Log the user out and redirect to the login page.
 
