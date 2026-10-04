@@ -797,14 +797,15 @@ def login_view(request):
         # Authenticate username/password
         # ---------------------------------
 
-        user = authenticate(
-            request,
-            username=username,
-            password=password
-        )
+            print("LOGIN STEP 1: authenticate starting")
 
-        if user is not None:
+            user = authenticate(
+                request,
+                username=username,
+                password=password
+            )
 
+            print("LOGIN STEP 2: authenticate finished:", bool(user))
             # ---------------------------------
             # Deleted account check
             # ---------------------------------
@@ -866,15 +867,21 @@ def login_view(request):
             # Remember Me
             # ---------------------------------
 
+            print("LOGIN STEP 3: session before remember_me")
+
             request.session['login_remember_me'] = bool(
                 request.POST.get('remember_me')
             )
 
+            print("LOGIN STEP 4: session remember_me saved")
             # ---------------------------------
             # SMS OTP
             # ---------------------------------
 
+            print("LOGIN STEP 5: checking OTP setting:", settings.REQUIRE_LOGIN_OTP)
+            
             if settings.REQUIRE_LOGIN_OTP:
+                print("LOGIN STEP 6: about to call send_login_otp")
 
                 otp_sent, otp_error = send_login_otp(
                     request,
