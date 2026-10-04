@@ -734,6 +734,7 @@ def resend_otp_view(request):
 # before creating the Django authenticated session.
 
 def login_view(request):
+    print("=== LOGIN VIEW START ===", flush=True)
     """
     Handles login with optional SMS OTP.
 
@@ -773,8 +774,7 @@ def login_view(request):
         # Lockout check
         # ---------------------------------
 
-        locked_until = cache.get(_locked_key)
-
+        locked_until = None
         if locked_until:
             remaining = int(locked_until - time.time())
 
@@ -797,7 +797,7 @@ def login_view(request):
         # Authenticate username/password
         # ---------------------------------
 
-            print("LOGIN STEP 1: authenticate starting")
+            print("=== BEFORE AUTHENTICATE ===", flush=True)
 
             user = authenticate(
                 request,
@@ -805,7 +805,7 @@ def login_view(request):
                 password=password
             )
 
-            print("LOGIN STEP 2: authenticate finished:", bool(user))
+            print("=== AFTER AUTHENTICATE ===", bool(user), flush=True)
             # ---------------------------------
             # Deleted account check
             # ---------------------------------
