@@ -774,7 +774,8 @@ def login_view(request):
         # Lockout check
         # ---------------------------------
 
-        locked_until = None
+        locked_until = cache.get(_locked_key)
+
         if locked_until:
             remaining = int(locked_until - time.time())
 
@@ -797,8 +798,6 @@ def login_view(request):
         # Authenticate username/password
         # ---------------------------------
 
-            print("=== BEFORE AUTHENTICATE ===", flush=True)
-
             user = authenticate(
                 request,
                 username=username,
@@ -806,9 +805,39 @@ def login_view(request):
             )
 
             print("=== AFTER AUTHENTICATE ===", bool(user), flush=True)
-            # ---------------------------------
-            # Deleted account check
-            # ---------------------------------
+
+            if user is None:
+                attempts = (cache.get(_attempts_key) or 0) + 1
+
+                cache.set(
+                    _attempts_key,
+                    attempts,
+                    _LOCKOUT_SECS
+                )
+
+                if attempts >= _MAX_ATTEMPTS:
+                    cache.set(
+                        _locked_key,
+                        time.time() + _LOCKOUT_SECS,
+                        _LOCKOUT_SECS
+                    )
+
+                    messages.error(
+                        request,
+                        "Too many failed login attempts. "
+                        "Your account has been locked for 15 minutes."
+                    )
+                else:
+                    remaining_attempts = _MAX_ATTEMPTS - attempts
+
+                    messages.error(
+                        request,
+                        f"Invalid username or password. "
+                        f"You have {remaining_attempts} attempt(s) remaining "
+                        f"before a 15-minute lockout."
+                    )
+
+                return redirect('accounts:login')
 
             if user.is_deleted:
                 messages.error(
