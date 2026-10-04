@@ -6,8 +6,11 @@ WHY IT EXISTS: Django's default User model doesn't have fields for HOA roles
               (Admin, Homeowner, Tenant), so we extend it with our own fields.
 """
 
+import uuid
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 # --- SECTION: Role Choices ---
@@ -177,3 +180,71 @@ class CustomUser(AbstractUser):
     def is_tenant(self):
         """Helper method — returns True if this user is a Tenant"""
         return self.role == UserRole.TENANT
+    
+class PendingRegistration(models.Model):
+    """
+    Temporary registration data.
+
+    This is used before the user verifies their email.
+    No CustomUser account is created until verification is completed.
+    """
+
+    verification_token = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False
+    )
+
+    username = models.CharField(max_length=150)
+    first_name = models.CharField(max_length=150)
+    last_name = models.CharField(max_length=150)
+    email = models.EmailField()
+
+    role = models.CharField(
+        max_length=20,
+        choices=UserRole.choices
+    )
+
+    block = models.CharField(max_length=50, blank=True)
+    lot = models.CharField(max_length=50, blank=True)
+    street = models.CharField(max_length=100, blank=True)
+    lot_size_sqm = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00
+    )
+    address = models.CharField(max_length=255, blank=True)
+
+    contact_number = models.CharField(max_length=20, blank=True)
+
+    linked_homeowner = models.ForeignKey(
+        CustomUser,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pending_registrations'
+    )
+
+    landlord_name = models.CharField(max_length=150, blank=True)
+    landlord_contact_number = models.CharField(max_length=20, blank=True)
+    landlord_address = models.CharField(max_length=255, blank=True)
+
+    password = models.CharField(max_length=128)
+
+    document = models.FileField(
+        upload_to='pending_documents/',
+        blank=True,
+        null=True
+    )
+
+    terms_accepted = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    expires_at = models.DateTimeField()
+
+    def is_expired(self):
+        return timezone.now() >= self.expires_at
+
+    def __str__(self):
+        return f"{self.username} - Pending Registration"

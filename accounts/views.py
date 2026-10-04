@@ -17,7 +17,6 @@ Views defined here:
   - unsuspend_user_view    → admin only: reactivate a suspended user
   - user_detail_view       → admin only: view full profile of any user
 """
-
 import requests
 import math
 import time
@@ -28,13 +27,16 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from datetime import timedelta
+from django.db import transaction
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.core import signing
 from django.template.loader import render_to_string
 from django.urls import reverse
 
-from .models import CustomUser, UserRole
+from .models import CustomUser, UserRole, PendingRegistration
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 from community.services import notify_admins, notify_user
 
@@ -75,15 +77,22 @@ def register_view(request):
     """
     Handles new user registration.
 
-    GET  → Show the blank registration form
-    POST → Validate the form, create the user (inactive until admin approves),
-           show a success message, redirect to login page
+    The user is NOT created in CustomUser yet.
 
-    NOTE: New users are created with is_approved=False and is_active=False.
-          They cannot log in until an admin approves their account.
+    Flow:
+    Register
+        ↓
+    Save temporary registration
+        ↓
+    Send verification email
+        ↓
+    User clicks link within 24 hours
+        ↓
+    Create CustomUser
+        ↓
+    Wait for admin approval
     """
 
-    # If the user is already logged in, send them to the dashboard
     if request.user.is_authenticated:
         return redirect('dashboard:home')
 
@@ -91,49 +100,129 @@ def register_view(request):
         form = RegistrationForm(request.POST, request.FILES)
 
         if form.is_valid():
-            new_user = form.save(commit=False)
-            new_user.is_active = False
-            new_user.is_approved = False
-            new_user.email_verified = False
-            new_user.save()
+            # Get the validated registration data
+            cleaned = form.cleaned_data
 
-            # Generate a signed token containing the user's PK (expires in 24 h)
-            token = signing.dumps(new_user.pk, salt='email-verification')
+            # Remove any old/expired pending registration
+            # for the same username or email.
+            PendingRegistration.objects.filter(
+                username__iexact=cleaned['username']
+            ).delete()
+
+            PendingRegistration.objects.filter(
+                email__iexact=cleaned['email']
+            ).delete()
+
+            # Get the hashed password without saving CustomUser.
+            temp_user = form.save(commit=False)
+            temp_user.set_password(cleaned['password1'])
+
+            # Create temporary registration.
+            pending = PendingRegistration(
+                username=cleaned['username'],
+                first_name=cleaned['first_name'],
+                last_name=cleaned['last_name'],
+                email=cleaned['email'],
+                role=cleaned['role'],
+                block=cleaned['block'],
+                lot=cleaned['lot'],
+                street=cleaned['street'],
+                lot_size_sqm=cleaned.get('lot_size_sqm') or 0,
+                address=cleaned.get('address', ''),
+                contact_number=cleaned['contact_number'],
+                linked_homeowner=cleaned.get('linked_homeowner'),
+                landlord_name=cleaned.get('landlord_name', ''),
+                landlord_contact_number=cleaned.get(
+                    'landlord_contact_number', ''
+                ),
+                landlord_address=cleaned.get('landlord_address', ''),
+                password=temp_user.password,
+                document=cleaned.get('document'),
+                terms_accepted=cleaned['terms_accepted'],
+                expires_at=timezone.now() + timedelta(hours=24),
+            )
+
+            pending.save()
+
+            # Use the temporary registration token.
+            token = str(pending.verification_token)
+
             verification_url = request.build_absolute_uri(
-                reverse('accounts:verify_email', kwargs={'token': token})
+                reverse(
+                    'accounts:verify_email',
+                    kwargs={'token': token}
+                )
             )
 
-            email_body = render_to_string('accounts/email_verification.txt', {
-                'user': new_user,
-                'verification_url': verification_url,
-            })
-
-            response = requests.post(
-                'https://api.resend.com/emails',
-                headers={
-                    'Authorization': f'Bearer {settings.RESEND_API_KEY}',
-                    'Content-Type': 'application/json',
-                },
-                json={
-                    'from': 'HOA Hub <no-reply@delnaciavillage.com>',                    'to': [new_user.email],
-                    'subject': 'HOA Hub — Verify your email address',
-                    'text': email_body,
-                },
-                timeout=15,
+            email_body = render_to_string(
+                'accounts/email_verification.txt',
+                {
+                    'user': pending,
+                    'verification_url': verification_url,
+                }
             )
 
-            response.raise_for_status()
+            try:
+                response = requests.post(
+                    'https://api.resend.com/emails',
+                    headers={
+                        'Authorization': (
+                            f'Bearer {settings.RESEND_API_KEY}'
+                        ),
+                        'Content-Type': 'application/json',
+                    },
+                    json={
+                        'from': (
+                            'HOA Hub <no-reply@delnaciavillage.com>'
+                        ),
+                        'to': [pending.email],
+                        'subject': (
+                            'HOA Hub — Verify your email address'
+                        ),
+                        'text': email_body,
+                    },
+                    timeout=15,
+                )
 
-            return render(request, 'accounts/email_verification_sent.html', {
-                'email': new_user.email,
-            })
+                response.raise_for_status()
+
+            except requests.RequestException:
+                # If email sending fails, remove the temporary
+                # registration so nothing remains.
+                if pending.document:
+                    pending.document.delete(save=False)
+
+                pending.delete()
+
+                form.add_error(
+                    None,
+                    "We could not send the verification email. "
+                    "Please try again."
+                )
+
+                return render(
+                    request,
+                    'accounts/register.html',
+                    {'form': form}
+                )
+
+            return render(
+                request,
+                'accounts/email_verification_sent.html',
+                {
+                    'email': pending.email,
+                }
+            )
 
     else:
         form = RegistrationForm()
 
-    return render(request, 'accounts/register.html', {'form': form})
-
-
+    return render(
+        request,
+        'accounts/register.html',
+        {'form': form}
+    )
+    
 @login_required
 def delete_account(request):
     if request.method == "POST":
@@ -170,39 +259,119 @@ def delete_account(request):
 
 
 # --- SECTION: Email Verification View ---
-# Purpose: Confirm the user's email address via a signed token sent to their inbox.
+# Purpose: Create the user's account only after email verification.
 
 def verify_email_view(request, token):
-    try:
-        user_pk = signing.loads(token, salt='email-verification', max_age=86400)
-    except signing.SignatureExpired:
-        messages.error(request, "That verification link has expired. Please register again.")
+    pending = get_object_or_404(
+        PendingRegistration,
+        verification_token=token
+    )
+
+    # Check if the 24-hour verification period has expired.
+    if pending.is_expired():
+        if pending.document:
+            pending.document.delete(save=False)
+
+        pending.delete()
+
+        messages.error(
+            request,
+            "That verification link has expired. "
+            "Please register again."
+        )
+
         return redirect('accounts:register')
-    except signing.BadSignature:
-        messages.error(request, "Invalid verification link.")
+
+    # Prevent duplicate accounts if another account was created
+    # with the same username or email while this registration was pending.
+    if CustomUser.objects.filter(
+        username__iexact=pending.username
+    ).exists():
+        messages.error(
+            request,
+            "This username is already registered. "
+            "Please use a different username."
+        )
+
         return redirect('accounts:register')
 
-    user = get_object_or_404(CustomUser, pk=user_pk)
+    if CustomUser.objects.filter(
+        email__iexact=pending.email
+    ).exists():
+        messages.error(
+            request,
+            "This email address is already registered."
+        )
 
-    if user.email_verified:
-        messages.info(request, "Your email is already verified. Please wait for admin approval.")
-        return redirect('accounts:login')
+        return redirect('accounts:register')
 
-    user.email_verified = True
-    user.save()
+    # Keep the document path before deleting the pending record.
+    document_name = (
+        pending.document.name
+        if pending.document
+        else None
+    )
+
+    # Create the REAL CustomUser only now.
+    with transaction.atomic():
+
+        user = CustomUser(
+            username=pending.username,
+            first_name=pending.first_name,
+            last_name=pending.last_name,
+            email=pending.email,
+            role=pending.role,
+            block=pending.block,
+            lot=pending.lot,
+            street=pending.street,
+            lot_size_sqm=pending.lot_size_sqm,
+            address=pending.address,
+            contact_number=pending.contact_number,
+            linked_homeowner=pending.linked_homeowner,
+            landlord_name=pending.landlord_name,
+            landlord_contact_number=pending.landlord_contact_number,
+            landlord_address=pending.landlord_address,
+            terms_accepted=pending.terms_accepted,
+
+            # Email is now verified.
+            email_verified=True,
+
+            # Still waiting for admin approval.
+            is_approved=False,
+            is_active=False,
+        )
+
+        # Password was already hashed during registration.
+        user.password = pending.password
+
+        # Keep the uploaded document.
+        if document_name:
+            user.document.name = document_name
+
+        user.save()
+
+        # Delete the temporary registration.
+        # The document itself is NOT deleted because the
+        # CustomUser now uses the same stored file.
+        pending.delete()
+
+    # Notify admins that this user is now ready for approval.
     notify_admins(
         "New registration pending approval",
-        f"{user.get_full_name() or user.username} has verified their email and is waiting for approval.",
+        (
+            f"{user.get_full_name() or user.username} "
+            "has verified their email and is waiting for approval."
+        ),
         reverse('accounts:pending_approvals'),
     )
 
     messages.success(
         request,
-        "Email verified! Your account is now pending admin approval. "
-        "You will be notified once it is activated."
+        "Email verified! Your registration is now pending "
+        "admin approval. You will be notified once it is activated."
     )
-    return redirect('accounts:login')
 
+    return redirect('accounts:login')
 
 # --- SECTION: SMS OTP Helpers ---
 
@@ -1010,9 +1179,18 @@ def pending_approvals_view(request):
     # =========================================================
     
     if active_tab == 'all':
-        all_page_obj = all_users_qs
+
+        all_paginator = Paginator(
+            all_users_qs,
+            10
+        )
+
+        all_page_obj = all_paginator.get_page(
+            page_number
+        )
+
         pending_page_obj = None
-        
+
     else:
 
         pending_paginator = Paginator(
