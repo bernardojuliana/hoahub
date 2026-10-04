@@ -133,12 +133,6 @@ PAYMONGO_PUBLIC_KEY = config('PAYMONGO_PUBLIC_KEY', default='')
 PAYMONGO_WEBHOOK_SECRET = config('PAYMONGO_WEBHOOK_SECRET', default='')
 
 RESEND_API_KEY = config('RESEND_API_KEY', default='')
-SEMAPHORE_API_KEY = config('SEMAPHORE_API_KEY', default='')
-SEMAPHORE_SENDERNAME = config(
-    'SEMAPHORE_SENDERNAME',
-    default='DNV4'
-)
-
 IPROG_SMS_API_TOKEN = config(
     'IPROG_SMS_API_TOKEN',
     default=''
