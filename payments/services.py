@@ -112,8 +112,7 @@ def generate_monthly_dues(*, billing_date=None):
 def generate_future_monthly_dues_for_member(member, *, months=24):
     """Ensure a homeowner has the next ``months`` monthly dues for advance payment.
 
-    This deliberately affects only the requested member, does not generate dues
-    for every homeowner, and does not send notifications on every page visit.
+    This affects only the requested member and does not send notifications.
     Existing records (including paid or archived records) are never overwritten.
     """
     if (
@@ -134,9 +133,9 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
     months = min(int(months), 24)
 
     today = timezone.localdate()
-    created = 0
-    # Start next month so this helper creates future periods only.
+    periods = []
     year, month = today.year, today.month
+
     for _ in range(months):
         month += 1
         if month > 12:
@@ -149,21 +148,42 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
         due_date = date(year, month, due_day)
         amount = (lot_size * rate).quantize(Decimal('0.01'))
 
-        _, was_created = Due.objects.get_or_create(
+        periods.append({
+            'description': f"Monthly dues for {period_label}",
+            'amount': amount,
+            'due_date': due_date,
+        })
+
+    # Fetch existing periods in one query rather than one get_or_create per month.
+    descriptions = [period['description'] for period in periods]
+    existing_descriptions = set(
+        Due.objects.filter(
             member=member,
             due_type=DueType.MONTHLY,
-            description=f"Monthly dues for {period_label}",
-            defaults={
-                'amount': amount,
-                'due_date': due_date,
-                'is_paid': False,
-                'is_archived': False,
-            },
+            description__in=descriptions,
+        ).values_list('description', flat=True)
+    )
+
+    created = 0
+    for period in periods:
+        if period['description'] in existing_descriptions:
+            continue
+
+        # Use create() rather than bulk_create() so normal model save behavior
+        # remains intact, while avoiding get_or_create() checks for every month.
+        Due.objects.create(
+            member=member,
+            due_type=DueType.MONTHLY,
+            description=period['description'],
+            amount=period['amount'],
+            due_date=period['due_date'],
+            is_paid=False,
+            is_archived=False,
         )
-        if was_created:
-            created += 1
+        created += 1
 
     return created
+
 
 def update_unpaid_monthly_dues():
     """

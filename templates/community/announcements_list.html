@@ -213,11 +213,13 @@
               |safe allows saved rich text HTML such as
               bold, italic, underline, and lists to display.
             -->
+            {% if user.role == 'ADMIN' %}
             <div class="announcement-preview text-muted">
 
               {{ announcement.content|safe }}
 
             </div>
+            {% endif %}
 
 
           </div>

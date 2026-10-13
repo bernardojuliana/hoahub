@@ -309,6 +309,20 @@
     </div>
   </div>
 </div>
+
+{% if paid_dues.has_other_pages %}
+<nav aria-label="Paid payments pages" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <span class="text-muted small">Page {{ paid_dues.number }} of {{ paid_dues.paginator.num_pages }}</span>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Paid payments pagination">
+    {% if paid_dues.has_previous %}
+      <a class="btn btn-outline-primary" href="?{% if show_archived %}view=archived&amp;{% endif %}due_page={{ paid_dues.previous_page_number }}{% if request.GET.payment_page %}&amp;payment_page={{ request.GET.payment_page }}{% endif %}">Previous</a>
+    {% endif %}
+    {% if paid_dues.has_next %}
+      <a class="btn btn-outline-primary" href="?{% if show_archived %}view=archived&amp;{% endif %}due_page={{ paid_dues.next_page_number }}{% if request.GET.payment_page %}&amp;payment_page={{ request.GET.payment_page }}{% endif %}">Next</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
 {% endif %}
 
 <!-- Payment Submission History -->

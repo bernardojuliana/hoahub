@@ -27,10 +27,22 @@
     </div>
 
 
+    <!-- Active / Archived Activities -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'activity:my_activity' %}{% if selected_type %}?type={{ selected_type }}{% endif %}"
+           class="btn btn-sm {% if not show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-clock-history me-1"></i>Active Activities
+        </a>
+        <a href="{% url 'activity:my_activity' %}?view=archived{% if selected_type %}&amp;type={{ selected_type }}{% endif %}"
+           class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+            <i class="bi bi-archive me-1"></i>Archived Activities
+        </a>
+    </div>
+
     <!-- Filter -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="get">
+            <form method="get">              {% if show_archived %}<input type="hidden" name="view" value="archived">{% endif %}
 
                 <div class="row align-items-end g-3">
 
@@ -87,7 +99,21 @@
     <!-- Activities -->
     {% if activities %}
 
-        <div class="d-flex flex-column gap-3">
+        <form method="post" action="{% url 'activity:my_activity' %}">
+            {% csrf_token %}
+            {% if show_archived %}<input type="hidden" name="view" value="archived">{% endif %}
+            {% if selected_type %}<input type="hidden" name="type" value="{{ selected_type }}">{% endif %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <label class="d-flex align-items-center gap-2 mb-0">
+                    <input type="checkbox" id="select-all-activities">
+                    <span>Select All</span>
+                </label>
+                <button type="submit" id="activity-action-button" name="action" value="{% if show_archived %}restore{% else %}archive{% endif %}" class="btn btn-sm btn-primary" hidden disabled>
+                    <i class="bi {% if show_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+                    {% if show_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+                </button>
+            </div>
+            <div class="d-flex flex-column gap-3">
 
             {% for activity in activities %}
 
@@ -96,6 +122,9 @@
                     <div class="card-body">
 
                         <div class="d-flex align-items-start gap-3">
+                            <div class="pt-1">
+                                <input type="checkbox" class="activity-checkbox" name="activity_ids" value="{{ activity.id }}" aria-label="Select activity {{ activity.id }}">
+                            </div>
 
                             <!-- Icon -->
                             <div class="rounded-circle bg-light d-flex
@@ -205,37 +234,83 @@
 
             {% endfor %}
 
-        </div>
+            </div>
+        </form>
 
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectAll = document.getElementById('select-all-activities');
+            const checkboxes = Array.from(document.querySelectorAll('.activity-checkbox'));
+            const actionButton = document.getElementById('activity-action-button');
+
+            function updateActivitySelection() {
+                const selectedCount = checkboxes.filter(function (checkbox) {
+                    return checkbox.checked;
+                }).length;
+
+                if (actionButton) {
+                    actionButton.hidden = selectedCount === 0;
+                    actionButton.disabled = selectedCount === 0;
+                }
+
+                if (selectAll) {
+                    selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+                    selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+                }
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checkboxes.forEach(function (checkbox) {
+                        checkbox.checked = selectAll.checked;
+                    });
+                    updateActivitySelection();
+                });
+            }
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.addEventListener('change', updateActivitySelection);
+            });
+
+            updateActivitySelection();
+        });
+        </script>
 
         <!-- Pagination -->
         {% if page_obj.has_other_pages %}
 
             <nav class="mt-4">
 
-                <ul class="pagination justify-content-center">
+                <ul class="pagination justify-content-center flex-wrap">
 
                     {% if page_obj.has_previous %}
                         <li class="page-item">
                             <a class="page-link"
-                               href="?type={{ selected_type }}&page={{ page_obj.previous_page_number }}">
+                               href="?{% if show_archived %}view=archived&amp;{% endif %}{% if selected_type %}type={{ selected_type }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">
                                 Previous
                             </a>
                         </li>
                     {% endif %}
 
-
-                    <li class="page-item active">
-                        <span class="page-link">
-                            {{ page_obj.number }}
-                        </span>
-                    </li>
-
+                    {% for page_number in page_obj.paginator.page_range %}
+                        {% if page_number == page_obj.number %}
+                            <li class="page-item active" aria-current="page">
+                                <span class="page-link">{{ page_number }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                   href="?{% if show_archived %}view=archived&amp;{% endif %}{% if selected_type %}type={{ selected_type }}&amp;{% endif %}page={{ page_number }}">
+                                    {{ page_number }}
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
 
                     {% if page_obj.has_next %}
                         <li class="page-item">
                             <a class="page-link"
-                               href="?type={{ selected_type }}&page={{ page_obj.next_page_number }}">
+                               href="?{% if show_archived %}view=archived&amp;{% endif %}{% if selected_type %}type={{ selected_type }}&amp;{% endif %}page={{ page_obj.next_page_number }}">
                                 Next
                             </a>
                         </li>
@@ -259,12 +334,16 @@
                    style="font-size: 3rem;"></i>
 
                 <h5 class="fw-bold mt-3">
-                    No activities found
+                    {% if show_archived %}No archived activities{% else %}No activities found{% endif %}
                 </h5>
 
                 <p class="text-muted mb-0">
-                    Your bookings, payments, asset requests,
-                    complaints, and other activities will appear here.
+                    {% if show_archived %}
+                        Activities you archive will appear here, and you can restore them anytime.
+                    {% else %}
+                        Your bookings, payments, asset requests,
+                        complaints, and other activities will appear here.
+                    {% endif %}
                 </p>
 
             </div>
@@ -274,5 +353,25 @@
     {% endif %}
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAll = document.getElementById('select-all-activities');
+    const checkboxes = Array.from(document.querySelectorAll('.activity-checkbox'));
+    if (!selectAll) return;
+
+    selectAll.addEventListener('change', function () {
+        checkboxes.forEach(function (checkbox) { checkbox.checked = selectAll.checked; });
+    });
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+            const selected = checkboxes.filter(function (item) { return item.checked; }).length;
+            selectAll.checked = checkboxes.length > 0 && selected === checkboxes.length;
+            selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
+        });
+    });
+});
+</script>
 
 {% endblock %}

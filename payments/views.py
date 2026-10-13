@@ -98,70 +98,73 @@ def my_payments(request):
     security-deposit refunds for both assets and amenity bookings.
     """
 
-    auto_generate_monthly_dues()
-
     user = request.user
     show_archived = request.GET.get('view') == 'archived'
 
-    generate_future_monthly_dues_for_member(user, months=24)
-    
-    # ---------------------------------------------------------
-    # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
-    # ---------------------------------------------------------
+    if not show_archived:
+        auto_generate_monthly_dues()
+        generate_future_monthly_dues_for_member(user, months=24)
 
-    cancelled_bookings = (
-        Booking.objects
-        .filter(
-            member=user,
-            status='CANCELLED',
-        )
-        .select_related('amenity')
-    )
+        # ---------------------------------------------------------
+        # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
+        # ---------------------------------------------------------
 
-    for cancelled_booking in cancelled_bookings:
-
-        booking_description = (
-            f"Amenity booking: "
-            f"{cancelled_booking.amenity.name} "
-            f"on "
-            f"{cancelled_booking.booking_date} "
-            f"({cancelled_booking.time_range_display()})"
+        cancelled_bookings = (
+            Booking.objects
+            .filter(
+                member=user,
+                status='CANCELLED',
+            )
+            .select_related('amenity')
         )
 
-        stale_due = (
+        # Build matching descriptions in memory, then fetch stale dues in one query.
+        cancelled_booking_descriptions = [
+            (
+                f"Amenity booking: {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"({booking.time_range_display()})"
+            )
+            for booking in cancelled_bookings
+        ]
+
+        if cancelled_booking_descriptions:
+            stale_due_ids = list(
+                Due.objects.filter(
+                    member=user,
+                    due_type=DueType.AMENITY,
+                    description__in=cancelled_booking_descriptions,
+                    is_paid=False,
+                ).values_list('id', flat=True)
+            )
+
+            if stale_due_ids:
+                PayMongoTransaction.objects.filter(
+                    due_id__in=stale_due_ids,
+                    member=user,
+                    status=PayMongoTransactionStatus.PENDING,
+                ).update(status=PayMongoTransactionStatus.CANCELLED)
+
+                Due.objects.filter(
+                    id__in=stale_due_ids,
+                    member=user,
+                    is_paid=False,
+                ).delete()
+
+        unpaid_dues = (
             Due.objects
             .filter(
                 member=user,
-                due_type=DueType.AMENITY,
-                description=booking_description,
                 is_paid=False,
+                is_archived=False,
             )
-            .first()
+            .prefetch_related('payments')
+            .order_by('due_date')
         )
-
-        if stale_due:
-            PayMongoTransaction.objects.filter(
-                due=stale_due,
-                member=user,
-                status=PayMongoTransactionStatus.PENDING,
-            ).update(
-                status=PayMongoTransactionStatus.CANCELLED
-            )
-
-            stale_due.delete()
-            
-    unpaid_dues = (
-        Due.objects
-        .filter(
-            member=user,
-            is_paid=False,
-            is_archived=False,
-        )
-        .prefetch_related('payments')
-        .order_by('due_date')
-    )    
+    else:
+        unpaid_dues = Due.objects.none()
     
-    paid_dues = (
+    paid_dues_queryset = (
         Due.objects
         .filter(
             member=user,
@@ -170,7 +173,11 @@ def my_payments(request):
         )
         .order_by('-due_date')
     )
-        
+    # Process and render only 25 paid dues at a time. This avoids loading and
+    # attaching refund details to every archived payment on every page load.
+    paid_dues_paginator = Paginator(paid_dues_queryset, 25)
+    paid_dues = paid_dues_paginator.get_page(request.GET.get('due_page'))
+
     payment_history = (
         Payment.objects
         .filter(
@@ -190,190 +197,94 @@ def my_payments(request):
     ).exists()
 
     # ---------------------------------------------------------
-    # REFUND DETAILS
+    # REFUND DETAILS (current page only)
     # ---------------------------------------------------------
-    # Collect the descriptions first.
-    # Then use grouped queries and lookup dictionaries.
-
     borrow_request_ids = []
-    amenity_refund_keys = []
+    amenity_refund_keys = set()
 
     for due in paid_dues:
         description = (due.description or '').strip()
-
-        # -------------------------
-        # Asset security deposit
-        # -------------------------
-        borrow_match = re.search(
-            r'Borrow Request #(\d+)',
-            description
-        )
-
+        borrow_match = re.search(r'Borrow Request #(\d+)', description)
         if borrow_match:
-            borrow_request_ids.append(
-                int(borrow_match.group(1))
-            )
+            borrow_request_ids.append(int(borrow_match.group(1)))
 
-        # -------------------------
-        # Amenity booking security deposit
-        # -------------------------
         booking_match = re.match(
             r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
             description,
         )
-
         if booking_match:
-            amenity_name = booking_match.group(1).strip()
-            booking_date = booking_match.group(2)
-            booking_time = re.sub(
-                r'\s+',
-                ' ',
-                booking_match.group(3).strip()
-            )
-
-            amenity_refund_keys.append(
-                (
-                    amenity_name,
-                    booking_date,
-                    booking_time,
-                )
-            )
-
-    # ---------------------------------------------------------
-    # LOAD ASSET REFUNDS IN ONE QUERY
-    # ---------------------------------------------------------
+            amenity_refund_keys.add((
+                booking_match.group(1).strip(),
+                booking_match.group(2),
+                re.sub(r'\s+', ' ', booking_match.group(3).strip()),
+            ))
 
     asset_refunds = {}
-
     if borrow_request_ids:
-        asset_refund_qs = (
-            BorrowRequest.objects
-            .filter(
-                id__in=borrow_request_ids,
-                member=user,
-                fee_type='SECURITY_DEPOSIT',
-                fee_status__in=[
-                    FeeStatus.RETURNED,
-                    FeeStatus.REFUNDED,
-                ],
-                deposit_returned_at__isnull=False,
-            )
+        asset_refund_qs = BorrowRequest.objects.filter(
+            id__in=borrow_request_ids,
+            member=user,
+            fee_type='SECURITY_DEPOSIT',
+            fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
+            deposit_returned_at__isnull=False,
         )
+        asset_refunds = {item.id: item for item in asset_refund_qs}
 
-        for asset_refund in asset_refund_qs:
-            asset_refunds[asset_refund.id] = asset_refund
-
-    # ---------------------------------------------------------
-    # LOAD AMENITY REFUNDS IN ONE QUERY
-    # ---------------------------------------------------------
-
-    amenity_refunds = []
-
+    amenity_refund_lookup = {}
     if amenity_refund_keys:
-        amenity_refunds = list(
+        amenity_names = {key[0] for key in amenity_refund_keys}
+        booking_dates = {key[1] for key in amenity_refund_keys}
+        amenity_refunds = (
             Booking.objects
             .filter(
                 member=user,
-                deposit_status__in=[
-                    'RETURNED',
-                    'REFUNDED',
-                ],
+                deposit_status__in=['RETURNED', 'REFUNDED'],
                 deposit_returned_at__isnull=False,
+                amenity__name__in=amenity_names,
+                booking_date__in=booking_dates,
             )
             .select_related('amenity')
             .order_by('-id')
         )
-
-    # ---------------------------------------------------------
-    # ATTACH REFUND INFO
-    # ---------------------------------------------------------
+        for booking in amenity_refunds:
+            key = (
+                booking.amenity.name.strip(),
+                str(booking.booking_date),
+                re.sub(r'\s+', ' ', booking.time_range_display().strip()),
+            )
+            # Keep the newest matching booking if duplicates exist.
+            amenity_refund_lookup.setdefault(key, booking)
 
     for due in paid_dues:
-
         description = (due.description or '').strip()
         refund_info = None
 
-        # -------------------------
-        # Asset security deposit
-        # -------------------------
-
-        borrow_match = re.search(
-            r'Borrow Request #(\d+)',
-            description
-        )
-
+        borrow_match = re.search(r'Borrow Request #(\d+)', description)
         if borrow_match:
-            borrow_request_id = int(
-                borrow_match.group(1)
-            )
-
-            asset_refund = asset_refunds.get(
-                borrow_request_id
-            )
-
+            asset_refund = asset_refunds.get(int(borrow_match.group(1)))
             if asset_refund:
                 refund_info = {
                     'status': 'Refunded',
                     'amount': asset_refund.fee_amount,
-                    'method': (
-                        asset_refund.deposit_return_method
-                        or 'PayMongo'
-                    ),
-                    'reference': (
-                        asset_refund.deposit_return_reference
-                        or ''
-                    ),
+                    'method': asset_refund.deposit_return_method or 'PayMongo',
+                    'reference': asset_refund.deposit_return_reference or '',
                     'date': asset_refund.deposit_returned_at,
-                    'remarks': (
-                        asset_refund.deposit_return_remarks
-                        or ''
-                    ),
+                    'remarks': asset_refund.deposit_return_remarks or '',
                 }
 
-        # -------------------------
-        # Amenity booking security deposit
-        # -------------------------
-
         if refund_info is None:
-
             booking_match = re.match(
                 r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
                 description,
             )
-
             if booking_match:
-
-                amenity_name = (
-                    booking_match.group(1).strip()
+                key = (
+                    booking_match.group(1).strip(),
+                    booking_match.group(2),
+                    re.sub(r'\s+', ' ', booking_match.group(3).strip()),
                 )
-
-                booking_date = (
-                    booking_match.group(2)
-                )
-
-                booking_time = re.sub(
-                    r'\s+',
-                    ' ',
-                    booking_match.group(3).strip()
-                )
-
-                for booking in amenity_refunds:
-
-                    if booking.amenity.name != amenity_name:
-                        continue
-
-                    if str(booking.booking_date) != booking_date:
-                        continue
-
-                    displayed_time = re.sub(
-                        r'\s+',
-                        ' ',
-                        booking.time_range_display().strip()
-                    )
-
-                    if displayed_time != booking_time:
-                        continue
-
+                booking = amenity_refund_lookup.get(key)
+                if booking:
                     refund_info = {
                         'status': 'Refunded',
                         'amount': (
@@ -381,53 +292,41 @@ def my_payments(request):
                             if booking.deposit_refunded_amount is not None
                             else get_booking_refund_target(booking)
                         ),
-                        'method': (
-                            booking.deposit_return_method
-                            or 'PayMongo'
-                        ),
-                        'reference': (
-                            booking.deposit_return_reference
-                            or ''
-                        ),
+                        'method': booking.deposit_return_method or 'PayMongo',
+                        'reference': booking.deposit_return_reference or '',
                         'date': booking.deposit_returned_at,
-                        'remarks': (
-                            booking.deposit_return_remarks
-                            or ''
-                        ),
+                        'remarks': booking.deposit_return_remarks or '',
                     }
 
-                    break
-
-        
         due.refund_info = refund_info
-        
 
     # Expose any pending PayMongo checkout on My Payments so the member
     # has a visible way to continue a checkout after returning from PayMongo.
     pending_paymongo_by_due = {}
-    pending_paymongo_transactions = (
-        PayMongoTransaction.objects
-        .filter(
-            member=user,
-            status=PayMongoTransactionStatus.PENDING,
-            checkout_url__isnull=False,
+    if not show_archived:
+        pending_paymongo_transactions = (
+            PayMongoTransaction.objects
+            .filter(
+                member=user,
+                status=PayMongoTransactionStatus.PENDING,
+                checkout_url__isnull=False,
+            )
+            .exclude(checkout_url='')
+            .prefetch_related('covered_dues')
+            .order_by('-date_created')
         )
-        .exclude(checkout_url='')
-        .prefetch_related('covered_dues')
-        .order_by('-date_created')
-    )
-    for paymongo_tx in pending_paymongo_transactions:
-        covered = list(paymongo_tx.covered_dues.all())
-        if not covered:
-            covered = [paymongo_tx.due]
-        for covered_due in covered:
-            # Prefer the newest pending checkout if a legacy duplicate exists.
-            pending_paymongo_by_due.setdefault(covered_due.id, paymongo_tx)
+        for paymongo_tx in pending_paymongo_transactions:
+            covered = list(paymongo_tx.covered_dues.all())
+            if not covered:
+                covered = [paymongo_tx.due]
+            for covered_due in covered:
+                # Prefer the newest pending checkout if a legacy duplicate exists.
+                pending_paymongo_by_due.setdefault(covered_due.id, paymongo_tx)
 
-    for due in unpaid_dues:
-        due.pending_paymongo_transaction = pending_paymongo_by_due.get(due.id)
+        for due in unpaid_dues:
+            due.pending_paymongo_transaction = pending_paymongo_by_due.get(due.id)
 
-    update_member_good_standing(user)
+        update_member_good_standing(user)
 
     return render(
         request,
@@ -435,6 +334,7 @@ def my_payments(request):
         {
             'unpaid_dues': unpaid_dues,
             'paid_dues': paid_dues,
+            'paid_dues_paginator': paid_dues_paginator,
             'payment_history': payment_history,
             'is_delinquent': is_delinquent,
             'show_archived': show_archived,
@@ -466,7 +366,9 @@ def archive_paid_due(request):
     else:
         messages.warning(request, "No eligible payments were selected.")
 
-    return redirect('payments:my_payments')
+    return redirect(
+        f"{reverse('payments:my_payments')}?view=archived"
+    )
 
 
 @login_required
