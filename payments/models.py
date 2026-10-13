@@ -205,6 +205,14 @@ class PayMongoTransaction(models.Model):
         on_delete=models.CASCADE,
         related_name='paymongo_transactions'
     )
+    # Monthly dues covered by this transaction.
+    # Used for advance payments covering multiple months.
+    covered_dues = models.ManyToManyField(
+        Due,
+        blank=True,
+        related_name='covered_paymongo_transactions',
+        help_text='Monthly dues covered by this PayMongo transaction'
+    )
 
     # Member who initiated the payment
     member = models.ForeignKey(

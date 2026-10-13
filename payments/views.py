@@ -27,7 +27,7 @@ from django.core.paginator import Paginator
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-
+from django.db import models, transaction
 import json
 import hmac
 import hashlib
@@ -670,6 +670,173 @@ def paymongo_checkout(request, due_id):
     return redirect(checkout_url)
 
 @login_required
+def paymongo_advance_checkout(request):
+    """Create one PayMongo checkout for selected unpaid monthly dues."""
+
+    if request.method != "POST":
+        return redirect("payments:my_payments")
+
+    if not settings.PAYMONGO_SECRET_KEY:
+        messages.error(
+            request,
+            "PayMongo is not configured. Please contact the administrator."
+        )
+        return redirect("payments:my_payments")
+
+    due_ids = request.POST.getlist("due_ids")
+
+    if not due_ids:
+        messages.error(request, "Please select at least one monthly due.")
+        return redirect("payments:my_payments")
+
+    # Only allow unpaid monthly dues belonging to the logged-in member.
+    dues = list(
+        Due.objects.filter(
+            id__in=due_ids,
+            member=request.user,
+            due_type=DueType.MONTHLY,
+            is_paid=False,
+            is_archived=False,
+        ).order_by("due_date")
+    )
+
+    # Reject invalid IDs, duplicate selections, or dues not eligible for payment.
+    if len(dues) != len(set(due_ids)) or len(dues) != len(due_ids):
+        messages.error(
+            request,
+            "Some selected dues are invalid or are no longer available."
+        )
+        return redirect("payments:my_payments")
+
+    
+    if not dues:
+        messages.error(request, "No eligible monthly dues were selected.")
+        return redirect("payments:my_payments")
+    
+    
+    # Prevent online payment if a selected due already has
+    # a manual payment awaiting admin verification.
+    pending_manual_dues = [
+        due for due in dues
+        if due.payments.filter(status=PaymentStatus.PENDING).exists()
+    ]
+
+    if pending_manual_dues:
+        messages.error(
+            request,
+            "One or more selected monthly dues already have a payment "
+            "pending verification. Please wait for the admin to review "
+            "them before paying online."
+        )
+        return redirect("payments:my_payments")
+
+
+    # Prevent the same dues from being included in multiple pending checkouts.
+    for due in dues:
+        pending = PayMongoTransaction.objects.filter(
+            member=request.user,
+            status=PayMongoTransactionStatus.PENDING,
+        ).filter(
+            models.Q(due=due) | models.Q(covered_dues=due)
+        ).exists()
+
+        if pending:
+            messages.error(
+                request,
+                "One or more selected dues already have a pending PayMongo checkout. "
+                "Please finish that checkout before trying again."
+            )
+            return redirect("payments:my_payments")
+
+    total = sum((due.amount for due in dues), Decimal("0.00"))
+
+    line_items = [
+        {
+            "currency": "PHP",
+            "amount": int(due.amount * 100),
+            "name": (
+                due.description[:100]
+                if due.description
+                else f"Monthly Dues - {due.due_date:%B %Y}"
+            ),
+            "quantity": 1,
+        }
+        for due in dues
+    ]
+
+    payload = {
+        "data": {
+            "attributes": {
+                "line_items": line_items,
+                "payment_method_types": [
+                    "card",
+                    "gcash",
+                    "grab_pay",
+                    "paymaya",
+                ],
+                "description": f"Advance payment for {len(dues)} monthly dues",
+                "success_url": (
+                    "https://www.delnaciavillage.com/payments/payment/success/"
+                ),
+                "cancel_url": (
+                    "https://www.delnaciavillage.com/payments/payment/cancel/"
+                ),
+                "metadata": {
+                    "due_id": str(dues[0].id),
+                    "member_id": str(request.user.id),
+                    "payment_mode": "advance_monthly_dues",
+                },
+            }
+        }
+    }
+
+    try:
+        response = requests.post(
+            "https://api.paymongo.com/v1/checkout_sessions",
+            auth=(settings.PAYMONGO_SECRET_KEY, ""),
+            json=payload,
+            timeout=30,
+        )
+        response_data = response.json()
+
+    except (requests.RequestException, ValueError):
+        messages.error(
+            request,
+            "Unable to create the PayMongo checkout. Please try again."
+        )
+        return redirect("payments:my_payments")
+
+    if response.status_code >= 400:
+        error_message = (
+            response_data.get("errors", [{}])[0].get(
+                "detail",
+                "PayMongo could not create the checkout."
+            )
+        )
+        messages.error(request, error_message)
+        return redirect("payments:my_payments")
+
+    checkout_data = response_data.get("data", {})
+    checkout_id = checkout_data.get("id")
+    checkout_url = checkout_data.get("attributes", {}).get("checkout_url")
+
+    if not checkout_id or not checkout_url:
+        messages.error(request, "PayMongo did not return a checkout URL.")
+        return redirect("payments:my_payments")
+
+    transaction = PayMongoTransaction.objects.create(
+        due=dues[0],
+        member=request.user,
+        checkout_session_id=checkout_id,
+        amount=total,
+        status=PayMongoTransactionStatus.PENDING,
+        checkout_url=checkout_url,
+    )
+    transaction.covered_dues.set(dues)
+
+    return redirect(checkout_url)
+
+@login_required
 def paymongo_success(request):
     """
     PayMongo redirects the member here after checkout.
@@ -701,6 +868,7 @@ def paymongo_cancel(request):
     return redirect('payments:my_payments')
 
 @csrf_exempt
+@transaction.atomic
 def paymongo_webhook(request):
     if request.method != "POST":
         return JsonResponse(
@@ -867,7 +1035,7 @@ def paymongo_webhook(request):
             )
 
         # -----------------------------------------------------
-        # Find original PayMongo transaction
+        # Find original PayMongo transactionf
         # -----------------------------------------------------
 
         paymongo_transaction = None
@@ -1188,12 +1356,19 @@ def paymongo_webhook(request):
     payment_id = None
     due_id = None
     transaction = None
+    paid_resource_attributes = resource_attributes
 
     if event_type == "checkout_session.payment.paid":
         checkout_id = resource_id
 
         payments = resource_attributes.get("payments", [])
         payment_id = payments[0].get("id") if payments else None
+
+        paid_resource_attributes = (
+            payments[0].get("attributes", {})
+            if payments
+            else {}
+        )
 
         metadata = resource_attributes.get("metadata", {})
         due_id = metadata.get("due_id")
@@ -1206,6 +1381,7 @@ def paymongo_webhook(request):
 
         transaction = (
             PayMongoTransaction.objects
+            .select_for_update()
             .filter(checkout_session_id=checkout_id)
             .first()
         )
@@ -1227,9 +1403,13 @@ def paymongo_webhook(request):
         except (InvalidOperation, ValueError):
             amount = None
 
-        pending_qs = PayMongoTransaction.objects.filter(
-            status=PayMongoTransactionStatus.PENDING
-        ).select_related("member", "due").order_by("-date_created")
+        pending_qs = (
+            PayMongoTransaction.objects
+            .select_for_update()
+            .filter(status=PayMongoTransactionStatus.PENDING)
+            .select_related("member", "due")
+            .order_by("-date_created")
+        )
 
         # Do not guess which member paid. For payment.paid we need an
         # exact amount and billing email, and we only accept the match when
@@ -1292,6 +1472,38 @@ def paymongo_webhook(request):
         )
 
     # =========================================================
+    # VALIDATE PAYMENT AMOUNT AND CURRENCY
+    # =========================================================
+    paid_amount = paid_resource_attributes.get("amount")
+    paid_currency = paid_resource_attributes.get("currency")
+    try:
+        paid_amount_php = (
+            Decimal(str(paid_amount)) / Decimal("100")
+            if paid_amount is not None
+            else None
+        )
+    except (InvalidOperation, ValueError):
+        paid_amount_php = None
+
+    if (
+        paid_amount_php is None
+        or paid_currency is None
+        or paid_currency.upper() != "PHP"
+        or paid_amount_php != transaction.amount
+    ):
+        print(
+            "PAYMONGO PAYMENT VALIDATION FAILED:",
+            "transaction_id=", transaction.id,
+            "expected_amount=", transaction.amount,
+            "received_amount=", paid_amount_php,
+            "currency=", paid_currency,
+        )
+
+        return JsonResponse(
+            {"detail": "Payment amount or currency mismatch"},
+            status=400
+        )
+    # =========================================================
     # MARK PAYMONGO TRANSACTION AS PAID
     # =========================================================
 
@@ -1303,18 +1515,7 @@ def paymongo_webhook(request):
 
     transaction.save()
     
-    Activity.objects.create(
-        user=transaction.member,
-        activity_type='PAYMENT',
-        title='Payment Successful',
-        description=(
-            f'Your payment of PHP {transaction.amount} '
-            f'for {transaction.due.get_due_type_display()} '
-            f'was successfully received through PayMongo.'
-        ),
-        status='Paid',
-    )
-
+   
     print(
         "PAYMONGO PAYMENT SAVED:",
         transaction.id,
@@ -1323,40 +1524,72 @@ def paymongo_webhook(request):
     )
     
 
-    # =========================================================
-    # CREATE PAYMENT SUBMISSION RECORD
-    # =========================================================
+    
+    # Get all dues covered by this checkout.
+    # Legacy single-due checkouts will continue to work.
+    covered_dues = list(transaction.covered_dues.all())
 
-    existing_payment = (
-        Payment.objects
-        .filter(
-            due=transaction.due,
+    if not covered_dues:
+        covered_dues = [transaction.due]
+
+    is_advance_payment = bool(transaction.covered_dues.exists())
+
+    # Create one verified payment record per due.
+    # Use the individual due amount, not the combined checkout total.
+    for covered_due in covered_dues:
+        existing_payment = Payment.objects.filter(
+            due=covered_due,
             member=transaction.member,
-            reference_number=checkout_id[:100]
+            reference_number=checkout_id[:100],
+        ).first()
+
+        if not existing_payment:
+            Payment.objects.create(
+                due=covered_due,
+                member=transaction.member,
+                amount_paid=(
+                    covered_due.amount
+                    if is_advance_payment
+                    else transaction.amount
+                ),
+                reference_number=checkout_id[:100],
+                status=PaymentStatus.VERIFIED,
+                date_reviewed=timezone.now(),
+            )
+
+        if not covered_due.is_paid:
+            covered_due.is_paid = True
+            covered_due.save(update_fields=["is_paid"])
+
+    # Notify the member about the successful checkout.
+    if is_advance_payment:
+        paid_months = len(covered_dues)
+        payment_description = (
+            f"your advance payment covering {paid_months} monthly dues"
         )
-        .first()
+    else:
+        payment_description = (
+            f"{transaction.due.get_due_type_display()}"
+        )
+
+    Activity.objects.create(
+        user=transaction.member,
+        activity_type="PAYMENT",
+        title="Payment Successful",
+        description=(
+            f"Your payment of PHP {transaction.amount} "
+            f"for {payment_description} "
+            f"was successfully received through PayMongo."
+        ),
+        status="Paid",
     )
 
-    if not existing_payment:
-        Payment.objects.create(
-            due=transaction.due,
-            member=transaction.member,
-            amount_paid=transaction.amount,
-            reference_number=checkout_id[:100],
-            status=PaymentStatus.VERIFIED,
-            date_reviewed=timezone.now(),
-        )
-
-    # =========================================================
-    # MARK HOA DUE AS PAID
-    # =========================================================
-
-    if not transaction.due.is_paid:
-        transaction.due.is_paid = True
-
-        transaction.due.save(
-            update_fields=["is_paid"]
-        )
+    print(
+        "PAYMONGO PAYMENT SAVED:",
+        transaction.id,
+        transaction.status,
+        transaction.payment_id,
+    )
 
     # =========================================================
     # MARK BORROW REQUEST FEE AS PAID
@@ -1463,22 +1696,32 @@ def paymongo_webhook(request):
     # =========================================================
 
     notify_user(
-        transaction.due.member,
+        transaction.member,
         "Payment successful",
         (
-            f"Your payment for "
-            f"{transaction.due.get_due_type_display()} "
-            f"has been successfully received."
+            f"Your payment of ₱{transaction.amount:,.2f} for "
+            f"{payment_description} has been successfully received "
+            f"through PayMongo."
         ),
         "/payments/",
     )
     
+    # Notify admins about successful PayMongo payment.
+    if is_advance_payment:
+        admin_payment_message = (
+            f"{transaction.member.get_full_name() or transaction.member.username} "
+            f"successfully paid ₱{transaction.amount:,.2f} via PayMongo "
+            f"for an advance payment covering {len(covered_dues)} monthly dues."
+        )
+    else:
+        admin_payment_message = (
+            f"{transaction.member.get_full_name() or transaction.member.username} "
+            f"successfully paid ₱{transaction.amount:,.2f} via PayMongo."
+        )
+
     notify_admins(
         "Payment received",
-        (
-            f"{transaction.due.member.get_full_name() or transaction.due.member.username} "
-            f"successfully paid ₱{transaction.amount:,.2f} via PayMongo."
-        ),
+        admin_payment_message,
         "/payments/admin/submissions/",
     )
 

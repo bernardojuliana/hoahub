@@ -45,6 +45,11 @@ urlpatterns = [
     ),
     path('submit/<int:due_id>/',      views.payment_submit,  name='payment_submit'),
     path('pay/<int:due_id>/', views.paymongo_checkout, name='paymongo_checkout'),
+    path(
+        'pay-advance/',
+        views.paymongo_advance_checkout,
+        name='paymongo_advance_checkout',
+    ),
 
     #--- PayMongo Callback URLs ---
     path('payment/success/', views.paymongo_success, name='paymongo_success'),
