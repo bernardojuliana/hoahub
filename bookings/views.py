@@ -134,6 +134,7 @@ def sync_pending_paymongo_booking_refunds():
 
         booking.deposit_status = "RETURNED"
         booking.deposit_return_method = "PayMongo"
+        booking.deposit_refunded_amount = refund_amount
         booking.deposit_returned_at = timezone.now()
         booking.deposit_return_remarks = (
             f"PayMongo refund successful. "
@@ -145,6 +146,7 @@ def sync_pending_paymongo_booking_refunds():
             update_fields=[
                 "deposit_status",
                 "deposit_return_method",
+                "deposit_refunded_amount",
                 "deposit_returned_at",
                 "deposit_return_remarks",
             ]
@@ -1798,9 +1800,14 @@ def admin_return_deposit(
     refund_status = refund_attributes.get(
         "status"
     )
+    refund_amount_actual = (
+        Decimal(str(refund_attributes.get("amount", 0)))
+        / Decimal("100")
+    ).quantize(Decimal("0.01"))
 
     booking.deposit_return_reference = refund_id
     booking.deposit_return_method = "PayMongo"
+    booking.deposit_refunded_amount = refund_amount_actual
     booking.deposit_return_remarks = (
         f"PayMongo refund requested for ₱{refund_amount:,.2f}. "
         f"Refund ID: {refund_id}. "

@@ -252,6 +252,13 @@ class Booking(models.Model):
         blank=True,
         help_text="Reference number or transaction ID for the returned deposit"
     )
+    deposit_refunded_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Actual refund amount reported by PayMongo (PHP)."
+    )
 
     deposit_return_proof = models.FileField(
         upload_to='bookings/deposit_returns/',

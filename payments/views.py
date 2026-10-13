@@ -377,7 +377,9 @@ def my_payments(request):
                     refund_info = {
                         'status': 'Refunded',
                         'amount': (
-                            get_booking_refund_target(booking),
+                            booking.deposit_refunded_amount
+                            if booking.deposit_refunded_amount is not None
+                            else get_booking_refund_target(booking)
                         ),
                         'method': (
                             booking.deposit_return_method
@@ -1075,6 +1077,10 @@ def paymongo_webhook(request):
         booking.deposit_return_reference = refund_id
         booking.deposit_return_method = "PayMongo"
         booking.deposit_returned_at = timezone.now()
+        booking.deposit_refunded_amount = (
+            Decimal(str(refund_attributes.get("amount", 0)))
+            / Decimal("100")
+        ).quantize(Decimal("0.01"))
         booking.deposit_status = "RETURNED"
         booking.deposit_return_remarks = (
             f"PayMongo refund successful. Refund ID: {refund_id}."
@@ -1087,6 +1093,8 @@ def paymongo_webhook(request):
                 "deposit_returned_at",
                 "deposit_status",
                 "deposit_return_remarks",
+                "deposit_refunded_amount",
+
             ]
         )
 
