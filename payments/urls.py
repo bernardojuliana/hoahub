@@ -26,6 +26,18 @@ app_name = 'payments'
 urlpatterns = [
     # --- Member URLs ---
     path('',                          views.my_payments,     name='my_payments'),
+    
+    path(
+        'archive/',
+        views.archive_paid_due,
+        name='archive_paid_due'
+    ),
+    path(
+        'restore/',
+        views.restore_paid_due,
+        name='restore_paid_due'
+    ),
+
     path(
         'monthly-dues/',
         views.monthly_dues_reminder,

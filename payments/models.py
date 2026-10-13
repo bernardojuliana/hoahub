@@ -75,7 +75,14 @@ class Due(models.Model):
         default=False,
         help_text="Automatically set to True when a payment is verified"
     )
+    
+    # Whether this due has been archived from the member's active My Payments list
+    is_archived = models.BooleanField(
+        default=False,
+        help_text="Archived from the member's active My Payments list"
+    )
 
+    
     # When the admin created this due record
     date_created = models.DateTimeField(auto_now_add=True)
 

@@ -19,6 +19,7 @@ Views defined here:
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
@@ -99,6 +100,7 @@ def my_payments(request):
     auto_generate_monthly_dues()
 
     user = request.user
+    show_archived = request.GET.get('view') == 'archived'
 
     unpaid_dues = (
     Due.objects
@@ -175,12 +177,17 @@ def my_payments(request):
         .order_by('-due_date')
     )
 
+    
     payment_history = (
-    Payment.objects
-    .filter(member=user)
-    .select_related('due')
-    .order_by('-date_submitted')
-)
+        Payment.objects
+        .filter(
+            member=user,
+            due__is_archived=show_archived,
+        )
+        .select_related('due')
+        .order_by('-date_submitted')
+    )
+
 
     payment_paginator = Paginator(payment_history, 10)
     payment_page_number = request.GET.get('payment_page')
@@ -398,7 +405,13 @@ def my_payments(request):
 
                     break
 
+        
         due.refund_info = refund_info
+        
+    paid_dues = [
+        due for due in paid_dues
+        if due.is_archived == show_archived
+    ]
 
     update_member_good_standing(user)
 
@@ -410,8 +423,67 @@ def my_payments(request):
             'paid_dues': paid_dues,
             'payment_history': payment_history,
             'is_delinquent': is_delinquent,
+            'show_archived': show_archived,
+            
         }
     )
+    
+
+@login_required
+def archive_paid_due(request):
+    if request.method != 'POST':
+        return redirect('payments:my_payments')
+
+    due_ids = request.POST.getlist('due_ids')
+
+    if not due_ids:
+        messages.warning(request, "Select at least one payment to archive.")
+        return redirect('payments:my_payments')
+
+    updated = Due.objects.filter(
+        id__in=due_ids,
+        member=request.user,
+        is_paid=True,
+        is_archived=False,
+    ).update(is_archived=True)
+
+    if updated:
+        messages.success(request, f"{updated} payment(s) archived.")
+    else:
+        messages.warning(request, "No eligible payments were selected.")
+
+    return redirect('payments:my_payments')
+
+
+@login_required
+def restore_paid_due(request):
+    if request.method != 'POST':
+        return redirect('payments:my_payments')
+
+    due_ids = request.POST.getlist('due_ids')
+
+    if not due_ids:
+        messages.warning(request, "Select at least one payment to restore.")
+        return redirect(
+            f"{reverse('payments:my_payments')}?view=archived"
+        )
+
+    updated = Due.objects.filter(
+        id__in=due_ids,
+        member=request.user,
+        is_paid=True,
+        is_archived=True,
+    ).update(is_archived=False)
+
+    if updated:
+        messages.success(request, f"{updated} payment(s) restored.")
+    else:
+        messages.warning(request, "No eligible payments were selected.")
+
+    return redirect(
+        f"{reverse('payments:my_payments')}?view=archived"
+    )
+
     
 # --- SECTION: Member — Submit Payment ---
 # Purpose: Member uploads proof of payment for a specific due.

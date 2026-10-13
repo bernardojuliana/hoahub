@@ -49,6 +49,19 @@
     <i class="bi bi-credit-card me-2 text-primary"></i>My Payments
   </h3>
   <p class="text-muted small">View your dues and payment history</p>
+  
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'payments:my_payments' %}"
+      class="btn btn-sm {% if not show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-credit-card me-1"></i>Active Payments
+    </a>
+
+    <a href="{% url 'payments:my_payments' %}?view=archived"
+      class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-archive me-1"></i>Archived Payments
+    </a>
+  </div>
+
 </div>
 
 <!-- Delinquency Warning -->
@@ -61,6 +74,7 @@
   </div>
 </div>
 {% endif %}
+{% if not show_archived %}
 
 <!-- Unpaid Dues -->
 <h5 class="fw-semibold mb-3">
@@ -124,18 +138,45 @@
 </div>
 {% endif %}
 
+{% endif %}
+
 <!-- Paid Dues -->
+
 {% if paid_dues %}
+
 <h5 class="fw-semibold mb-3">
-  <i class="bi bi-check-circle text-success me-2"></i>Paid Dues
+  {% if show_archived %}
+    <i class="bi bi-archive me-2"></i>Archived Payments
+  {% else %}
+    <i class="bi bi-check-circle text-success me-2"></i>Paid Dues
+  {% endif %}
 </h5>
 
+
+<form method="post"
+      action="{% if show_archived %}{% url 'payments:restore_paid_due' %}{% else %}{% url 'payments:archive_paid_due' %}{% endif %}">
+  {% csrf_token %}
+
 <div class="card border-0 shadow-sm mb-4">
-  <div class="card-body p-0">
-    <div class="table-responsive">
+
+<div class="card-body p-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3">
+    <label class="d-flex align-items-center gap-2 mb-0">
+      <input type="checkbox" id="select-all-payments">
+      <span>Select All</span>
+    </label>
+
+    <button type="submit" class="btn btn-sm btn-primary">
+      <i class="bi {% if show_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+      {% if show_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+    </button>
+  </div>
+
+  <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
+            <th style="width: 45px;">Select</th>
             <th>Type</th>
             <th>Description</th>
             <th>Amount</th>
@@ -148,6 +189,15 @@
         <tbody>
           {% for due in paid_dues %}
           <tr>
+            
+            <td>
+              <input type="checkbox"
+                    class="payment-checkbox"
+                    name="due_ids"
+                    value="{{ due.id }}"
+                    aria-label="Select payment {{ due.id }}">
+            </td>
+
             <td>{{ due.get_due_type_display }}</td>
 
             <td class="text-muted small">
@@ -287,5 +337,31 @@
   </div>
 </div>
 {% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const selectAll = document.getElementById('select-all-payments');
+  const checkboxes = document.querySelectorAll('.payment-checkbox');
+
+  if (!selectAll) return;
+
+  selectAll.addEventListener('change', function () {
+    checkboxes.forEach(function (checkbox) {
+      checkbox.checked = selectAll.checked;
+    });
+  });
+
+  checkboxes.forEach(function (checkbox) {
+    checkbox.addEventListener('change', function () {
+      selectAll.checked =
+        checkboxes.length > 0 &&
+        Array.from(checkboxes).every(function (item) {
+          return item.checked;
+        });
+    });
+  });
+});
+</script>
+
 
 {% endblock %}
