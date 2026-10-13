@@ -44,6 +44,7 @@ from assets.models import BorrowRequest, FeeStatus
 from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
 from .services import (
     generate_monthly_dues,
+    generate_future_monthly_dues_for_member,
     update_unpaid_monthly_dues,
     update_member_good_standing,
     refresh_good_standing_for_all_members,
@@ -102,6 +103,7 @@ def my_payments(request):
     user = request.user
     show_archived = request.GET.get('view') == 'archived'
 
+    generate_future_monthly_dues_for_member(user, months=24)
     
     # ---------------------------------------------------------
     # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
@@ -147,13 +149,18 @@ def my_payments(request):
             )
 
             stale_due.delete()
+            
     unpaid_dues = (
         Due.objects
-        .filter(member=user, is_paid=False)
+        .filter(
+            member=user,
+            is_paid=False,
+            is_archived=False,
+        )
         .prefetch_related('payments')
         .order_by('due_date')
-    )
-        
+    )    
+    
     paid_dues = (
         Due.objects
         .filter(
@@ -395,6 +402,31 @@ def my_payments(request):
         due.refund_info = refund_info
         
 
+    # Expose any pending PayMongo checkout on My Payments so the member
+    # has a visible way to continue a checkout after returning from PayMongo.
+    pending_paymongo_by_due = {}
+    pending_paymongo_transactions = (
+        PayMongoTransaction.objects
+        .filter(
+            member=user,
+            status=PayMongoTransactionStatus.PENDING,
+            checkout_url__isnull=False,
+        )
+        .exclude(checkout_url='')
+        .prefetch_related('covered_dues')
+        .order_by('-date_created')
+    )
+    for paymongo_tx in pending_paymongo_transactions:
+        covered = list(paymongo_tx.covered_dues.all())
+        if not covered:
+            covered = [paymongo_tx.due]
+        for covered_due in covered:
+            # Prefer the newest pending checkout if a legacy duplicate exists.
+            pending_paymongo_by_due.setdefault(covered_due.id, paymongo_tx)
+
+    for due in unpaid_dues:
+        due.pending_paymongo_transaction = pending_paymongo_by_due.get(due.id)
+
     update_member_good_standing(user)
 
     return render(
@@ -406,7 +438,7 @@ def my_payments(request):
             'payment_history': payment_history,
             'is_delinquent': is_delinquent,
             'show_archived': show_archived,
-            
+            'pending_paymongo_by_due': pending_paymongo_by_due,
         }
     )
     
@@ -566,9 +598,37 @@ def paymongo_checkout(request, due_id):
         status=PayMongoTransactionStatus.PENDING
     ).order_by('-date_created').first()
 
-    # If there is an existing checkout, reuse it
-    if existing_transaction and existing_transaction.checkout_url:
-        return redirect(existing_transaction.checkout_url)
+    # Verify and reuse an existing checkout instead of creating duplicates.
+    if existing_transaction:
+        if not existing_transaction.checkout_session_id:
+            messages.error(request, "The previous PayMongo checkout cannot be verified yet. Please try again later.")
+            return redirect('payments:my_payments')
+        try:
+            verify_response = requests.get(
+                f"https://api.paymongo.com/v1/checkout_sessions/{existing_transaction.checkout_session_id}",
+                auth=(settings.PAYMONGO_SECRET_KEY, ""),
+                timeout=15,
+            )
+            verify_data = verify_response.json() if verify_response.content else {}
+        except (requests.RequestException, ValueError):
+            messages.error(request, "We couldn't verify your previous PayMongo checkout. Please try again shortly.")
+            return redirect('payments:my_payments')
+
+        if verify_response.status_code >= 400:
+            messages.error(request, "We couldn't verify your previous PayMongo checkout. Please try again later.")
+            return redirect('payments:my_payments')
+
+        session_status = str(
+            verify_data.get('data', {}).get('attributes', {}).get('status', '')
+        ).strip().lower()
+        if session_status == 'active' and existing_transaction.checkout_url:
+            return redirect(existing_transaction.checkout_url)
+        if session_status in {'expired', 'cancelled', 'canceled'}:
+            existing_transaction.status = PayMongoTransactionStatus.CANCELLED
+            existing_transaction.save(update_fields=['status'])
+        else:
+            messages.error(request, "The previous checkout has not been confirmed as expired. Please try again after checking its status.")
+            return redirect('payments:my_payments')
 
     # Convert PHP amount to centavos
     amount_in_centavos = int(
@@ -683,7 +743,30 @@ def paymongo_advance_checkout(request):
         )
         return redirect("payments:my_payments")
 
-    due_ids = request.POST.getlist("due_ids")
+    # Continue Payment buttons identify the exact existing advance checkout.
+    # Rebuild its covered-due selection server-side instead of trusting the browser.
+    continue_transaction_id = request.POST.get("continue_transaction_id")
+    if continue_transaction_id:
+        try:
+            continue_transaction_id = int(continue_transaction_id)
+        except (TypeError, ValueError):
+            messages.error(request, "Invalid PayMongo checkout reference.")
+            return redirect("payments:my_payments")
+
+        continue_transaction = get_object_or_404(
+            PayMongoTransaction,
+            id=continue_transaction_id,
+            member=request.user,
+            status=PayMongoTransactionStatus.PENDING,
+        )
+        due_ids = list(
+            continue_transaction.covered_dues.values_list("id", flat=True)
+        )
+        if not due_ids:
+            messages.error(request, "This checkout is not an advance monthly-dues payment.")
+            return redirect("payments:my_payments")
+    else:
+        due_ids = request.POST.getlist("due_ids")
 
     if not due_ids:
         messages.error(request, "Please select at least one monthly due.")
@@ -712,8 +795,36 @@ def paymongo_advance_checkout(request):
     if not dues:
         messages.error(request, "No eligible monthly dues were selected.")
         return redirect("payments:my_payments")
-    
-    
+
+    # Server-side rule: selected dues must include every earlier unpaid,
+    # unarchived monthly due. This prevents skipping a month by altering POST data.
+    earliest_unpaid_dues = list(
+        Due.objects.filter(
+            member=request.user,
+            due_type=DueType.MONTHLY,
+            is_paid=False,
+            is_archived=False,
+        ).order_by("due_date", "id")[:len(dues)]
+    )
+    selected_ids = {due.id for due in dues}
+    required_ids = {due.id for due in earliest_unpaid_dues}
+    if selected_ids != required_ids or len(earliest_unpaid_dues) != len(dues):
+        messages.error(
+            request,
+            "Please select the monthly dues from the earliest unpaid month onward. "
+            "Earlier unpaid months must be included before later months."
+        )
+        return redirect("payments:my_payments")
+
+    # Enforce the maximum advance-payment period on the server.
+    # The UI may offer months or years, but no checkout can cover over 24 dues.
+    if len(dues) > 24:
+        messages.error(
+            request,
+            "You can pay a maximum of 24 months in advance (2 years)."
+        )
+        return redirect("payments:my_payments")
+
     # Prevent online payment if a selected due already has
     # a manual payment awaiting admin verification.
     pending_manual_dues = [
@@ -731,22 +842,77 @@ def paymongo_advance_checkout(request):
         return redirect("payments:my_payments")
 
 
-    # Prevent the same dues from being included in multiple pending checkouts.
-    for due in dues:
-        pending = PayMongoTransaction.objects.filter(
+    # Prevent duplicate checkouts, but first reconcile any existing pending
+    # checkout with PayMongo. Leaving the checkout page does not send a reliable
+    # cancellation signal to Django, so do not infer cancellation from the browser.
+    pending_transactions = (
+        PayMongoTransaction.objects.filter(
             member=request.user,
             status=PayMongoTransactionStatus.PENDING,
-        ).filter(
-            models.Q(due=due) | models.Q(covered_dues=due)
-        ).exists()
+        )
+        .filter(
+            models.Q(due__in=dues) | models.Q(covered_dues__in=dues)
+        )
+        .distinct()
+    )
 
-        if pending:
+    for pending_transaction in pending_transactions:
+        if not pending_transaction.checkout_session_id:
             messages.error(
                 request,
-                "One or more selected dues already have a pending PayMongo checkout. "
-                "Please finish that checkout before trying again."
+                "An earlier PayMongo checkout is still pending and cannot be verified. "
+                "Please contact the administrator before retrying."
             )
             return redirect("payments:my_payments")
+
+        try:
+            verify_response = requests.get(
+                f"https://api.paymongo.com/v1/checkout_sessions/{pending_transaction.checkout_session_id}",
+                auth=(settings.PAYMONGO_SECRET_KEY, ""),
+                timeout=15,
+            )
+            verify_data = verify_response.json() if verify_response.content else {}
+        except (requests.RequestException, ValueError):
+            messages.error(
+                request,
+                "We couldn't verify your previous PayMongo checkout. Please try again shortly."
+            )
+            return redirect("payments:my_payments")
+
+        if verify_response.status_code >= 400:
+            messages.error(
+                request,
+                "We couldn't verify your previous PayMongo checkout. Please try again later."
+            )
+            return redirect("payments:my_payments")
+
+        session_attributes = verify_data.get("data", {}).get("attributes", {})
+        session_status = str(session_attributes.get("status", "")).strip().lower()
+
+        # Reuse the previous checkout only when it covers exactly the same dues.
+        # A browser back action alone does not cancel a PayMongo session.
+        if session_status in {"expired", "cancelled", "canceled"}:
+            pending_transaction.status = PayMongoTransactionStatus.CANCELLED
+            pending_transaction.save(update_fields=["status"])
+            continue
+
+        previous_due_ids = set(
+            pending_transaction.covered_dues.values_list('id', flat=True)
+        )
+        if not previous_due_ids:
+            previous_due_ids = {pending_transaction.due_id}
+
+        if session_status == "active" and previous_due_ids == selected_ids:
+            if pending_transaction.checkout_url:
+                return redirect(pending_transaction.checkout_url)
+
+        messages.error(
+            request,
+            "A previous PayMongo checkout for one or more selected dues is still active, "
+            "or its status could not be safely reused. Please use the Continue Payment "
+            "button for that checkout before starting a different selection."
+        )
+        return redirect("payments:my_payments")
 
     total = sum((due.amount for due in dues), Decimal("0.00"))
 
@@ -1740,38 +1906,51 @@ def monthly_dues_reminder(request):
         .filter(
             member=user,
             due_type=DueType.MONTHLY,
+            is_archived=False,
         )
-        .order_by('-due_date')
+        .order_by('due_date', 'id')
+    )
+
+    # For each unpaid month, prepare the IDs of every earlier unpaid monthly
+    # due through that month. The Pay Now form submits these IDs to the
+    # existing server-side validated PayMongo advance checkout.
+    eligible_unpaid_monthly_dues = list(
+        Due.objects.filter(
+            member=user,
+            due_type=DueType.MONTHLY,
+            is_paid=False,
+            is_archived=False,
+        ).order_by('due_date', 'id')
     )
 
     for due in monthly_dues:
         if due.is_paid:
             due.reminder_status = 'Paid'
             due.reminder_class = 'success'
-
-        elif due.due_date < today:
-            days_overdue = (today - due.due_date).days
-
-            due.reminder_status = (
-                f'Overdue — {days_overdue} '
-                f'{"day" if days_overdue == 1 else "days"} overdue'
-            )
-            due.reminder_class = 'danger'
-
-        elif due.due_date == today:
-            due.reminder_status = 'Due Today'
-            due.reminder_class = 'danger'
-
+            due.checkout_due_ids = []
         else:
-            days_left = (due.due_date - today).days
+            due.checkout_due_ids = [
+                earlier_due.id
+                for earlier_due in eligible_unpaid_monthly_dues
+                if (earlier_due.due_date, earlier_due.id) <= (due.due_date, due.id)
+            ]
 
-            if days_left == 1:
-                due.reminder_status = 'Due Tomorrow'
-                due.reminder_class = 'warning'
-            else:
+            if due.due_date < today:
+                days_overdue = (today - due.due_date).days
                 due.reminder_status = (
-                    f'Due Soon — {days_left} days left'
+                    f'Overdue — {days_overdue} '
+                    f'{"day" if days_overdue == 1 else "days"} overdue'
                 )
+                due.reminder_class = 'danger'
+            elif due.due_date == today:
+                due.reminder_status = 'Due Today'
+                due.reminder_class = 'danger'
+            else:
+                days_left = (due.due_date - today).days
+                if days_left == 1:
+                    due.reminder_status = 'Due Tomorrow'
+                else:
+                    due.reminder_status = f'Due Soon — {days_left} days left'
                 due.reminder_class = 'warning'
 
     return render(request, 'payments/monthly_dues.html', {

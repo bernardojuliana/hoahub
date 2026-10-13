@@ -109,7 +109,7 @@ def generate_monthly_dues(*, billing_date=None):
 
 
 
-def generate_future_monthly_dues_for_member(member, *, months=6):
+def generate_future_monthly_dues_for_member(member, *, months=24):
     """Ensure a homeowner has the next ``months`` monthly dues for advance payment.
 
     This deliberately affects only the requested member, does not generate dues
@@ -129,6 +129,9 @@ def generate_future_monthly_dues_for_member(member, *, months=6):
     lot_size = member.lot_size_sqm or Decimal('0.00')
     if not rate or lot_size <= 0 or months <= 0:
         return 0
+
+    # Advance payment is limited to a maximum of 24 future monthly periods.
+    months = min(int(months), 24)
 
     today = timezone.localdate()
     created = 0

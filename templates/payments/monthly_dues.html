@@ -112,23 +112,33 @@
                             </div>
 
 
-                            <!-- PAY NOW -->
-                            {% if not due.is_paid %}
+                            <!-- PAY NOW: checks out this month and all earlier unpaid monthly dues -->
+                            {% if not due.is_paid and due.checkout_due_ids %}
 
-                                <div class="mt-3">
+                                <form
+                                    method="post"
+                                    action="{% url 'payments:paymongo_advance_checkout' %}"
+                                    class="mt-3"
+                                >
+                                    {% csrf_token %}
 
-                                    <a
-                                        href="{% url 'payments:my_payments' %}"
-                                        class="btn btn-primary"
-                                    >
+                                    {% for checkout_due_id in due.checkout_due_ids %}
+                                        <input
+                                            type="hidden"
+                                            name="due_ids"
+                                            value="{{ checkout_due_id }}"
+                                        >
+                                    {% endfor %}
 
+                                    <button type="submit" class="btn btn-primary">
                                         <i class="bi bi-credit-card me-1"></i>
-
                                         Pay Now
+                                    </button>
 
-                                    </a>
-
-                                </div>
+                                    <small class="text-muted d-block mt-2">
+                                        Includes all earlier unpaid monthly dues up to this month.
+                                    </small>
+                                </form>
 
                             {% endif %}
 

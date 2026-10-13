@@ -90,7 +90,8 @@
       Select the monthly dues you want to pay in advance.
     </div>
 
-    <button type="submit" class="btn btn-success btn-sm">
+    <button type="submit" id="pay-selected-monthly-dues"
+            class="btn btn-success btn-sm" hidden disabled>
       <i class="bi bi-wallet2 me-1"></i>
       Pay Selected Monthly Dues
     </button>
@@ -141,10 +142,19 @@
             </td>
             <td><span class="badge bg-warning text-dark">Unpaid</span></td>
             <td>
-              <!-- Check if there's a pending payment already submitted for this due -->
-              {% with pending=due.payments.all %}
+              {% with pending=due.payments.all paymongo_tx=due.pending_paymongo_transaction %}
                 {% if pending|length > 0 and pending.0.status == 'PENDING' %}
                   <span class="badge bg-info">Awaiting Verification</span>
+                {% elif paymongo_tx %}
+                  {% if paymongo_tx.covered_dues.exists %}
+                    <button type="submit" name="continue_transaction_id" value="{{ paymongo_tx.id }}" class="btn btn-success btn-sm">
+                      <i class="bi bi-arrow-return-right me-1"></i>Continue Payment
+                    </button>
+                  {% else %}
+                    <a href="{% url 'payments:paymongo_checkout' due.id %}" class="btn btn-success btn-sm">
+                      <i class="bi bi-arrow-return-right me-1"></i>Continue Payment
+                    </a>
+                  {% endif %}
                 {% elif pending|length > 0 and pending.0.status == 'REJECTED' %}
                   <a href="{% url 'payments:payment_submit' due.id %}" class="btn btn-warning btn-sm">
                     <i class="bi bi-arrow-repeat me-1"></i>Resubmit
@@ -370,50 +380,112 @@
 </div>
 {% endif %}
 
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const selectAll = document.getElementById('select-all-payments');
-  const checkboxes = document.querySelectorAll('.payment-checkbox');
+  // Select all paid / archived payments
+  const selectAllPayments = document.getElementById('select-all-payments');
+  const paymentCheckboxes = Array.from(
+    document.querySelectorAll('.payment-checkbox')
+  );
 
-  if (!selectAll) return;
-
-  selectAll.addEventListener('change', function () {
-    checkboxes.forEach(function (checkbox) {
-      checkbox.checked = selectAll.checked;
+  if (selectAllPayments) {
+    selectAllPayments.addEventListener('change', function () {
+      paymentCheckboxes.forEach(function (checkbox) {
+        checkbox.checked = selectAllPayments.checked;
+      });
     });
-  });
 
-  checkboxes.forEach(function (checkbox) {
-    checkbox.addEventListener('change', function () {
-      selectAll.checked =
-        checkboxes.length > 0 &&
-        Array.from(checkboxes).every(function (item) {
-          return item.checked;
-        });
+    paymentCheckboxes.forEach(function (checkbox) {
+      checkbox.addEventListener('change', function () {
+        selectAllPayments.checked =
+          paymentCheckboxes.length > 0 &&
+          paymentCheckboxes.every(function (checkbox) {
+            return checkbox.checked;
+          });
+
+        selectAllPayments.indeterminate =
+          paymentCheckboxes.some(function (checkbox) {
+            return checkbox.checked;
+          }) && !selectAllPayments.checked;
+      });
     });
-  });
-    const selectAdvance = document.getElementById('select-advance-dues');
-  const advanceCheckboxes = document.querySelectorAll('.advance-due-checkbox');
+  }
+
+  // Select all eligible monthly dues for advance payment
+  const selectAdvance = document.getElementById('select-advance-dues');
+  const advanceCheckboxes = Array.from(
+    document.querySelectorAll('.advance-due-checkbox')
+  );
+
+  const paySelectedButton = document.getElementById(
+    'pay-selected-monthly-dues'
+  );
+
+  function updateAdvanceSelection(changedCheckbox = null) {
+    const changedIndex = advanceCheckboxes.indexOf(changedCheckbox);
+
+    // Selecting a later month automatically selects every earlier unpaid month.
+    if (changedCheckbox && changedCheckbox.checked && changedIndex >= 0) {
+      advanceCheckboxes.forEach(function (checkbox, index) {
+        if (index <= changedIndex) {
+          checkbox.checked = true;
+        }
+      });
+    }
+
+    // Unchecking a month also clears every later month.
+    if (changedCheckbox && !changedCheckbox.checked && changedIndex >= 0) {
+      advanceCheckboxes.forEach(function (checkbox, index) {
+        if (index >= changedIndex) {
+          checkbox.checked = false;
+        }
+      });
+    }
+
+    const selectedCount = advanceCheckboxes.filter(
+      function (checkbox) { return checkbox.checked; }
+    ).length;
+
+    // Keep checkboxes enabled so any month can be selected directly.
+    advanceCheckboxes.forEach(function (checkbox) {
+      checkbox.disabled = false;
+    });
+
+    if (paySelectedButton) {
+      paySelectedButton.hidden = selectedCount === 0;
+      paySelectedButton.disabled = selectedCount === 0;
+    }
+
+    if (selectAdvance) {
+      selectAdvance.checked = advanceCheckboxes.length > 0 &&
+        selectedCount === advanceCheckboxes.length;
+      selectAdvance.indeterminate = selectedCount > 0 &&
+        selectedCount < advanceCheckboxes.length;
+    }
+  }
 
   if (selectAdvance) {
     selectAdvance.addEventListener('change', function () {
       advanceCheckboxes.forEach(function (checkbox) {
         checkbox.checked = selectAdvance.checked;
       });
-    });
 
-    advanceCheckboxes.forEach(function (checkbox) {
-      checkbox.addEventListener('change', function () {
-        selectAdvance.checked =
-          advanceCheckboxes.length > 0 &&
-          Array.from(advanceCheckboxes).every(function (item) {
-            return item.checked;
-          });
-      });
+      updateAdvanceSelection();
     });
   }
+
+  advanceCheckboxes.forEach(function (checkbox) {
+    checkbox.addEventListener('change', function () {
+      updateAdvanceSelection(checkbox);
+    });
+  });
+
+  // Keep the button hidden until at least one monthly due is selected.
+  updateAdvanceSelection();
 });
 </script>
+
 
 
 {% endblock %}

@@ -427,12 +427,22 @@ def dashboard_home(request):
             Due.objects.filter(
                 member=user,
                 is_paid=False,
-            )
+            ).order_by('due_date', 'id')
         )
         
         
+        unpaid_dues_count = sum(
+            1
+            for due in unpaid_dues
+            if due.due_date.year < today.year
+            or (
+                due.due_date.year == today.year
+                and due.due_date.month <= today.month
+            )
+        )
 
-        unpaid_dues_count = len(unpaid_dues)
+        
+
         
         monthly_due = next(
             (
