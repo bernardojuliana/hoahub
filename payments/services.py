@@ -1,11 +1,11 @@
 from calendar import monthrange
+from datetime import date
 from decimal import Decimal
 
 from django.utils import timezone
 
 from accounts.models import CustomUser, UserRole
 from community.services import notify_user
-from activity.models import Activity
 from .models import Due, DueType, PaymentSettings
 
 
@@ -107,6 +107,60 @@ def generate_monthly_dues(*, billing_date=None):
 
     return created, f"Generated {created} monthly due(s) for {period_label}."
 
+
+
+def generate_future_monthly_dues_for_member(member, *, months=6):
+    """Ensure a homeowner has the next ``months`` monthly dues for advance payment.
+
+    This deliberately affects only the requested member, does not generate dues
+    for every homeowner, and does not send notifications on every page visit.
+    Existing records (including paid or archived records) are never overwritten.
+    """
+    if (
+        not member
+        or member.role != UserRole.HOMEOWNER
+        or not member.is_approved
+        or not member.is_active
+    ):
+        return 0
+
+    settings = PaymentSettings.get()
+    rate = settings.monthly_due_rate_per_sqm
+    lot_size = member.lot_size_sqm or Decimal('0.00')
+    if not rate or lot_size <= 0 or months <= 0:
+        return 0
+
+    today = timezone.localdate()
+    created = 0
+    # Start next month so this helper creates future periods only.
+    year, month = today.year, today.month
+    for _ in range(months):
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+
+        period_start = date(year, month, 1)
+        period_label = period_start.strftime('%B %Y')
+        due_day = min(settings.monthly_due_day, monthrange(year, month)[1])
+        due_date = date(year, month, due_day)
+        amount = (lot_size * rate).quantize(Decimal('0.01'))
+
+        _, was_created = Due.objects.get_or_create(
+            member=member,
+            due_type=DueType.MONTHLY,
+            description=f"Monthly dues for {period_label}",
+            defaults={
+                'amount': amount,
+                'due_date': due_date,
+                'is_paid': False,
+                'is_archived': False,
+            },
+        )
+        if was_created:
+            created += 1
+
+    return created
 
 def update_unpaid_monthly_dues():
     """
