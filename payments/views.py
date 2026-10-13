@@ -102,16 +102,7 @@ def my_payments(request):
     user = request.user
     show_archived = request.GET.get('view') == 'archived'
 
-    unpaid_dues = (
-    Due.objects
-    .filter(
-        member=user,
-        is_paid=False,
-    )
-    .prefetch_related('payments')
-    .order_by('due_date')
-)
-
+    
     # ---------------------------------------------------------
     # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
     # ---------------------------------------------------------
@@ -156,28 +147,23 @@ def my_payments(request):
             )
 
             stale_due.delete()
-
-        # Reload the unpaid dues after cleanup.
-        unpaid_dues = (
-            Due.objects
-            .filter(
-                member=user,
-                is_paid=False,
-            )
-            .prefetch_related('payments')
-            .order_by('due_date')
-        )
-
+    unpaid_dues = (
+        Due.objects
+        .filter(member=user, is_paid=False)
+        .prefetch_related('payments')
+        .order_by('due_date')
+    )
+        
     paid_dues = (
         Due.objects
         .filter(
             member=user,
             is_paid=True,
+            is_archived=show_archived,
         )
         .order_by('-due_date')
     )
-
-    
+        
     payment_history = (
         Payment.objects
         .filter(
@@ -408,10 +394,6 @@ def my_payments(request):
         
         due.refund_info = refund_info
         
-    paid_dues = [
-        due for due in paid_dues
-        if due.is_archived == show_archived
-    ]
 
     update_member_good_standing(user)
 
