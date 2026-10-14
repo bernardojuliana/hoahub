@@ -22,9 +22,12 @@ from django.utils import timezone
 from django.db.models import Q
 
 from accounts.models import CustomUser, UserRole
-from payments.models import Due, DueType,Payment, PaymentStatus
-from assets.models import Asset, BorrowRequest, BorrowStatus
+from payments.models import (
+    Due, DueType, PayMongoTransaction, PayMongoTransactionStatus,
+)
+from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
+from community.models import Announcement, AnnouncementStatus, Complaint, ComplaintStatus
 
 
 # ============================================================
@@ -64,7 +67,7 @@ def admin_required(view_func):
 # ROOT REDIRECT
 # ============================================================
 
-def index_redirect(request):
+def index_redirect(_request):
 
     return redirect(
         'dashboard:home'
@@ -86,14 +89,8 @@ def dashboard_home(request):
 
     if user.role == UserRole.ADMIN:
 
-        from community.models import (
-            Complaint,
-            ComplaintStatus,
-            Announcement,
-        )
         from django.db.models import Sum
         from django.db.models.functions import ExtractYear, ExtractMonth
-        from datetime import date
 
         # ----------------------------------------------------
         # STAT CARDS
@@ -107,11 +104,9 @@ def dashboard_home(request):
             ).count()
         )
 
-        pending_payments = (
-            Payment.objects.filter(
-                status=PaymentStatus.PENDING
-            ).count()
-        )
+        pending_payments = PayMongoTransaction.objects.filter(
+            status=PayMongoTransactionStatus.PENDING
+        ).count()
 
         pending_bookings = (
             Booking.objects.filter(
@@ -165,18 +160,18 @@ def dashboard_home(request):
         chart_end = date(next_year, next_month, 1)
 
         payment_totals = (
-            Payment.objects
+            PayMongoTransaction.objects
             .filter(
-                status=PaymentStatus.VERIFIED,
-                date_submitted__gte=chart_start,
-                date_submitted__lt=chart_end,
+                status=PayMongoTransactionStatus.PAID,
+                date_paid__gte=chart_start,
+                date_paid__lt=chart_end,
             )
             .annotate(
-                payment_year=ExtractYear('date_submitted'),
-                payment_month=ExtractMonth('date_submitted'),
+                payment_year=ExtractYear('date_paid'),
+                payment_month=ExtractMonth('date_paid'),
             )
             .values('payment_year', 'payment_month')
-            .annotate(total=Sum('amount_paid'))
+            .annotate(total=Sum('amount'))
         )
 
         payment_totals_by_month = {
@@ -482,7 +477,6 @@ def dashboard_home(request):
         # RECENT ANNOUNCEMENTS
         # ====================================================
 
-        from community.models import Announcement, AnnouncementStatus
 
         recent_announcements = (
             Announcement.objects
@@ -776,10 +770,8 @@ def reports_home(request):
     # PAYMENT SUMMARY
     # --------------------------------------------------------
 
-    payments_qs = (
-        Payment.objects.filter(
-            status=PaymentStatus.VERIFIED
-        )
+    payments_qs = PayMongoTransaction.objects.filter(
+        status=PayMongoTransactionStatus.PAID
     )
 
 
@@ -787,7 +779,7 @@ def reports_home(request):
 
         payments_qs = (
             payments_qs.filter(
-                date_submitted__month=month
+                date_paid__month=month
             )
         )
 
@@ -796,7 +788,7 @@ def reports_home(request):
 
         payments_qs = (
             payments_qs.filter(
-                date_submitted__year=year
+                date_paid__year=year
             )
         )
 
@@ -805,7 +797,7 @@ def reports_home(request):
 
         payments_qs.aggregate(
             total=Sum(
-                'amount_paid'
+                'amount'
             )
         )['total']
 
@@ -1012,65 +1004,7 @@ def export_payments_csv(request):
         'Refund Remarks',
     ])
 
-    # ============================================================
-    # MANUAL PAYMENTS
-    # ============================================================
-
-    payments = (
-        Payment.objects
-        .select_related(
-            'member',
-            'due'
-        )
-        .order_by('-date_submitted')
-    )
-
-    if month:
-        payments = payments.filter(
-            date_submitted__month=month
-        )
-
-    if year:
-        payments = payments.filter(
-            date_submitted__year=year
-        )
-
-    for payment in payments:
-
-        writer.writerow([
-            (
-                payment.member.get_full_name()
-                or payment.member.username
-            ),
-
-            'Manual',
-
-            payment.due.get_due_type_display(),
-
-            payment.due.description or '',
-
-            payment.due.amount,
-
-            payment.amount_paid,
-            0,
-            payment.amount_paid,
-
-            payment.reference_number or '',
-
-            payment.get_status_display(),
-
-            (
-                payment.date_submitted.strftime('%Y-%m-%d')
-                if payment.date_submitted
-                else ''
-            ),
-
-            '',
-            '',
-            '',
-            '',
-            '',
-        ])
+    # Export PayMongo transactions only; manual payment submissions are no longer used.
 
     # ============================================================
     # PAYMONGO PAYMENTS
@@ -1078,9 +1012,6 @@ def export_payments_csv(request):
 
     from decimal import Decimal
     from django.conf import settings
-    from payments.models import PayMongoTransaction
-    from assets.models import BorrowRequest, FeeStatus
-    from bookings.models import Booking
 
     transactions = (
         PayMongoTransaction.objects
@@ -1367,7 +1298,7 @@ def export_payments_csv(request):
 # ============================================================
 
 @admin_required
-def export_assets_csv(request):
+def export_assets_csv(_request):
 
     response = HttpResponse(
         content_type='text/csv'
@@ -1484,7 +1415,7 @@ def tutorial(request):
 # ============================================================
 
 @admin_required
-def export_bookings_csv(request):
+def export_bookings_csv(_request):
 
     response = HttpResponse(
         content_type='text/csv'

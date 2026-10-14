@@ -20,6 +20,17 @@
 </div>
 
 
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{% url 'payments:admin_payments_list' %}{% if status_filter %}?status={{ status_filter }}{% endif %}"
+       class="btn btn-sm {% if not show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        <i class="bi bi-receipt me-1"></i>Active Submissions
+    </a>
+    <a href="{% url 'payments:admin_payments_list' %}?view=archived{% if status_filter %}&status={{ status_filter }}{% endif %}"
+       class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        <i class="bi bi-archive me-1"></i>Archived Submissions
+    </a>
+</div>
+
 <!-- ============================================================
      STATUS FILTER
 ============================================================ -->
@@ -27,7 +38,7 @@
 <div class="d-flex gap-2 mb-4">
 
     <a
-        href="?status=PENDING"
+        href="?{% if show_archived %}view=archived&amp;{% endif %}status=PENDING"
         class="btn btn-sm
         {% if status_filter == 'PENDING' %}
             btn-warning
@@ -40,7 +51,7 @@
 
 
     <a
-        href="?status=VERIFIED"
+        href="?{% if show_archived %}view=archived&amp;{% endif %}status=VERIFIED"
         class="btn btn-sm
         {% if status_filter == 'VERIFIED' %}
             btn-success
@@ -53,7 +64,7 @@
 
 
     <a
-        href="?status=REJECTED"
+        href="?{% if show_archived %}view=archived&amp;{% endif %}status=REJECTED"
         class="btn btn-sm
         {% if status_filter == 'REJECTED' %}
             btn-danger
@@ -66,7 +77,7 @@
 
 
     <a
-        href="?"
+        href="{% if show_archived %}?view=archived{% else %}?{% endif %}"
         class="btn btn-sm
         {% if not status_filter %}
             btn-primary
@@ -81,6 +92,26 @@
 
 
 {% if payments %}
+
+<form method="post"
+      id="submission-archive-form"
+      action="{% if show_archived %}{% url 'payments:restore_payment_submissions' %}{% else %}{% url 'payments:archive_payment_submissions' %}{% endif %}"
+      class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    {% csrf_token %}
+    <label class="d-flex align-items-center gap-2 mb-0">
+        <input type="checkbox" id="select-all-submissions">
+        <span>Select All</span>
+    </label>
+    <button type="submit"
+            id="submission-bulk-action"
+            class="btn btn-sm btn-primary"
+            hidden
+            disabled
+            onclick="return confirm('{% if show_archived %}Restore selected payment submissions?{% else %}Archive selected payment submissions?{% endif %}')">
+        <i class="bi {% if show_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+        {% if show_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+    </button>
+</form>
 
 <!-- ============================================================
      PAYMENT SUBMISSIONS TABLE
@@ -98,9 +129,8 @@
 
                     <tr>
 
-                        <th>
-                            Member
-                        </th>
+                        <th style="width: 45px;">Select</th>
+                        <th>Member</th>
 
                         <th>
                             Due Type
@@ -141,7 +171,8 @@
 
                     <tr>
 
-                        <!-- MEMBER -->
+                        <td><input type="checkbox" class="submission-checkbox" name="payment_ids" value="{{ payment.id }}" form="submission-archive-form" aria-label="Select submission {{ payment.id }}"></td>
+<!-- MEMBER -->
 
                         <td class="fw-semibold">
 
@@ -597,7 +628,7 @@
 
         <p class="text-muted mb-0">
 
-            No payment submissions match the current filter.
+            {% if show_archived %}No archived payment submissions match the current filter.{% else %}No active payment submissions match the current filter.{% endif %}
 
         </p>
 
@@ -627,7 +658,7 @@
 
                 <a
                     class="page-link"
-                    href="?status={{ status_filter }}&page={{ page_obj.previous_page_number }}"
+                    href="?{% if show_archived %}view=archived&amp;{% endif %}{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
                 >
                     Previous
                 </a>
@@ -667,7 +698,7 @@
 
                     <a
                         class="page-link"
-                        href="?status={{ status_filter }}&page={{ num }}"
+                        href="?{% if show_archived %}view=archived&amp;{% endif %}{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ num }}"
                     >
                         {{ num }}
                     </a>
@@ -687,7 +718,7 @@
 
                 <a
                     class="page-link"
-                    href="?status={{ status_filter }}&page={{ page_obj.next_page_number }}"
+                    href="?{% if show_archived %}view=archived&amp;{% endif %}{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
                 >
                     Next
                 </a>
@@ -719,6 +750,44 @@
 ============================================================ -->
 
 <script>
+
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAll = document.getElementById('select-all-submissions');
+    const checkboxes = Array.from(document.querySelectorAll('.submission-checkbox'));
+    const bulkActionButton = document.getElementById('submission-bulk-action');
+
+    function updateBulkActionVisibility() {
+        const selectedCount = checkboxes.filter(function (checkbox) {
+            return checkbox.checked;
+        }).length;
+
+        if (bulkActionButton) {
+            bulkActionButton.hidden = selectedCount === 0;
+            bulkActionButton.disabled = selectedCount === 0;
+        }
+
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+        }
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = selectAll.checked;
+            });
+            updateBulkActionVisibility();
+        });
+    }
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', updateBulkActionVisibility);
+    });
+
+    // Keep the bulk action hidden on initial page load until something is selected.
+    updateBulkActionVisibility();
+});
 
 function rejectPayment(form) {
 

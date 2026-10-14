@@ -12,7 +12,8 @@ Views defined here:
   --- Admin views ---
   admin_dues_list      → admin sees all dues across all members
   admin_due_create     → admin creates a new due for a member
-  admin_due_delete     → admin deletes a due
+  admin_due_archive    → admin archives a due
+  admin_due_restore    → admin restores an archived due
   admin_payments_list  → admin sees all submitted payments
   admin_verify_payment → admin verifies a payment (marks due as paid)
   admin_reject_payment → admin rejects a payment (member must resubmit)
@@ -1877,7 +1878,14 @@ def admin_dues_list(request):
     status_filter = request.GET.get('status', '')
     type_filter = request.GET.get('type', '')
 
-    dues_qs = Due.objects.select_related('member').order_by('-date_created')
+    show_archived = request.GET.get('view') == 'archived'
+
+    dues_qs = (
+        Due.objects
+        .filter(is_archived=show_archived)
+        .select_related('member')
+        .order_by('-date_created')
+    )
 
     if type_filter:
         dues_qs = dues_qs.filter(due_type=type_filter)
@@ -1986,6 +1994,7 @@ def admin_dues_list(request):
         'status_filter': status_filter,
         'type_filter': type_filter,
         'refund_info': refund_info,
+        'show_archived': show_archived,
     })
 
 
@@ -2031,29 +2040,56 @@ def admin_due_create(request):
     })
 
 
-# --- SECTION: Admin — Delete Due ---
+# --- SECTION: Admin — Archive / Restore Due ---
 
 @admin_required
-def admin_due_delete(request, due_id):
-    """Admin deletes a due record."""
-    due = get_object_or_404(Due, id=due_id)
+def admin_due_archive(request, due_id):
+    """Soft-archive a due without deleting or changing its payment status."""
+    if request.method != 'POST':
+        return redirect('payments:admin_dues_list')
 
-    if request.method == 'POST':
-        due.delete()
-        update_member_good_standing(due.member)
-        messages.success(request, "Due record deleted.")
+    due = get_object_or_404(Due, id=due_id, is_archived=False)
+    if not due.is_paid:
+        messages.warning(request, "Only paid due records can be archived.")
+        return redirect('payments:admin_dues_list')
 
+    due.is_archived = True
+    due.save(update_fields=['is_archived'])
+
+    messages.success(request, "Paid due record archived. Its payment and refund records were not changed.")
     return redirect('payments:admin_dues_list')
 
 
 @admin_required
+def admin_due_restore(request, due_id):
+    """Restore an archived due without changing its payment status."""
+    if request.method != 'POST':
+        return redirect(f"{reverse('payments:admin_dues_list')}?view=archived")
+
+    due = get_object_or_404(Due, id=due_id, is_archived=True)
+    due.is_archived = False
+    due.save(update_fields=['is_archived'])
+
+    messages.success(request, "Due record restored to active Dues Management.")
+    return redirect(f"{reverse('payments:admin_dues_list')}?view=archived")
+
+
+# Backward-compatible route alias: old delete URL now archives instead of deleting.
+@admin_required
+def admin_due_delete(request, due_id):
+    return admin_due_archive(request, due_id)
+
+
+@admin_required
 def admin_payments_list(request):
-    """Admin views all payment submissions."""
+    """Admin views active or archived payment submissions."""
 
     status_filter = request.GET.get('status', '')
+    show_archived = request.GET.get('view') == 'archived'
 
     payments_qs = (
         Payment.objects
+        .filter(is_archived=show_archived)
         .select_related('member', 'due')
         .order_by('-date_submitted')
     )
@@ -2169,9 +2205,170 @@ def admin_payments_list(request):
                 for status in PaymentStatus
             ],
             'status_filter': status_filter,
+            'show_archived': show_archived,
         }
     )
     
+@admin_required
+def archive_payment_submissions(request):
+    """Bulk-archive eligible submissions, protecting deposits that are still owed."""
+    if request.method != 'POST':
+        return redirect('payments:admin_payments_list')
+
+    payment_ids = request.POST.getlist('payment_ids')
+    if not payment_ids:
+        messages.warning(request, "Select at least one payment submission to archive.")
+        return redirect('payments:admin_payments_list')
+
+    # Fetch the selected payments in one query. Related member/due data is joined.
+    selected_payments = list(
+        Payment.objects
+        .filter(id__in=payment_ids, is_archived=False)
+        .select_related('member', 'due')
+    )
+    if not selected_payments:
+        messages.warning(request, "No eligible payment submissions were selected.")
+        return redirect('payments:admin_payments_list')
+
+    # Parse linked deposit descriptions first, then fetch related records in batches
+    # rather than issuing one or more queries for every selected payment.
+    borrow_ids = set()
+    booking_keys = set()
+    payment_links = {}
+
+    borrow_pattern = re.compile(r"Borrow Request #(\d+)$")
+    booking_pattern = re.compile(
+        r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
+    )
+
+    for payment in selected_payments:
+        description = (payment.due.description or '').strip() if payment.due else ''
+        borrow_match = borrow_pattern.search(description)
+        if borrow_match:
+            borrow_id = int(borrow_match.group(1))
+            borrow_ids.add(borrow_id)
+            payment_links[payment.id] = ('borrow', borrow_id)
+            continue
+
+        booking_match = booking_pattern.match(description)
+        if booking_match:
+            amenity_name, booking_date, booking_time = booking_match.groups()
+            key = (payment.member_id, amenity_name, booking_date, booking_time)
+            booking_keys.add(key)
+            payment_links[payment.id] = ('booking', key)
+
+    borrow_requests = {
+        request_obj.id: request_obj
+        for request_obj in BorrowRequest.objects.filter(
+            id__in=borrow_ids,
+            member_id__in=[p.member_id for p in selected_payments],
+            fee_type="SECURITY_DEPOSIT",
+        ).only('id', 'member_id', 'fee_status')
+    } if borrow_ids else {}
+
+    # Build a single OR query for the distinct booking member/amenity/date pairs.
+    booking_q = models.Q()
+    for member_id, amenity_name, booking_date, _booking_time in booking_keys:
+        booking_q |= models.Q(
+            member_id=member_id,
+            amenity__name=amenity_name,
+            booking_date=booking_date,
+            status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+        )
+
+    booking_status_by_key = {}
+    if booking_keys:
+        related_bookings = (
+            Booking.objects.filter(booking_q)
+            .select_related('amenity')
+            .order_by('-id')
+        )
+        # Match the same latest booking whose displayed time equals the payment description.
+        for booking in related_bookings:
+            key = (
+                booking.member_id,
+                booking.amenity.name,
+                booking.booking_date.isoformat(),
+                booking.time_range_display(),
+            )
+            if key in booking_keys and key not in booking_status_by_key:
+                booking_status_by_key[key] = str(booking.deposit_status or '').upper()
+
+    completed_borrow_statuses = {FeeStatus.RETURNED, FeeStatus.REFUNDED}
+    completed_booking_statuses = {'RETURNED', 'REFUNDED'}
+    eligible_ids = []
+    blocked_count = 0
+
+    for payment in selected_payments:
+        link = payment_links.get(payment.id)
+        deposit_still_owed = False
+
+        if link and link[0] == 'borrow':
+            borrow_request = borrow_requests.get(link[1])
+            # If the description points to a borrow request but that record cannot
+            # be found, fail closed: do not archive a payment whose deposit status
+            # cannot be verified safely.
+            deposit_still_owed = (
+                borrow_request is None
+                or borrow_request.fee_status not in completed_borrow_statuses
+            )
+        elif link and link[0] == 'booking':
+            deposit_status = booking_status_by_key.get(link[1])
+            # Likewise, unknown/missing booking status is not proof of a returned deposit.
+            deposit_still_owed = (
+                deposit_status is None
+                or deposit_status not in completed_booking_statuses
+            )
+
+        if deposit_still_owed:
+            blocked_count += 1
+        else:
+            eligible_ids.append(payment.id)
+
+    # One bulk UPDATE preserves payment/refund records and changes only archive flag.
+    updated = Payment.objects.filter(
+        id__in=eligible_ids,
+        is_archived=False,
+    ).update(is_archived=True) if eligible_ids else 0
+
+    if blocked_count:
+        messages.warning(
+            request,
+            f"{blocked_count} payment submission(s) were not archived because "
+            "their security deposit has not been confirmed as returned/refunded."
+        )
+    if updated:
+        messages.success(request, f"{updated} payment submission(s) archived.")
+    elif not blocked_count:
+        messages.warning(request, "No eligible payment submissions were selected.")
+
+    return redirect('payments:admin_payments_list')
+
+
+@admin_required
+def restore_payment_submissions(request):
+    """Bulk-restore selected archived payment submissions."""
+    if request.method != 'POST':
+        return redirect(f"{reverse('payments:admin_payments_list')}?view=archived")
+
+    payment_ids = request.POST.getlist('payment_ids')
+    if not payment_ids:
+        messages.warning(request, "Select at least one archived submission to restore.")
+        return redirect(f"{reverse('payments:admin_payments_list')}?view=archived")
+
+    updated = Payment.objects.filter(
+        id__in=payment_ids,
+        is_archived=True,
+    ).update(is_archived=False)
+
+    if updated:
+        messages.success(request, f"{updated} payment submission(s) restored.")
+    else:
+        messages.warning(request, "No eligible archived submissions were selected.")
+
+    return redirect(f"{reverse('payments:admin_payments_list')}?view=archived")
+
+
 # ============================================================
 # ADMIN — REFUND SECURITY DEPOSIT FROM PAYMENT SUBMISSIONS
 # ============================================================
@@ -2460,3 +2657,62 @@ def admin_generate_monthly_dues(request):
         else:
             messages.warning(request, message)
     return redirect('payments:admin_dues_list')
+
+
+# --- SECTION: Admin — Bulk Archive / Restore Dues ---
+
+@admin_required
+def admin_due_bulk_archive(request):
+    """Bulk-archive selected dues without deleting or changing payment/refund data."""
+    if request.method != 'POST':
+        return redirect('payments:admin_dues_list')
+
+    due_ids = request.POST.getlist('due_ids')
+    if not due_ids:
+        messages.warning(request, "Select at least one due record to archive.")
+        return redirect('payments:admin_dues_list')
+
+    eligible = Due.objects.filter(
+        id__in=due_ids,
+        is_archived=False,
+        is_paid=True,
+    )
+    updated = eligible.update(is_archived=True)
+    blocked = Due.objects.filter(
+        id__in=due_ids,
+        is_archived=False,
+        is_paid=False,
+    ).count()
+
+    if updated:
+        messages.success(request, f"{updated} paid due record(s) archived. Payment and refund records were not changed.")
+    if blocked:
+        messages.warning(request, f"{blocked} unpaid due record(s) were not archived. Only paid dues can be archived.")
+    if not updated and not blocked:
+        messages.warning(request, "No eligible active paid due records were selected.")
+
+    return redirect('payments:admin_dues_list')
+
+
+@admin_required
+def admin_due_bulk_restore(request):
+    """Bulk-restore selected archived dues without changing payment/refund data."""
+    if request.method != 'POST':
+        return redirect(f"{reverse('payments:admin_dues_list')}?view=archived")
+
+    due_ids = request.POST.getlist('due_ids')
+    if not due_ids:
+        messages.warning(request, "Select at least one archived due record to restore.")
+        return redirect(f"{reverse('payments:admin_dues_list')}?view=archived")
+
+    updated = Due.objects.filter(
+        id__in=due_ids,
+        is_archived=True,
+    ).update(is_archived=False)
+
+    if updated:
+        messages.success(request, f"{updated} due record(s) restored. Payment and refund records were not changed.")
+    else:
+        messages.warning(request, "No archived due records were selected.")
+
+    return redirect(f"{reverse('payments:admin_dues_list')}?view=archived")

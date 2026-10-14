@@ -159,6 +159,13 @@ class Payment(models.Model):
         default=PaymentStatus.PENDING
     )
 
+    # Whether this submission is hidden from the admin's active submissions list.
+    is_archived = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Archived from the admin payment submissions list"
+    )
+
     # Admin's note when verifying or rejecting
     admin_remarks = models.TextField(
         blank=True,

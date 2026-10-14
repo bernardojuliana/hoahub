@@ -125,6 +125,7 @@ Announcements / {{ form_title }}
             <a
               href="{% url 'community:announcements_list' %}"
               class="btn btn-outline-secondary"
+              id="cancelAnnouncement"
             >
               Cancel
             </a>
@@ -221,6 +222,21 @@ document.addEventListener("DOMContentLoaded", function () {
         // Save rich text HTML to Django
         contentField.value = quill.root.innerHTML;
 
+        // Ask for confirmation before saving the announcement
+        if (!window.confirm("Are you sure you want to save this announcement?")) {
+            event.preventDefault();
+            return;
+        }
+
+    });
+
+    // Ask for confirmation before leaving the form
+    const cancelButton = document.getElementById("cancelAnnouncement");
+
+    cancelButton.addEventListener("click", function (event) {
+        if (!window.confirm("Are you sure you want to cancel? Any unsaved changes will be lost.")) {
+            event.preventDefault();
+        }
     });
 
 });

@@ -31,7 +31,7 @@
         </div>
 
         <!-- IMPORTANT: {% csrf_token %} required -->
-        <form method="post">
+        <form method="post" onsubmit="return confirm('Are you sure you want to save this complaint update?');">
           {% csrf_token %}
 
           <div class="mb-3">
@@ -49,7 +49,7 @@
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-check-lg me-1"></i>Save Update
             </button>
-            <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-outline-secondary" onclick="return confirm('Are you sure you want to cancel? Any unsaved changes will be lost.');">Cancel</a>
           </div>
         </form>
 
