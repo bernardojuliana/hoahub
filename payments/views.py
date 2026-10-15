@@ -1443,21 +1443,25 @@ def paymongo_webhook(request):
             status=200
         )
 
-    # Prevent duplicate processing.
+    
+    # Prevent duplicate processing, but repair dues if the transaction
+    # was already marked PAID before the dues were updated.
     if transaction.status == PayMongoTransactionStatus.PAID:
-
-        # Still save payment_id if an older transaction
-        # somehow became PAID without it.
         if not transaction.payment_id and payment_id:
             transaction.payment_id = payment_id
-            transaction.save(
-                update_fields=["payment_id"]
-            )
+            transaction.save(update_fields=["payment_id"])
 
-        return JsonResponse(
-            {"received": True},
-            status=200
-        )
+        covered_dues = list(transaction.covered_dues.all())
+
+        if not covered_dues:
+            covered_dues = [transaction.due]
+
+        for covered_due in covered_dues:
+            if not covered_due.is_paid:
+                covered_due.is_paid = True
+                covered_due.save(update_fields=["is_paid"])
+
+        return JsonResponse({"received": True}, status=200)
 
     # =========================================================
     # VALIDATE PAYMENT AMOUNT AND CURRENCY
