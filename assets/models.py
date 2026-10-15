@@ -110,6 +110,7 @@ class BorrowStatus(models.TextChoices):
     PENDING  = 'PENDING',  'Pending'
     APPROVED = 'APPROVED', 'Approved'
     REJECTED = 'REJECTED', 'Rejected'
+    CANCELLED = 'CANCELLED', 'Cancelled'
     RETURNED = 'RETURNED', 'Returned'
 
 
@@ -129,6 +130,7 @@ class FeeStatus(models.TextChoices):
 
 
 class BorrowRequest(models.Model):
+    is_archived = models.BooleanField(default=False, db_index=True)
     member = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

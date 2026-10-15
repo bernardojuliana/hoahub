@@ -98,7 +98,7 @@ class Due(models.Model):
 
 
 # --- SECTION: Payment Status Choices ---
-# Purpose: Track where a payment submission is in the verification process.
+# Purpose: Preserve payment status values used by existing payment history records.
 
 class PaymentStatus(models.TextChoices):
     PENDING  = 'PENDING',  'Pending Verification'  # Submitted, awaiting admin review
@@ -107,13 +107,12 @@ class PaymentStatus(models.TextChoices):
 
 
 # --- SECTION: Payment Model ---
-# Purpose: A member's submission of proof that they paid a specific due.
+# Purpose: Preserve payment history records used by PayMongo payment history and refunds.
 
 class Payment(models.Model):
     """
-    A payment submission by a member.
-    The member uploads a GCash screenshot or receipt as proof.
-    The admin then verifies or rejects it.
+    A payment history record used by the current payment history and refund workflow.
+    Keep this model and its fields until all existing views and records are migrated safely.
     """
 
     # Which due this payment is for
@@ -131,15 +130,14 @@ class Payment(models.Model):
         related_name='payments'
     )
 
-    # The amount the member claims to have paid
+    # Amount recorded for this payment history entry
     amount_paid = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         help_text="Amount the member claims to have paid"
     )
 
-    # Proof of payment — GCash screenshot, bank receipt, etc.
-    # IMPORTANT: File type validation is handled in forms.py
+    # Legacy proof field retained to avoid dropping existing database data in this step.
     proof_image = models.ImageField(
     upload_to='payments/proofs/',
     blank=True,
@@ -149,7 +147,7 @@ class Payment(models.Model):
 
     reference_number = models.CharField(
         max_length=100,
-        help_text="GCash reference number or bank transaction ID"
+        help_text="Payment reference number"
     )
 
     # Current verification status
@@ -189,7 +187,6 @@ class Payment(models.Model):
 
 # --- SECTION: PayMongo Transaction ---
 # Purpose: Tracks payments made through PayMongo Checkout.
-# This is separate from the manual Payment model.
 
 class PayMongoTransactionStatus(models.TextChoices):
     PENDING = 'PENDING', 'Pending'
@@ -201,9 +198,6 @@ class PayMongoTransactionStatus(models.TextChoices):
 class PayMongoTransaction(models.Model):
     """
     Records a PayMongo Checkout transaction for a specific Due.
-
-    This is separate from Payment because Payment is used for
-    manual receipt/proof submissions.
     """
 
     # The HOA due being paid
@@ -299,22 +293,10 @@ class PayMongoTransaction(models.Model):
         )
 
 # --- SECTION: Payment Settings (Singleton) ---
-# Purpose: Stores HOA payment channel info (GCash/bank) displayed to members on the payment page.
-# Only one record exists; the admin updates it via the admin payment settings page.
+# Purpose: Stores the monthly dues settings configured by the HOA administrator.
+# PayMongo checkout handles online payments; legacy GCash/bank settings are removed.
 
 class PaymentSettings(models.Model):
-    gcash_name          = models.CharField(max_length=100, blank=True, help_text="GCash account name")
-    gcash_number        = models.CharField(max_length=20,  blank=True, help_text="GCash mobile number")
-    gcash_qr_image      = models.ImageField(
-        upload_to='payments/qr_codes/',
-        blank=True,
-        null=True,
-        help_text="Upload the official GCash QR code shown to members"
-    )
-    bank_name           = models.CharField(max_length=100, blank=True, help_text="Bank name (e.g. BDO, BPI)")
-    bank_account_name   = models.CharField(max_length=100, blank=True, help_text="Bank account holder name")
-    bank_account_number = models.CharField(max_length=50,  blank=True, help_text="Bank account number")
-    additional_instructions = models.TextField(blank=True, help_text="Extra payment instructions for members")
     monthly_due_rate_per_sqm = models.DecimalField(
         max_digits=8,
         decimal_places=2,
@@ -329,10 +311,10 @@ class PaymentSettings(models.Model):
         ],
         help_text="Day of the month when monthly dues are due"
     )
-    updated_at          = models.DateTimeField(auto_now=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name        = "Payment Settings"
+        verbose_name = "Payment Settings"
         verbose_name_plural = "Payment Settings"
 
     def __str__(self):

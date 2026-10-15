@@ -228,6 +228,12 @@ class Booking(models.Model):
         auto_now_add=True
     )
 
+    is_archived = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="Whether this booking is hidden from the active My Bookings list."
+    )
+
     deposit_status = models.CharField(
         max_length=20,
         choices=[

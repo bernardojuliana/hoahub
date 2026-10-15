@@ -32,6 +32,7 @@ urlpatterns = [
     path('book/<int:amenity_id>/',        views.booking_submit,       name='booking_submit'),
     path('book/<int:amenity_id>/booked-slots/', views.booked_slots,   name='booked_slots'),
     path('my-bookings/',                  views.my_bookings,          name='my_bookings'),
+    
     path('cancel/<int:booking_id>/',      views.booking_cancel,       name='booking_cancel'),
 
     # --- Admin URLs ---

@@ -1,0 +1,400 @@
+
+TABLE: accounts_customuser
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  password (CharField)
+  last_login (DateTimeField)
+  is_superuser (IntegerField)
+  username (CharField)
+  first_name (CharField)
+  last_name (CharField)
+  email (CharField)
+  is_staff (IntegerField)
+  is_active (IntegerField)
+  date_joined (DateTimeField)
+  role (CharField)
+  address (CharField)
+  contact_number (CharField)
+  is_approved (IntegerField)
+  document (CharField)
+  profile_picture (CharField)
+  email_verified (IntegerField)
+  block (CharField)
+  is_in_good_standing (IntegerField)
+  landlord_contact_number (CharField)
+  landlord_name (CharField)
+  linked_homeowner_id (BigIntegerField) [FK -> accounts_customuser.id]
+  lot (CharField)
+  lot_size_sqm (DecimalField)
+  street (CharField)
+  terms_accepted (IntegerField)
+  landlord_address (CharField)
+  deleted_at (DateTimeField)
+  is_deleted (IntegerField)
+
+RELATIONSHIPS:
+  accounts_customuser.linked_homeowner_id -> accounts_customuser.id
+
+TABLE: accounts_customuser_groups
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  customuser_id (BigIntegerField) [FK -> accounts_customuser.id]
+  group_id (IntegerField) [FK -> auth_group.id]
+
+RELATIONSHIPS:
+  accounts_customuser_groups.customuser_id -> accounts_customuser.id
+  accounts_customuser_groups.group_id -> auth_group.id
+
+TABLE: accounts_customuser_user_permissions
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  customuser_id (BigIntegerField) [FK -> accounts_customuser.id]
+  permission_id (IntegerField) [FK -> auth_permission.id]
+
+RELATIONSHIPS:
+  accounts_customuser_user_permissions.permission_id -> auth_permission.id
+  accounts_customuser_user_permissions.customuser_id -> accounts_customuser.id
+
+TABLE: accounts_pendingregistration
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  verification_token (CharField)
+  username (CharField)
+  first_name (CharField)
+  last_name (CharField)
+  email (CharField)
+  role (CharField)
+  block (CharField)
+  lot (CharField)
+  street (CharField)
+  lot_size_sqm (DecimalField)
+  address (CharField)
+  contact_number (CharField)
+  landlord_name (CharField)
+  landlord_contact_number (CharField)
+  landlord_address (CharField)
+  password (CharField)
+  document (CharField)
+  terms_accepted (IntegerField)
+  created_at (DateTimeField)
+  expires_at (DateTimeField)
+  linked_homeowner_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  accounts_pendingregistration.linked_homeowner_id -> accounts_customuser.id
+
+TABLE: activity_activity
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  activity_type (CharField)
+  title (CharField)
+  description (TextField)
+  status (CharField)
+  created_at (DateTimeField)
+  user_id (BigIntegerField) [FK -> accounts_customuser.id]
+  is_archived (IntegerField)
+
+RELATIONSHIPS:
+  activity_activity.user_id -> accounts_customuser.id
+
+TABLE: assets_asset
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  name (CharField)
+  category (CharField)
+  quantity (PositiveIntegerField)
+  quantity_available (PositiveIntegerField)
+  condition (CharField)
+  status (CharField)
+  description (TextField)
+  photo (CharField)
+  date_added (DateTimeField)
+  rental_fee (DecimalField)
+  security_deposit (DecimalField)
+  disposal_status (CharField)
+  expected_lifespan_months (PositiveIntegerField)
+  maintenance_history (TextField)
+  purchase_date (DateField)
+
+RELATIONSHIPS:
+
+TABLE: assets_borrowrequest
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  quantity_requested (PositiveIntegerField)
+  purpose (TextField)
+  borrow_date (DateField)
+  return_date (DateField)
+  status (CharField)
+  admin_remarks (TextField)
+  date_requested (DateTimeField)
+  asset_id (BigIntegerField) [FK -> assets_asset.id]
+  member_id (BigIntegerField) [FK -> accounts_customuser.id]
+  fee_type (CharField)
+  fee_amount (DecimalField)
+  fee_status (CharField)
+  deposit_return_method (CharField)
+  deposit_return_reference (CharField)
+  deposit_return_proof (CharField)
+  deposit_return_remarks (TextField)
+  deposit_returned_at (DateTimeField)
+  is_archived (IntegerField)
+
+RELATIONSHIPS:
+  assets_borrowrequest.member_id -> accounts_customuser.id
+  assets_borrowrequest.asset_id -> assets_asset.id
+
+TABLE: assets_damagereport
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  description (TextField)
+  photo (CharField)
+  date_filed (DateTimeField)
+  borrow_request_id (BigIntegerField) [FK -> assets_borrowrequest.id]
+
+RELATIONSHIPS:
+  assets_damagereport.borrow_request_id -> assets_borrowrequest.id
+
+TABLE: auth_group
+--------------------------------------------------
+  id (AutoField) [PK]
+  name (CharField)
+
+RELATIONSHIPS:
+
+TABLE: auth_group_permissions
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  group_id (IntegerField) [FK -> auth_group.id]
+  permission_id (IntegerField) [FK -> auth_permission.id]
+
+RELATIONSHIPS:
+  auth_group_permissions.permission_id -> auth_permission.id
+  auth_group_permissions.group_id -> auth_group.id
+
+TABLE: auth_permission
+--------------------------------------------------
+  id (AutoField) [PK]
+  name (CharField)
+  content_type_id (IntegerField) [FK -> django_content_type.id]
+  codename (CharField)
+
+RELATIONSHIPS:
+  auth_permission.content_type_id -> django_content_type.id
+
+TABLE: bookings_amenity
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  name (CharField)
+  location (CharField)
+  description (TextField)
+  rate_member (DecimalField)
+  rate_non_member (DecimalField)
+  is_active (IntegerField)
+  photo (CharField)
+  free_end_time (TimeField)
+  free_start_time (TimeField)
+  hourly_rate (DecimalField)
+  policies (TextField)
+  security_deposit (DecimalField)
+  category (CharField)
+  available_from (TimeField)
+  available_until (TimeField)
+
+RELATIONSHIPS:
+
+TABLE: bookings_booking
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  booking_date (DateField)
+  time_slot (CharField)
+  purpose (TextField)
+  number_of_guests (PositiveIntegerField)
+  status (CharField)
+  admin_remarks (TextField)
+  cancellation_reason (TextField)
+  date_requested (DateTimeField)
+  amenity_id (BigIntegerField) [FK -> bookings_amenity.id]
+  member_id (BigIntegerField) [FK -> accounts_customuser.id]
+  deposit_status (CharField)
+  end_time (TimeField)
+  start_time (TimeField)
+  deposit_return_method (CharField)
+  deposit_return_reference (CharField)
+  deposit_return_proof (CharField)
+  deposit_return_remarks (TextField)
+  deposit_returned_at (DateTimeField)
+  deposit_refunded_amount (DecimalField)
+  is_archived (IntegerField)
+
+RELATIONSHIPS:
+  bookings_booking.member_id -> accounts_customuser.id
+  bookings_booking.amenity_id -> bookings_amenity.id
+
+TABLE: community_announcement
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  title (CharField)
+  content (TextField)
+  status (CharField)
+  date_created (DateTimeField)
+  date_updated (DateTimeField)
+  posted_by_id (BigIntegerField) [FK -> accounts_customuser.id]
+  event_date (DateTimeField)
+
+RELATIONSHIPS:
+  community_announcement.posted_by_id -> accounts_customuser.id
+
+TABLE: community_complaint
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  category (CharField)
+  subject (CharField)
+  description (TextField)
+  status (CharField)
+  admin_notes (TextField)
+  date_submitted (DateTimeField)
+  date_updated (DateTimeField)
+  submitted_by_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_complaint.submitted_by_id -> accounts_customuser.id
+
+TABLE: community_donation
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  donor_name (CharField)
+  donation_type (CharField)
+  amount (DecimalField)
+  item_description (TextField)
+  fund_allocation (TextField)
+  date_received (DateField)
+  date_created (DateTimeField)
+  logged_by_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_donation.logged_by_id -> accounts_customuser.id
+
+TABLE: community_notification
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  title (CharField)
+  message (TextField)
+  url (CharField)
+  is_read (IntegerField)
+  date_created (DateTimeField)
+  recipient_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_notification.recipient_id -> accounts_customuser.id
+
+TABLE: django_admin_log
+--------------------------------------------------
+  id (AutoField) [PK]
+  action_time (DateTimeField)
+  object_id (TextField)
+  object_repr (CharField)
+  action_flag (PositiveSmallIntegerField)
+  change_message (TextField)
+  content_type_id (IntegerField) [FK -> django_content_type.id]
+  user_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  django_admin_log.user_id -> accounts_customuser.id
+  django_admin_log.content_type_id -> django_content_type.id
+
+TABLE: django_content_type
+--------------------------------------------------
+  id (AutoField) [PK]
+  app_label (CharField)
+  model (CharField)
+
+RELATIONSHIPS:
+
+TABLE: django_migrations
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  app (CharField)
+  name (CharField)
+  applied (DateTimeField)
+
+RELATIONSHIPS:
+
+TABLE: django_session
+--------------------------------------------------
+  session_key (CharField) [PK]
+  session_data (TextField)
+  expire_date (DateTimeField)
+
+RELATIONSHIPS:
+
+TABLE: payments_due
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  due_type (CharField)
+  amount (DecimalField)
+  due_date (DateField)
+  description (TextField)
+  is_paid (IntegerField)
+  date_created (DateTimeField)
+  member_id (BigIntegerField) [FK -> accounts_customuser.id]
+  is_archived (IntegerField)
+
+RELATIONSHIPS:
+  payments_due.member_id -> accounts_customuser.id
+
+TABLE: payments_payment
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  amount_paid (DecimalField)
+  proof_image (CharField)
+  reference_number (CharField)
+  status (CharField)
+  admin_remarks (TextField)
+  date_submitted (DateTimeField)
+  date_reviewed (DateTimeField)
+  due_id (BigIntegerField) [FK -> payments_due.id]
+  member_id (BigIntegerField) [FK -> accounts_customuser.id]
+  is_archived (IntegerField)
+
+RELATIONSHIPS:
+  payments_payment.member_id -> accounts_customuser.id
+  payments_payment.due_id -> payments_due.id
+
+TABLE: payments_paymentsettings
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  updated_at (DateTimeField)
+  monthly_due_rate_per_sqm (DecimalField)
+  monthly_due_day (PositiveSmallIntegerField)
+
+RELATIONSHIPS:
+
+TABLE: payments_paymongotransaction
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  checkout_session_id (CharField)
+  payment_id (CharField)
+  amount (DecimalField)
+  status (CharField)
+  reference_number (CharField)
+  checkout_url (CharField)
+  event_id (CharField)
+  date_created (DateTimeField)
+  date_paid (DateTimeField)
+  due_id (BigIntegerField) [FK -> payments_due.id]
+  member_id (BigIntegerField) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  payments_paymongotransaction.member_id -> accounts_customuser.id
+  payments_paymongotransaction.due_id -> payments_due.id
+
+TABLE: payments_paymongotransaction_covered_dues
+--------------------------------------------------
+  id (BigAutoField) [PK]
+  paymongotransaction_id (BigIntegerField) [FK -> payments_paymongotransaction.id]
+  due_id (BigIntegerField) [FK -> payments_due.id]
+
+RELATIONSHIPS:
+  payments_paymongotransaction_covered_dues.paymongotransaction_id -> payments_paymongotransaction.id
+  payments_paymongotransaction_covered_dues.due_id -> payments_due.id

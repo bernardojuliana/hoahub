@@ -13,6 +13,34 @@
   </a>
 </div>
 
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2" role="group" aria-label="Borrow request view">
+    <a href="{% url 'assets:my_borrow_requests' %}"
+       class="btn btn-sm {% if not viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-list-check me-1"></i>Active Requests
+    </a>
+    <a href="{% url 'assets:my_borrow_requests' %}?view=archived"
+       class="btn btn-sm {% if viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-archive me-1"></i>Archived
+    </a>
+  </div>
+
+  {% if borrow_requests %}
+  <form method="post" action="{% url 'assets:my_borrow_requests' %}{% if viewing_archived %}?view=archived{% endif %}"
+        id="borrowArchiveForm" class="d-flex align-items-center gap-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{% if viewing_archived %}restore_selected{% else %}archive_selected{% endif %}">
+    <div id="selectedBorrowInputs"></div>
+    <span id="selectedBorrowCount" class="small text-muted"></span>
+    <button type="submit" id="archiveBorrowSelectedBtn" class="btn btn-sm btn-primary d-none" disabled
+            onclick="return confirm('{% if viewing_archived %}Restore selected borrow requests?{% else %}Archive selected eligible borrow requests?{% endif %}');">
+      <i class="bi {% if viewing_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+      {% if viewing_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
 {% if borrow_requests %}
 <div class="card border-0 shadow-sm">
   <div class="card-body p-0">
@@ -20,6 +48,9 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
           <tr>
+            <th class="text-center" style="width:42px;">
+              <input type="checkbox" id="selectAllBorrowRequests" class="form-check-input" aria-label="Select all eligible borrow requests">
+            </th>
             <th>Asset</th>
             <th>Units</th>
             <th>Borrow Date</th>
@@ -34,6 +65,12 @@
         <tbody>
           {% for req in borrow_requests %}
           <tr>
+            <td class="text-center">
+              <input type="checkbox" class="form-check-input borrow-request-select"
+                     value="{{ req.id }}"
+                     {% if viewing_archived %}data-archived="true"{% elif not req.can_archive %}disabled title="Pending/approved requests or unsettled fees/deposits cannot be archived."{% endif %}
+                     aria-label="Select borrow request {{ req.id }}">
+            </td>
             <td class="fw-semibold">{{ req.asset.name }}</td>
             <td>{{ req.quantity_requested }}</td>
             <td>{{ req.borrow_date|date:"M d, Y" }}</td>
@@ -46,12 +83,16 @@
                 <span class="badge bg-success">Approved</span>
               {% elif req.status == 'REJECTED' %}
                 <span class="badge bg-danger">Rejected</span>
+              {% elif req.status == 'CANCELLED' %}
+                <span class="badge bg-secondary">Cancelled</span>
               {% else %}
                 <span class="badge bg-secondary">Returned</span>
               {% endif %}
             </td>
             <td>
-              {% if req.fee_status == 'NOT_APPLICABLE' or not req.fee_type %}
+              {% if req.status == 'CANCELLED' %}
+                <span class="text-muted small">No payment required</span>
+              {% elif req.fee_status == 'NOT_APPLICABLE' or not req.fee_type %}
                 <span class="text-muted small">—</span>
               {% else %}
                 <div class="small fw-semibold">
@@ -132,5 +173,53 @@
 {% endif %}
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const selectAll = document.getElementById('selectAllBorrowRequests');
+  const checkboxes = Array.from(document.querySelectorAll('.borrow-request-select:not(:disabled)'));
+  const actionButton = document.getElementById('archiveBorrowSelectedBtn');
+  const form = document.getElementById('borrowArchiveForm');
+  const hiddenInputs = document.getElementById('selectedBorrowInputs');
+  const countLabel = document.getElementById('selectedBorrowCount');
+
+  function updateSelection() {
+    const selected = checkboxes.filter(cb => cb.checked);
+    if (actionButton) {
+      actionButton.classList.toggle('d-none', selected.length === 0);
+      actionButton.disabled = selected.length === 0;
+    }
+    if (countLabel) countLabel.textContent = selected.length ? selected.length + ' selected' : '';
+    if (selectAll) {
+      selectAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+      selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+      selectAll.disabled = checkboxes.length === 0;
+    }
+  }
+
+  if (selectAll) selectAll.addEventListener('change', function () {
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateSelection();
+  });
+  checkboxes.forEach(cb => cb.addEventListener('change', updateSelection));
+
+  if (form) form.addEventListener('submit', function (event) {
+    const selected = checkboxes.filter(cb => cb.checked);
+    if (!selected.length) {
+      event.preventDefault();
+      return;
+    }
+    hiddenInputs.innerHTML = '';
+    selected.forEach(cb => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'borrow_request_ids';
+      input.value = cb.value;
+      hiddenInputs.appendChild(input);
+    });
+  });
+  updateSelection();
+});
+</script>
 
 {% endblock %}

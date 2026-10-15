@@ -7,7 +7,6 @@ WHY IT EXISTS: Each URL needs a view to process the request and return a respons
 Views defined here:
   --- Member views ---
   my_payments          → member sees their dues and payment history
-  payment_submit       → member uploads proof of payment for a due
 
   --- Admin views ---
   admin_dues_list      → admin sees all dues across all members
@@ -15,8 +14,6 @@ Views defined here:
   admin_due_archive    → admin archives a due
   admin_due_restore    → admin restores an archived due
   admin_payments_list  → admin sees all submitted payments
-  admin_verify_payment → admin verifies a payment (marks due as paid)
-  admin_reject_payment → admin rejects a payment (member must resubmit)
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -42,7 +39,7 @@ from bookings.views import get_booking_refund_target
 
 from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
 from assets.models import BorrowRequest, FeeStatus
-from .forms import DueForm, PaymentSubmitForm, PaymentReviewForm, PaymentRejectForm, PaymentSettingsForm
+from .forms import DueForm, PaymentSettingsForm
 from .services import (
     generate_monthly_dues,
     generate_future_monthly_dues_for_member,
@@ -401,67 +398,6 @@ def restore_paid_due(request):
         f"{reverse('payments:my_payments')}?view=archived"
     )
 
-    
-# --- SECTION: Member — Submit Payment ---
-# Purpose: Member uploads proof of payment for a specific due.
-
-@login_required
-def payment_submit(request, due_id):
-    """
-    Shows the payment submission form for a specific due.
-
-    GET  → Show the form pre-filled with the due amount
-    POST → Validate and save the payment submission
-
-    IMPORTANT: We verify the due belongs to the logged-in member
-               before allowing them to submit a payment for it.
-    """
-
-    # get_object_or_404 ensures the due exists AND belongs to this member
-    # IMPORTANT: If member tries to pay someone else's due, they get a 404
-    due = get_object_or_404(Due, id=due_id, member=request.user, is_paid=False)
-
-    # Block resubmission if there's already a PENDING payment for this due
-    pending_payment = Payment.objects.filter(due=due, status=PaymentStatus.PENDING).first()
-    if pending_payment:
-        messages.warning(
-            request,
-            "You already have a payment pending verification for this due. "
-            "Please wait for the admin to review it."
-        )
-        return redirect('payments:my_payments')
-
-    if request.method == 'POST':
-        form = PaymentSubmitForm(request.POST, request.FILES)
-
-        if form.is_valid():
-            payment = form.save(commit=False)
-            payment.due    = due
-            payment.member = request.user
-            payment.status = PaymentStatus.PENDING
-            payment.save()
-
-            messages.success(
-                request,
-                "Your payment has been submitted. "
-                "The admin will verify it shortly."
-            )
-            notify_admins(
-                "Payment proof submitted",
-                f"{request.user.get_full_name() or request.user.username} submitted proof for {due.get_due_type_display()}.",
-                '/payments/admin/submissions/',
-            )
-            return redirect('payments:my_payments')
-
-    else:
-        # Pre-fill the amount with what they owe
-        form = PaymentSubmitForm(initial={'amount_paid': due.amount})
-
-    return render(request, 'payments/payment_submit.html', {
-        'form':             form,
-        'due':              due,
-        'payment_settings': PaymentSettings.get(),
-    })
 
 # ============================================================
 # PAYMONGO VIEWS
@@ -727,23 +663,6 @@ def paymongo_advance_checkout(request):
             "You can pay a maximum of 24 months in advance (2 years)."
         )
         return redirect("payments:my_payments")
-
-    # Prevent online payment if a selected due already has
-    # a manual payment awaiting admin verification.
-    pending_manual_dues = [
-        due for due in dues
-        if due.payments.filter(status=PaymentStatus.PENDING).exists()
-    ]
-
-    if pending_manual_dues:
-        messages.error(
-            request,
-            "One or more selected monthly dues already have a payment "
-            "pending verification. Please wait for the admin to review "
-            "them before paying online."
-        )
-        return redirect("payments:my_payments")
-
 
     # Prevent duplicate checkouts, but first reconcile any existing pending
     # checkout with PayMongo. Leaving the checkout page does not send a reliable
@@ -2493,68 +2412,10 @@ def admin_refund_payment(request, payment_id):
 
     return redirect('payments:admin_payments_list')
 
-# --- SECTION: Admin — Verify Payment ---
-# Purpose: Admin confirms the payment proof is valid and marks the due as paid.
-
-@admin_required
-def admin_verify_payment(request, payment_id):
-    """
-    Admin verifies a payment submission.
-    Sets payment status to VERIFIED and marks the due as paid.
-    """
-    payment = get_object_or_404(Payment, id=payment_id, status=PaymentStatus.PENDING)
-
-    if request.method == 'POST':
-        form = PaymentReviewForm(request.POST, instance=payment)
-        if form.is_valid():
-            verified_payment = form.save(commit=False)
-            verified_payment.status        = PaymentStatus.VERIFIED
-            verified_payment.date_reviewed = timezone.now()
-            verified_payment.save()
-            
-            Activity.objects.create(
-                user=payment.member,
-                activity_type='PAYMENT',
-                title='Payment Verified',
-                description=(
-                    f'Your payment of PHP {payment.amount_paid} '
-                    f'for {payment.due.get_due_type_display()} '
-                    f'was verified by the admin.'
-                ),
-                status='Verified',
-            )
-
-            # Mark the due as paid now that payment is verified
-            due = payment.due
-            due.is_paid = True
-            due.save()
-            update_member_good_standing(due.member)
-
-            messages.success(
-                request,
-                f"Payment by {payment.member.get_full_name() or payment.member.username} "
-                f"has been verified. Due marked as paid."
-            )
-            notify_user(
-                payment.member,
-                "Payment verified",
-                f"Your payment for {due.get_due_type_display()} has been verified.",
-                '/payments/',
-            )
-            notify_admins(
-                "Payment received",
-                (
-                    f"{payment.member.get_full_name() or payment.member.username} "
-                    f"successfully paid ₱{payment.amount_paid:.2f}."
-                ),
-                "/payments/admin/submissions/",
-            )
-
-    return redirect('payments:admin_payments_list')
 
 
 # --- SECTION: Admin — Payment Settings ---
-# Purpose: Admin configures the GCash/bank account info shown to members when they pay.
+# Purpose: Admin configures monthly dues calculation settings.
 
 @admin_required
 def admin_payment_settings(request):
@@ -2600,51 +2461,6 @@ def admin_payment_settings(request):
         'payments/admin_payment_settings.html',
         {'form': form}
     )
-
-# --- SECTION: Admin — Reject Payment ---
-# Purpose: Admin rejects the payment submission — member must resubmit.
-
-@admin_required
-def admin_reject_payment(request, payment_id):
-    """
-    Admin rejects a payment submission.
-    The due remains unpaid. Member will need to resubmit.
-    """
-    payment = get_object_or_404(Payment, id=payment_id, status=PaymentStatus.PENDING)
-
-    if request.method == 'POST':
-        form = PaymentRejectForm(request.POST, instance=payment)
-        if form.is_valid():
-            rejected_payment = form.save(commit=False)
-            rejected_payment.status        = PaymentStatus.REJECTED
-            rejected_payment.date_reviewed = timezone.now()
-            rejected_payment.save()
-            
-            Activity.objects.create(
-                user=payment.member,
-                activity_type='PAYMENT',
-                title='Payment Rejected',
-                description=(
-                    f'Your payment of PHP {payment.amount_paid} '
-                    f'for {payment.due.get_due_type_display()} '
-                    f'was rejected by the admin.'
-                ),
-                status='Rejected',
-            )
-
-            messages.warning(
-                request,
-                f"Payment by {payment.member.get_full_name() or payment.member.username} "
-                f"has been rejected."
-            )
-            notify_user(
-                payment.member,
-                "Payment rejected",
-                rejected_payment.admin_remarks or "Your payment proof was rejected. Please resubmit.",
-                '/payments/',
-            )
-
-    return redirect('payments:admin_payments_list')
 
 
 @admin_required

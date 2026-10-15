@@ -1,13 +1,12 @@
 """
 FILE: payments/forms.py
 WHAT IT IS: Django forms for the payments app
-WHAT IT DOES: Defines forms for creating dues (admin) and submitting payments (member)
+WHAT IT DOES: Defines forms for creating dues and configuring monthly dues settings
 WHY IT EXISTS: Forms validate and sanitize all user input before saving to the database.
 """
 
 from django import forms
-from .models import Due, DueType, Payment, PaymentSettings
-import os
+from .models import Due, DueType, PaymentSettings
 
 # IMPORTANT: Only allow image files for payment proof uploads
 ALLOWED_PROOF_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf']
@@ -81,121 +80,27 @@ class DueForm(forms.ModelForm):
         return cleaned_data
 
 
-# --- SECTION: Payment Submission Form (Member) ---
-# Purpose: Member submits this to upload proof of payment for a due.
-
-class PaymentSubmitForm(forms.ModelForm):
-    """Form for members to submit payment proof for one of their dues."""
-
-    proof_image = forms.FileField(
-        required=True,
-        widget=forms.ClearableFileInput(attrs={
-            'class': 'form-control',
-            'required': 'required',
-        }),
-        error_messages={
-            'required': 'Proof of payment is required.',
-        },
-    )
-
-    class Meta:
-        model = Payment
-        fields = ['amount_paid', 'proof_image', 'reference_number']
-        widgets = {
-            'amount_paid':      forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0.01', 'step': '0.01'}),
-            'reference_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. GCash ref# 12345678'}),
-        }
-
-    def clean_proof_image(self):
-        """
-        Validate the uploaded proof image.
-        IMPORTANT: We check file extension AND size — never trust user uploads blindly.
-        """
-        proof = self.cleaned_data.get('proof_image')
-
-        if not proof:
-            raise forms.ValidationError("Proof of payment is required.")
-
-        ext = os.path.splitext(proof.name)[1].lower()
-        if ext not in ALLOWED_PROOF_EXTENSIONS:
-            raise forms.ValidationError(
-                "Invalid file type. Please upload a JPG, PNG, or PDF file."
-            )
-        if proof.size > MAX_UPLOAD_SIZE_BYTES:
-            raise forms.ValidationError(
-                "File is too large. Maximum allowed size is 5MB."
-            )
-
-        signatures = PROOF_SIGNATURES.get(ext)
-        if signatures:
-            position = proof.tell()
-            proof.seek(0)
-            header = proof.read(16)
-            proof.seek(position)
-            if not any(header.startswith(signature) for signature in signatures):
-                raise forms.ValidationError(
-                    "The uploaded proof does not match its file type."
-                )
-
-        return proof
-
-
-# --- SECTION: Admin Verification Form ---
-# Purpose: Admin uses this to add remarks when verifying or rejecting a payment.
-
-class PaymentReviewForm(forms.ModelForm):
-    """Form for admin to add remarks when reviewing a payment submission."""
-
-    class Meta:
-        model = Payment
-        fields = ['admin_remarks']
-        widgets = {
-            'admin_remarks': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 3,
-                'placeholder': 'Optional note to the member about this payment'
-            })
-        }
-
-
-class PaymentRejectForm(PaymentReviewForm):
-    admin_remarks = forms.CharField(
-        required=True,
-        label="Reason for Rejection",
-        widget=forms.Textarea(attrs={
-            'class': 'form-control',
-            'rows': 3,
-            'placeholder': 'Explain why this payment is rejected'
-        })
-    )
-
-
 # --- SECTION: Payment Settings Form (Admin) ---
-# Purpose: Admin configures the GCash/bank account details shown to members.
+# Purpose: Admin configures monthly dues settings.
 
 class PaymentSettingsForm(forms.ModelForm):
     class Meta:
         model = PaymentSettings
         fields = [
-            'gcash_name', 'gcash_number', 'gcash_qr_image',
-            'bank_name', 'bank_account_name', 'bank_account_number',
             'monthly_due_rate_per_sqm',
             'monthly_due_day',
-            'additional_instructions',
         ]
         widgets = {
-            'gcash_name':               forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Collections'}),
-            'gcash_number':             forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 09171234567'}),
-            'gcash_qr_image':           forms.ClearableFileInput(attrs={'class': 'form-control'}),
-            'bank_name':                forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. BDO, BPI, Metrobank'}),
-            'bank_account_name':        forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. HOA Hub Inc.'}),
-            'bank_account_number':      forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 1234-5678-9012'}),
-            'monthly_due_rate_per_sqm': forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01', 'placeholder': 'e.g. 5.00'}),
+            'monthly_due_rate_per_sqm': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'step': '0.01',
+                'placeholder': 'e.g. 5.00',
+            }),
             'monthly_due_day': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'min': '1',
                 'max': '28',
-                'placeholder': 'e.g. 5'
+                'placeholder': 'e.g. 5',
             }),
-            'additional_instructions':  forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Any additional payment instructions for members...'}),
         }

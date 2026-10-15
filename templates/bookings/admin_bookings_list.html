@@ -25,6 +25,18 @@
 
 
 
+<!-- Active / Archived booking requests -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="?category={{ category_filter }}&status={{ status_filter }}&view=active"
+       class="btn btn-sm {% if not viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        <i class="bi bi-inbox me-1"></i> Active
+    </a>
+    <a href="?category={{ category_filter }}&status={{ status_filter }}&view=archived"
+       class="btn btn-sm {% if viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        <i class="bi bi-archive me-1"></i> Archived
+    </a>
+</div>
+
 <!-- ============================================================
      STATUS FILTER
 ============================================================ -->
@@ -39,7 +51,7 @@
     <div class="d-flex gap-2 flex-wrap">
 
         <a
-            href="?category={{ category_filter }}&status=PENDING"
+            href="?category={{ category_filter }}&status=PENDING&view={% if viewing_archived %}archived{% else %}active{% endif %}"
             class="btn btn-sm
             {% if status_filter == 'PENDING' %}
                 btn-primary
@@ -52,7 +64,7 @@
 
 
         <a
-            href="?category={{ category_filter }}&status=APPROVED"
+            href="?category={{ category_filter }}&status=APPROVED&view={% if viewing_archived %}archived{% else %}active{% endif %}"
             class="btn btn-sm
             {% if status_filter == 'APPROVED' %}
                 btn-primary
@@ -65,7 +77,7 @@
 
 
         <a
-            href="?category={{ category_filter }}&status=REJECTED"
+            href="?category={{ category_filter }}&status=REJECTED&view={% if viewing_archived %}archived{% else %}active{% endif %}"
             class="btn btn-sm
             {% if status_filter == 'REJECTED' %}
                 btn-primary
@@ -78,7 +90,7 @@
 
 
         <a
-            href="?category={{ category_filter }}&status=CANCELLED"
+            href="?category={{ category_filter }}&status=CANCELLED&view={% if viewing_archived %}archived{% else %}active{% endif %}"
             class="btn btn-sm
             {% if status_filter == 'CANCELLED' %}
                 btn-primary
@@ -91,7 +103,7 @@
 
 
         <a
-            href="?category={{ category_filter }}&status=ALL"
+            href="?category={{ category_filter }}&status=ALL&view={% if viewing_archived %}archived{% else %}active{% endif %}"
             class="btn btn-sm
             {% if status_filter == 'ALL' %}
                 btn-primary
@@ -114,6 +126,20 @@
 
 {% if bookings %}
 
+<div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+    <button type="button" id="archiveSelectedBtn" class="btn btn-sm btn-primary" data-viewing-archived="{% if viewing_archived %}true{% else %}false{% endif %}" hidden disabled>
+        <i class="bi {% if viewing_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+        {% if viewing_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+    </button>
+    <span id="selectedBookingCount" class="small text-muted"></span>
+</div>
+
+<form method="post" id="bookingArchiveForm" class="d-none">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{% if viewing_archived %}restore_selected{% else %}archive_selected{% endif %}">
+    <div id="selectedBookingInputs"></div>
+</form>
+
 <div class="card border-0 shadow-sm">
 
     <div class="card-body p-0">
@@ -125,6 +151,9 @@
                 <thead class="table-light">
 
                     <tr>
+                        <th class="text-center" style="width:42px;">
+                            <input type="checkbox" id="selectAllBookings" class="form-check-input" aria-label="Select all eligible bookings">
+                        </th>
                         <th>Member</th>
                         <th>Facility</th>
                         <th>Date</th>
@@ -143,6 +172,13 @@
                     {% for booking in bookings %}
 
                     <tr>
+                        <td class="text-center">
+                            <input type="checkbox"
+                                   class="form-check-input booking-select"
+                                   value="{{ booking.id }}"
+                                   aria-label="Select booking {{ booking.id }}"
+                                   {% if not booking.can_archive %}disabled{% endif %}>
+                        </td>
 
                         <!-- MEMBER -->
                         <td class="fw-semibold">
@@ -634,7 +670,7 @@ RETURN DEPOSIT MODALS
 
                 <a
                     class="page-link"
-                    href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.previous_page_number }}"
+                    href="?category={{ category_filter }}&status={{ status_filter }}&view={% if viewing_archived %}archived{% else %}active{% endif %}&page={{ page_obj.previous_page_number }}"
                 >
                     Previous
                 </a>
@@ -674,7 +710,7 @@ RETURN DEPOSIT MODALS
 
                     <a
                         class="page-link"
-                        href="?category={{ category_filter }}&status={{ status_filter }}&page={{ num }}"
+                        href="?category={{ category_filter }}&status={{ status_filter }}&view={% if viewing_archived %}archived{% else %}active{% endif %}&page={{ num }}"
                     >
                         {{ num }}
                     </a>
@@ -694,7 +730,7 @@ RETURN DEPOSIT MODALS
 
                 <a
                     class="page-link"
-                    href="?category={{ category_filter }}&status={{ status_filter }}&page={{ page_obj.next_page_number }}"
+                    href="?category={{ category_filter }}&status={{ status_filter }}&view={% if viewing_archived %}archived{% else %}active{% endif %}&page={{ page_obj.next_page_number }}"
                 >
                     Next
                 </a>
@@ -725,6 +761,57 @@ RETURN DEPOSIT MODALS
 ============================================================ -->
 
 <script>
+
+document.addEventListener('DOMContentLoaded', function () {
+    const selectAll = document.getElementById('selectAllBookings');
+    const checkboxes = Array.from(document.querySelectorAll('.booking-select:not(:disabled)'));
+    const actionButton = document.getElementById('archiveSelectedBtn');
+    const countLabel = document.getElementById('selectedBookingCount');
+    const archiveForm = document.getElementById('bookingArchiveForm');
+    const hiddenInputs = document.getElementById('selectedBookingInputs');
+    const viewingArchived = actionButton?.dataset.viewingArchived === 'true';
+
+    function updateSelection() {
+        const selected = checkboxes.filter(cb => cb.checked);
+        if (actionButton) {
+            actionButton.hidden = selected.length === 0;
+            actionButton.disabled = selected.length === 0;
+        }
+        if (countLabel) countLabel.textContent = selected.length ? `${selected.length} selected` : '';
+        if (selectAll) {
+            selectAll.checked = checkboxes.length > 0 && selected.length === checkboxes.length;
+            selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+            selectAll.disabled = checkboxes.length === 0;
+        }
+    }
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            checkboxes.forEach(cb => { cb.checked = selectAll.checked; });
+            updateSelection();
+        });
+    }
+    checkboxes.forEach(cb => cb.addEventListener('change', updateSelection));
+
+    if (actionButton && archiveForm) {
+        actionButton.addEventListener('click', function () {
+            const selected = checkboxes.filter(cb => cb.checked);
+            if (!selected.length) return;
+            const actionText = viewingArchived ? 'restore' : 'archive';
+            if (!confirm(`Are you sure you want to ${actionText} ${selected.length} selected booking(s)?`)) return;
+            hiddenInputs.innerHTML = '';
+            selected.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'booking_ids';
+                input.value = cb.value;
+                hiddenInputs.appendChild(input);
+            });
+            archiveForm.submit();
+        });
+    }
+    updateSelection();
+});
 
 function getRefundDetails(bookingId) {
     const amountElement =

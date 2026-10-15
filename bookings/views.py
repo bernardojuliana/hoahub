@@ -22,6 +22,7 @@ Views defined here:
 """
 
 from django.conf import settings
+from django.db.models import Q
 from django.shortcuts import (
     render,
     redirect,
@@ -643,54 +644,85 @@ def booked_slots(request, amenity_id):
 @login_required
 def my_bookings(request):
     """
-    Shows logged-in member's booking history.
+    Shows the logged-in member's active or archived booking history.
+    Members can archive only bookings whose scheduled date/time has passed.
     """
-
-    # Reconcile any PayMongo refunds that have already succeeded
-    # before rendering My Bookings.
     sync_pending_paymongo_booking_refunds()
     auto_cancel_pending_bookings()
-    
+
+    viewing_archived = request.GET.get('view') == 'archived'
+
+    if request.method == 'POST' and request.POST.get('action') == 'archive_selected':
+        selected_ids = request.POST.getlist('booking_ids')
+        now = timezone.localtime()
+        today = now.date()
+
+        eligible_bookings = Booking.objects.filter(
+            member=request.user,
+            is_archived=False,
+            id__in=selected_ids,
+        ).filter(
+            Q(status=BookingStatus.CANCELLED)
+            | Q(booking_date__lt=today)
+            | Q(booking_date=today, end_time__isnull=False, end_time__lte=now.time())
+        )
+        archived_count = eligible_bookings.update(is_archived=True)
+        if archived_count:
+            messages.success(request, f'{archived_count} booking(s) archived successfully.')
+        else:
+            messages.warning(request, 'Select at least one cancelled or past booking to archive.')
+        return redirect('bookings:my_bookings')
+
+    if request.method == 'POST' and request.POST.get('action') == 'restore_selected':
+        selected_ids = request.POST.getlist('booking_ids')
+        restored_count = Booking.objects.filter(
+            member=request.user,
+            is_archived=True,
+            id__in=selected_ids,
+        ).update(is_archived=False)
+        if restored_count:
+            messages.success(request, f'{restored_count} booking(s) restored successfully.')
+        else:
+            messages.warning(request, 'Select at least one archived booking to restore.')
+        return redirect(f"{reverse('bookings:my_bookings')}?view=archived")
+
+    today = timezone.localdate()
+    now_time = timezone.localtime().time()
     bookings_qs = (
         Booking.objects
-        .filter(
-            member=request.user
-        )
-        .select_related(
-            'amenity'
-        )
+        .filter(member=request.user, is_archived=viewing_archived)
+        .select_related('amenity')
     )
 
-    paginator = Paginator(
-        bookings_qs,
-        10
-    )
+    paginator = Paginator(bookings_qs, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
 
-    page_obj = paginator.get_page(
-        request.GET.get('page')
-    )
+    for booking in page_obj:
+        booking.can_archive = (
+            not viewing_archived
+            and (
+                booking.status == BookingStatus.CANCELLED
+                or booking.booking_date < today
+                or (
+                    booking.booking_date == today
+                    and booking.end_time is not None
+                    and booking.end_time <= now_time
+                )
+            )
+        )
 
     payment_booking = None
     payment_due = None
-
     payment_booking_id = request.GET.get('payment_for')
 
-    if payment_booking_id:
-
+    if payment_booking_id and not viewing_archived:
         payment_booking = (
             Booking.objects
-            .filter(
-                id=payment_booking_id,
-                member=request.user,
-            )
-            .select_related(
-                'amenity'
-            )
+            .filter(id=payment_booking_id, member=request.user, is_archived=False)
+            .select_related('amenity')
             .first()
         )
-
         if payment_booking and payment_booking.total_fee > 0:
-
             payment_due = (
                 Due.objects
                 .filter(
@@ -698,10 +730,7 @@ def my_bookings(request):
                     due_type=DueType.AMENITY,
                     amount=payment_booking.total_fee,
                     is_paid=False,
-                    description__startswith=(
-                        f"Amenity booking: "
-                        f"{payment_booking.amenity.name}"
-                    ),
+                    description__startswith=f"Amenity booking: {payment_booking.amenity.name}",
                 )
                 .order_by('-date_created')
                 .first()
@@ -715,8 +744,11 @@ def my_bookings(request):
             'page_obj': page_obj,
             'payment_booking': payment_booking,
             'payment_due': payment_due,
+            'viewing_archived': viewing_archived,
         }
     )
+
+
 # ------------------------------------------------------------
 # MEMBER — CANCEL BOOKING
 # ------------------------------------------------------------
@@ -1085,65 +1117,80 @@ def admin_amenity_delete(
 
 @admin_required
 def admin_bookings_list(request):
-    """
-    Admin views all booking requests.
+    """Admin views and archives booking requests with status/category filters."""
 
-    Supported filters:
-      Status: PENDING, APPROVED, REJECTED, CANCELLED, ALL
-      Category: facility, equipment
-    """
-
-    # ============================================================
-    # AUTO-CANCEL EXPIRED PENDING BOOKINGS
-    # ============================================================
-
+    # Keep existing automatic booking and PayMongo refund processing.
     auto_cancel_pending_bookings()
-
-    # ============================================================
-    # SYNC PAYMONGO REFUNDS
-    # ============================================================
-
     sync_pending_paymongo_booking_refunds()
 
-    # ============================================================
-    # GET FILTERS
-    # ============================================================
+    viewing_archived = request.GET.get('view') == 'archived'
 
-    status_filter = request.GET.get(
-        'status',
-        'PENDING'
-    )
+    # Archive selected eligible bookings. Cancelled/rejected bookings can be
+    # archived regardless of booking date; pending/approved bookings only
+    # become eligible after their scheduled date/time has passed.
+    if request.method == 'POST' and request.POST.get('action') == 'archive_selected':
+        selected_ids = request.POST.getlist('booking_ids')
+        now = timezone.localtime()
+        today = now.date()
 
+        # Never archive Pending bookings or bookings with a refund still pending.
+        # Cancelled/rejected bookings are date-independent, while approved bookings
+        # are eligible only after their scheduled end time has passed.
+        eligible_bookings = Booking.objects.filter(
+            is_archived=False,
+            id__in=selected_ids,
+        ).exclude(
+            status=BookingStatus.PENDING,
+        ).exclude(
+            deposit_status='PENDING',
+        ).filter(
+            Q(status__in=[BookingStatus.CANCELLED, BookingStatus.REJECTED])
+            | Q(booking_date__lt=today)
+            | Q(
+                booking_date=today,
+                end_time__isnull=False,
+                end_time__lte=now.time(),
+            )
+        )
+        archived_count = eligible_bookings.update(is_archived=True)
+        if archived_count:
+            messages.success(request, f'{archived_count} booking(s) archived successfully.')
+        else:
+            messages.warning(request, 'Pending bookings and bookings with a pending refund cannot be archived. Select an eligible past, cancelled, or rejected booking.')
+
+        return redirect(
+            f"{reverse('bookings:admin_bookings_list')}?category={request.GET.get('category', 'ALL')}"
+            f"&status={request.GET.get('status', 'PENDING')}&view=active"
+        )
+
+    if request.method == 'POST' and request.POST.get('action') == 'restore_selected':
+        selected_ids = request.POST.getlist('booking_ids')
+        restored_count = Booking.objects.filter(
+            is_archived=True,
+            id__in=selected_ids,
+        ).update(is_archived=False)
+        if restored_count:
+            messages.success(request, f'{restored_count} booking(s) restored successfully.')
+        else:
+            messages.warning(request, 'Select at least one archived booking to restore.')
+
+        return redirect(
+            f"{reverse('bookings:admin_bookings_list')}?category={request.GET.get('category', 'ALL')}"
+            f"&status={request.GET.get('status', 'PENDING')}&view=archived"
+        )
+
+    status_filter = request.GET.get('status', 'PENDING')
     category_filter = request.GET.get('category', 'ALL')
-
-    # ============================================================
-    # GET BOOKINGS
-    # ============================================================
 
     bookings_qs = (
         Booking.objects
-        .select_related(
-            'member',
-            'amenity'
-        )
-        .order_by(
-            '-booking_date',
-            '-date_requested'
-        )
+        .filter(is_archived=viewing_archived)
+        .select_related('member', 'amenity')
+        .order_by('-booking_date', '-date_requested')
     )
 
-    # ============================================================
-    # FILTER BY CATEGORY
-    # ============================================================
-
     if category_filter != 'ALL':
-        bookings_qs = bookings_qs.filter(
-            amenity__category=category_filter
-        )
-
-    # ============================================================
-    # VALID BOOKING STATUSES
-    # ============================================================
+        bookings_qs = bookings_qs.filter(amenity__category=category_filter)
 
     valid_statuses = {
         BookingStatus.PENDING,
@@ -1151,46 +1198,34 @@ def admin_bookings_list(request):
         BookingStatus.REJECTED,
         BookingStatus.CANCELLED,
     }
-
-    # ============================================================
-    # FILTER BY STATUS
-    # ============================================================
-
     if status_filter != 'ALL':
-
         if status_filter not in valid_statuses:
             status_filter = 'PENDING'
+        bookings_qs = bookings_qs.filter(status=status_filter)
 
-        bookings_qs = bookings_qs.filter(
-            status=status_filter
-        )
+    paginator = Paginator(bookings_qs, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
 
-    # ============================================================
-    # PAGINATION
-    # ============================================================
-
-    paginator = Paginator(
-        bookings_qs,
-        10
-    )
-
-    page_obj = paginator.get_page(
-        request.GET.get('page')
-    )
-    # ============================================================
-    # DETERMINE WHICH BOOKINGS CAN BE REFUNDED
-    # ============================================================
-
+    today = timezone.localdate()
+    now_time = timezone.localtime().time()
     for booking in page_obj:
-
-        booking.can_refund = (
-            get_booking_refund_target(booking)
-            > Decimal("0.00")
+        booking.can_archive = (
+            viewing_archived
+            or (
+                booking.status != BookingStatus.PENDING
+                and booking.deposit_status != 'PENDING'
+                and (
+                    booking.status in [BookingStatus.CANCELLED, BookingStatus.REJECTED]
+                    or booking.booking_date < today
+                    or (
+                        booking.booking_date == today
+                        and booking.end_time is not None
+                        and booking.end_time <= now_time
+                    )
+                )
+            )
         )
-
-    # ============================================================
-    # RETURN ADMIN BOOKING LIST
-    # ============================================================
+        booking.can_refund = get_booking_refund_target(booking) > Decimal('0.00')
 
     return render(
         request,
@@ -1198,29 +1233,16 @@ def admin_bookings_list(request):
         {
             'bookings': page_obj,
             'page_obj': page_obj,
-
             'status_choices': [
-                (
-                    BookingStatus.PENDING,
-                    'Pending Approval'
-                ),
-                (
-                    BookingStatus.APPROVED,
-                    'Approved'
-                ),
-                (
-                    BookingStatus.REJECTED,
-                    'Rejected'
-                ),
-                (
-                    BookingStatus.CANCELLED,
-                    'Cancelled'
-                ),
+                (BookingStatus.PENDING, 'Pending Approval'),
+                (BookingStatus.APPROVED, 'Approved'),
+                (BookingStatus.REJECTED, 'Rejected'),
+                (BookingStatus.CANCELLED, 'Cancelled'),
             ],
-
             'status_filter': status_filter,
             'category_filter': category_filter,
-        }
+            'viewing_archived': viewing_archived,
+        },
     )
 
 

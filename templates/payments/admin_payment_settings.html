@@ -48,12 +48,7 @@
               <div class="text-danger small mt-1">{{ form.monthly_due_rate_per_sqm.errors.0 }}</div>
             {% endif %}
           </div>
-          <label class="form-label fw-semibold">Instructions for Members <span class="text-muted fw-normal">(optional)</span></label>
-          {{ form.additional_instructions }}
-          <div class="form-text">These instructions will appear on the payment submission page visible to all members.</div>
-          {% if form.additional_instructions.errors %}
-            <div class="text-danger small mt-1">{{ form.additional_instructions.errors.0 }}</div>
-          {% endif %}
+         
         </div>
       </div>
 

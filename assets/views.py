@@ -58,6 +58,58 @@ def admin_required(view_func):
     return wrapper
 
 
+def auto_cancel_overdue_borrow_requests():
+    """Cancel pending borrow requests on/after their requested borrow date.
+
+    Called from member/admin borrow-request pages. Status changes first, so each
+    request is notified only once even if both pages are visited later.
+    """
+    today = timezone.localdate()
+    overdue_requests = list(
+        BorrowRequest.objects.select_related('member', 'asset').filter(
+            status=BorrowStatus.PENDING,
+            borrow_date__lte=today,
+            is_archived=False,
+        )
+    )
+
+    for borrow_request in overdue_requests:
+        borrow_request.status = BorrowStatus.CANCELLED
+        borrow_request.admin_remarks = (
+            (borrow_request.admin_remarks + "\n\n") if borrow_request.admin_remarks else ""
+        ) + "Automatically cancelled because it was not approved by the borrow date."
+        borrow_request.save(update_fields=['status', 'admin_remarks'])
+
+        Activity.objects.create(
+            user=borrow_request.member,
+            activity_type='ASSET',
+            title='Borrow Request Automatically Cancelled',
+            description=(
+                f"Your request to borrow {borrow_request.asset.name} "
+                f"({borrow_request.quantity_requested} unit(s)) was automatically "
+                f"cancelled because it was not approved by {borrow_request.borrow_date:%b %d, %Y}."
+            ),
+            status='Cancelled',
+        )
+
+        notify_user(
+            borrow_request.member,
+            "Borrow request automatically cancelled",
+            f"Your request to borrow {borrow_request.asset.name} was automatically "
+            f"cancelled because it was not approved by the borrow date "
+            f"({borrow_request.borrow_date:%b %d, %Y}).",
+            '/assets/my-requests/',
+        )
+        notify_admins(
+            "Pending borrow request automatically cancelled",
+            f"The request from {borrow_request.member.get_full_name() or borrow_request.member.username} "
+            f"for {borrow_request.asset.name} was automatically cancelled because it "
+            f"was not approved by the borrow date ({borrow_request.borrow_date:%b %d, %Y}).",
+            '/assets/admin/borrow-requests/?status=CANCELLED',
+        )
+
+
+
 # Asset List
 @login_required
 def asset_list(request):
@@ -269,41 +321,74 @@ def borrow_request_submit(request, asset_id):
     )
 
 
+def _borrow_request_can_archive(req):
+    """Cancelled requests can be archived; other terminal requests must have settled fees."""
+    # A cancelled request was never approved/fulfilled, so its pending fee/deposit
+    # must not block archiving. Do not alter the fee or payment records themselves.
+    if req.status == BorrowStatus.CANCELLED:
+        return True
+
+    if req.status in (BorrowStatus.PENDING, BorrowStatus.APPROVED):
+        return False
+    if req.fee_status == FeeStatus.PENDING:
+        return False
+    if req.fee_type == FeeType.SECURITY_DEPOSIT and req.fee_status == FeeStatus.PAID:
+        return False
+    return req.status in (BorrowStatus.REJECTED, BorrowStatus.RETURNED)
+
+
 # My Borrow Requests
 @login_required
 def my_borrow_requests(request):
+    auto_cancel_overdue_borrow_requests()
+    viewing_archived = request.GET.get('view') == 'archived'
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        ids = request.POST.getlist('borrow_request_ids')
+        owned_requests = BorrowRequest.objects.filter(member=request.user, id__in=ids)
+        changed = 0
+
+        if action == 'archive_selected' and not viewing_archived:
+            for req in owned_requests.filter(is_archived=False).select_related('asset'):
+                if _borrow_request_can_archive(req):
+                    req.is_archived = True
+                    req.save(update_fields=['is_archived'])
+                    changed += 1
+            if changed:
+                messages.success(request, f'{changed} borrow request(s) archived. Their payment and fee records were not changed.')
+            else:
+                messages.warning(request, 'No selected requests are eligible to archive. Pending/approved requests and unsettled deposits cannot be archived.')
+        elif action == 'restore_selected' and viewing_archived:
+            changed = owned_requests.filter(is_archived=True).update(is_archived=False)
+            if changed:
+                messages.success(request, f'{changed} borrow request(s) restored.')
+            else:
+                messages.warning(request, 'No archived requests were selected.')
+        else:
+            messages.error(request, 'Invalid archive action.')
+        return redirect(f"assets:my_borrow_requests" + ('?view=archived' if viewing_archived else ''))
+
     my_requests_qs = BorrowRequest.objects.filter(
-        member=request.user
-    )
+        member=request.user, is_archived=viewing_archived
+    ).select_related('asset').order_by('-date_requested')
 
-    paginator = Paginator(
-        my_requests_qs,
-        10
-    )
-
-    page_obj = paginator.get_page(
-        request.GET.get('page')
-    )
+    paginator = Paginator(my_requests_qs, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
 
     for req in page_obj:
+        req.can_archive = _borrow_request_can_archive(req)
         req.payment_due = Due.objects.filter(
             member=request.user,
             due_type=DueType.OTHER,
-            description=(
-                f"Asset borrowing payment - "
-                f"{req.asset.name} - "
-                f"Borrow Request #{req.id}"
-            ),
+            description=(f"Asset borrowing payment - {req.asset.name} - Borrow Request #{req.id}"),
             is_paid=False,
         ).first()
 
     return render(
         request,
         'assets/my_borrow_requests.html',
-        {
-            'borrow_requests': page_obj,
-            'page_obj': page_obj,
-        }
+        {'borrow_requests': page_obj, 'page_obj': page_obj, 'viewing_archived': viewing_archived}
     )
 
 # Damage Report
@@ -507,40 +592,54 @@ def admin_asset_delete(
 # Admin Borrow Requests
 @admin_required
 def admin_borrow_requests(request):
-    status_filter = request.GET.get(
-        'status',
-        ''
-    )
+    auto_cancel_overdue_borrow_requests()
+    status_filter = request.GET.get('status', '')
+    viewing_archived = request.GET.get('view') == 'archived'
 
-    requests = BorrowRequest.objects.select_related(
-        'member',
-        'asset'
-    )
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        ids = request.POST.getlist('borrow_request_ids')
+        selected = BorrowRequest.objects.filter(id__in=ids)
+        changed = 0
 
+        if action == 'archive_selected' and not viewing_archived:
+            for req in selected.filter(is_archived=False).select_related('asset', 'member'):
+                if _borrow_request_can_archive(req):
+                    req.is_archived = True
+                    req.save(update_fields=['is_archived'])
+                    changed += 1
+            if changed:
+                messages.success(request, f'{changed} borrow request(s) archived. Payment and fee records remain unchanged.')
+            else:
+                messages.warning(request, 'No selected requests are eligible to archive. Pending/approved requests and unsettled deposits cannot be archived.')
+        elif action == 'restore_selected' and viewing_archived:
+            changed = selected.filter(is_archived=True).update(is_archived=False)
+            if changed:
+                messages.success(request, f'{changed} borrow request(s) restored.')
+            else:
+                messages.warning(request, 'No archived requests were selected.')
+        else:
+            messages.error(request, 'Invalid archive action.')
+        suffix = f'?status={status_filter}&view={"archived" if viewing_archived else "active"}'
+        return redirect('/assets/admin/borrow-requests/' + suffix)
+
+    requests_qs = BorrowRequest.objects.select_related('member', 'asset').filter(is_archived=viewing_archived)
     if status_filter:
-        requests = requests.filter(
-            status=status_filter
-        )
+        requests_qs = requests_qs.filter(status=status_filter)
 
-    paginator = Paginator(
-        requests,
-        10
-    )
-
-    page_obj = paginator.get_page(
-        request.GET.get('page')
-    )
+    paginator = Paginator(requests_qs.order_by('-date_requested'), 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    for req in page_obj:
+        req.can_archive = _borrow_request_can_archive(req)
 
     return render(
         request,
         'assets/admin_borrow_requests.html',
         {
-            'borrow_requests': page_obj,
-            'page_obj': page_obj,
+            'borrow_requests': page_obj, 'page_obj': page_obj,
             'status_choices': [(choice.value, choice.label) for choice in BorrowStatus],
-            'selected_status': status_filter,
-            'FeeStatus': FeeStatus,
-            'FeeType': FeeType,
+            'selected_status': status_filter, 'FeeStatus': FeeStatus, 'FeeType': FeeType,
+            'viewing_archived': viewing_archived,
         }
     )
 
@@ -840,11 +939,12 @@ def admin_refund_deposit(
     if request.method != 'POST':
         return redirect('assets:admin_borrow_requests')
 
-    # Damage Report Check
-    if hasattr(borrow_request, 'damage_report'):
+    # Hard backend safeguard: a deposit must never be refunded while a
+    # damage report exists, even if someone submits the refund URL directly.
+    if getattr(borrow_request, 'damage_report', None) is not None:
         messages.error(
             request,
-            "This deposit cannot be returned while a damage report is filed."
+            "This deposit cannot be refunded because a damage report is filed."
         )
         return redirect('assets:admin_borrow_requests')
 

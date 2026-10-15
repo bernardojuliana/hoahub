@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Payment Submissions{% endblock %}
+{% block title %}PayMongo Payment History & Refunds{% endblock %}
 
 {% block content %}
 
@@ -9,11 +9,11 @@
     <div>
         <h3 class="fw-bold mb-0">
             <i class="bi bi-receipt me-2 text-primary"></i>
-            Payment Submissions
+            PayMongo Payment History & Refunds
         </h3>
 
         <p class="text-muted small mb-0">
-            Review uploaded payment proofs
+            View PayMongo payment records and manage eligible deposit refunds
         </p>
     </div>
 
@@ -23,11 +23,11 @@
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a href="{% url 'payments:admin_payments_list' %}{% if status_filter %}?status={{ status_filter }}{% endif %}"
        class="btn btn-sm {% if not show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
-        <i class="bi bi-receipt me-1"></i>Active Submissions
+        <i class="bi bi-receipt me-1"></i>Active Payments
     </a>
     <a href="{% url 'payments:admin_payments_list' %}?view=archived{% if status_filter %}&status={{ status_filter }}{% endif %}"
        class="btn btn-sm {% if show_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
-        <i class="bi bi-archive me-1"></i>Archived Submissions
+        <i class="bi bi-archive me-1"></i>Archived Payments
     </a>
 </div>
 
@@ -107,14 +107,14 @@
             class="btn btn-sm btn-primary"
             hidden
             disabled
-            onclick="return confirm('{% if show_archived %}Restore selected payment submissions?{% else %}Archive selected payment submissions?{% endif %}')">
+            onclick="return confirm('{% if show_archived %}Restore selected payments?{% else %}Archive selected payments?{% endif %}')">
         <i class="bi {% if show_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
         {% if show_archived %}Restore Selected{% else %}Archive Selected{% endif %}
     </button>
 </form>
 
 <!-- ============================================================
-     PAYMENT SUBMISSIONS TABLE
+     PAYMONGO PAYMENT HISTORY TABLE
 ============================================================ -->
 
 <div class="card border-0 shadow-sm">
@@ -171,7 +171,7 @@
 
                     <tr>
 
-                        <td><input type="checkbox" class="submission-checkbox" name="payment_ids" value="{{ payment.id }}" form="submission-archive-form" aria-label="Select submission {{ payment.id }}"></td>
+                        <td><input type="checkbox" class="submission-checkbox" name="payment_ids" value="{{ payment.id }}" form="submission-archive-form" aria-label="Select payment {{ payment.id }}"></td>
 <!-- MEMBER -->
 
                         <td class="fw-semibold">
@@ -217,7 +217,7 @@
                         </td>
 
 
-                        <!-- PROOF -->
+                        <!-- PAYMENT SOURCE / PROOF -->
 
                         <td>
 
@@ -276,76 +276,12 @@
 
                         <td class="text-center">
 
-                            <!-- VERIFY / REJECT -->
-
-                            {% if payment.status == 'PENDING' %}
-
-                                <div class="d-flex gap-1 justify-content-center">
-
-
-                                    <!-- VERIFY -->
-
-                                    <form
-                                        method="post"
-                                        action="{% url 'payments:admin_verify_payment' payment.id %}"
-                                    >
-
-                                        {% csrf_token %}
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-success btn-sm"
-                                            title="Verify payment"
-                                            onclick="return confirm('Verify this payment?');"
-                                        >
-
-                                            <i class="bi bi-check-lg"></i>
-
-                                        </button>
-
-                                    </form>
-
-
-                                    <!-- REJECT -->
-
-                                    <form
-                                        method="post"
-                                        action="{% url 'payments:admin_reject_payment' payment.id %}"
-                                        onsubmit="return rejectPayment(this);"
-                                    >
-
-                                        {% csrf_token %}
-
-                                        <input
-                                            type="hidden"
-                                            name="admin_remarks"
-                                            value=""
-                                        >
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-danger btn-sm"
-                                            title="Reject payment"
-                                        >
-
-                                            <i class="bi bi-x-lg"></i>
-
-                                        </button>
-
-                                    </form>
-
-
-                                </div>
-
-                            {% endif %}
 
 
                             <!-- ====================================================
                                  REFUND BUTTON
                             ==================================================== -->
-
                             {% if payment.can_refund %}
-
                                 <div
                                     class="
                                         {% if payment.status == 'PENDING' %}
@@ -353,22 +289,16 @@
                                         {% endif %}
                                     "
                                 >
-
                                     <button
                                         type="button"
                                         class="btn btn-outline-success btn-sm"
                                         data-bs-toggle="modal"
                                         data-bs-target="#refundPaymentModal{{ payment.id }}"
                                     >
-
                                         <i class="bi bi-arrow-return-left me-1"></i>
-
                                         Refund
-
                                     </button>
-
                                 </div>
-
                             {% endif %}
 
 
@@ -622,13 +552,13 @@
 
 
         <h5 class="mt-3">
-            No payment submissions found
+            No payments found
         </h5>
 
 
         <p class="text-muted mb-0">
 
-            {% if show_archived %}No archived payment submissions match the current filter.{% else %}No active payment submissions match the current filter.{% endif %}
+            {% if show_archived %}No archived payments match the current filter.{% else %}No active payments match the current filter.{% endif %}
 
         </p>
 
@@ -788,28 +718,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // Keep the bulk action hidden on initial page load until something is selected.
     updateBulkActionVisibility();
 });
-
-function rejectPayment(form) {
-
-    const reason = prompt(
-        'Why reject this payment?'
-    );
-
-    if (!reason || !reason.trim()) {
-        return false;
-    }
-
-    const remarksInput =
-        form.querySelector('[name="admin_remarks"]');
-
-    if (remarksInput) {
-        remarksInput.value = reason.trim();
-    }
-
-    return confirm(
-        'Reject this payment?'
-    );
-}
 
 </script>
 

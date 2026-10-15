@@ -45,6 +45,35 @@
   </a>
 </div>
 
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2" role="group" aria-label="Booking view">
+    <a href="{% url 'bookings:my_bookings' %}"
+       class="btn btn-sm {% if not viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-calendar-check me-1"></i>Active Bookings
+    </a>
+    <a href="{% url 'bookings:my_bookings' %}?view=archived"
+       class="btn btn-sm {% if viewing_archived %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      <i class="bi bi-archive me-1"></i>Archived Bookings
+    </a>
+  </div>
+
+  {% if bookings %}
+  <form method="post" action="{% url 'bookings:my_bookings' %}{% if viewing_archived %}?view=archived{% endif %}"
+        id="bookingArchiveForm" class="d-flex align-items-center gap-2">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{% if viewing_archived %}restore_selected{% else %}archive_selected{% endif %}">
+    <button type="submit" id="archiveSelectedBtn"
+            class="btn btn-sm btn-primary d-none"
+            disabled
+            onclick="return confirm('{% if viewing_archived %}Restore selected bookings?{% else %}Archive selected bookings?{% endif %}');">
+      <i class="bi {% if viewing_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
+      {% if viewing_archived %}Restore Selected{% else %}Archive Selected{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<div id="bookingArchiveFormAnchor" class="d-none"></div>
 
 {# ========================================================= #}
 {# PAYMENT CARD                                               #}
@@ -127,7 +156,14 @@
 
         <thead class="table-light">
           <tr>
-            <th>Amenity</th>
+            <th style="width:42px;">
+              <input type="checkbox"
+                     class="form-check-input"
+                     id="selectAllBookings"
+                     aria-label="Select all selectable bookings"
+                     title="Select all">
+            </th>
+            <th>Booking</th>
             <th>Date</th>
             <th>Time</th>
             <th>Purpose</th>
@@ -144,6 +180,17 @@
           {% for booking in bookings %}
 
           <tr>
+            <td>
+              {% if viewing_archived %}
+                <input type="checkbox" class="form-check-input booking-select" name="booking_ids"
+                       value="{{ booking.id }}" aria-label="Select booking {{ booking.amenity.name }}">
+              {% elif booking.can_archive %}
+                <input type="checkbox" class="form-check-input booking-select" name="booking_ids"
+                       value="{{ booking.id }}" aria-label="Select past booking {{ booking.amenity.name }}">
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
 
             <td class="fw-semibold">
               {{ booking.amenity.name }}
@@ -304,6 +351,9 @@
 
             <td>
 
+              {% if viewing_archived %}
+                <span class="badge bg-secondary"><i class="bi bi-archive me-1"></i>Archived</span>
+              {% else %}
               {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
 
                 <a
@@ -356,6 +406,7 @@
                 <span class="text-muted small">—</span>
 
               {% endif %}
+              {% endif %}
 
             </td>
 
@@ -381,10 +432,10 @@
 
     <i class="bi bi-calendar text-muted" style="font-size:3rem;"></i>
 
-    <h5 class="mt-3">No bookings yet</h5>
+    <h5 class="mt-3">{% if viewing_archived %}No archived bookings{% else %}No bookings yet{% endif %}</h5>
 
     <p class="text-muted">
-      You haven't made any reservation requests.
+      {% if viewing_archived %}You haven't archived any bookings yet.{% else %}You haven't made any reservation requests.{% endif %}
     </p>
 
     <a
@@ -402,5 +453,65 @@
 
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const archiveForm = document.getElementById('bookingArchiveForm');
+  const actionButton = document.getElementById('archiveSelectedBtn');
+  const checkboxes = Array.from(document.querySelectorAll('.booking-select'));
+  const selectAll = document.getElementById('selectAllBookings');
+
+  if (!archiveForm || !actionButton || !checkboxes.length) {
+    if (selectAll) selectAll.disabled = true;
+    return;
+  }
+
+  function updateArchiveButton() {
+    const selectedCount = checkboxes.filter(function (checkbox) {
+      return checkbox.checked;
+    }).length;
+    actionButton.classList.toggle('d-none', selectedCount === 0);
+    actionButton.disabled = selectedCount === 0;
+
+    if (selectAll) {
+      const checkedCount = checkboxes.filter(function (checkbox) {
+        return checkbox.checked;
+      }).length;
+      selectAll.checked = checkedCount > 0 && checkedCount === checkboxes.length;
+      selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    }
+  }
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function () {
+      checkboxes.forEach(function (checkbox) {
+        checkbox.checked = selectAll.checked;
+      });
+      updateArchiveButton();
+    });
+  }
+
+  checkboxes.forEach(function (checkbox) {
+    checkbox.addEventListener('change', updateArchiveButton);
+  });
+
+  archiveForm.addEventListener('submit', function (event) {
+    const selected = document.querySelectorAll('.booking-select:checked');
+    if (!selected.length) {
+      event.preventDefault();
+      return;
+    }
+
+    archiveForm.querySelectorAll('input[name="booking_ids"]').forEach(el => el.remove());
+    selected.forEach(function (checkbox) {
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'booking_ids';
+      hidden.value = checkbox.value;
+      archiveForm.appendChild(hidden);
+    });
+  });
+});
+</script>
 
 {% endblock %}

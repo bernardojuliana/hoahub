@@ -7,15 +7,14 @@ WHY IT EXISTS: Keeps all payment-related URLs organized in one place
 Routes defined here:
   Member:
     /payments/                    → my dues and payment history
-    /payments/submit/<due_id>/    → submit proof of payment for a due
+    /payments/pay/<due_id>/       → start PayMongo checkout for a due
+    /payments/pay-advance/        → start PayMongo checkout for multiple dues
 
   Admin:
     /payments/admin/dues/           → all dues list
     /payments/admin/dues/create/    → create a new due
     /payments/admin/dues/delete/1/  → delete a due
-    /payments/admin/submissions/    → all payment submissions
-    /payments/admin/verify/1/       → verify a payment
-    /payments/admin/reject/1/       → reject a payment
+    /payments/admin/submissions/    → payment history and eligible refunds
 """
 
 from django.urls import path
@@ -43,7 +42,6 @@ urlpatterns = [
         views.monthly_dues_reminder,
         name='monthly_dues_reminder'
     ),
-    path('submit/<int:due_id>/',      views.payment_submit,  name='payment_submit'),
     path('pay/<int:due_id>/', views.paymongo_checkout, name='paymongo_checkout'),
     path(
         'pay-advance/',
@@ -79,8 +77,6 @@ urlpatterns = [
 
     path('admin/dues/delete/<int:due_id>/',     views.admin_due_delete,     name='admin_due_delete'),
     path('admin/submissions/',                  views.admin_payments_list,  name='admin_payments_list'),
-    path('admin/verify/<int:payment_id>/',      views.admin_verify_payment,  name='admin_verify_payment'),
-    path('admin/reject/<int:payment_id>/',      views.admin_reject_payment,  name='admin_reject_payment'),
     path('admin/refund/<int:payment_id>/',      views.admin_refund_payment,  name='admin_refund_payment'),
     path('admin/settings/',                     views.admin_payment_settings, name='admin_payment_settings'),
 ]
