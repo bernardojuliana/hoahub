@@ -1391,32 +1391,36 @@ def paymongo_webhook(request):
         except (InvalidOperation, ValueError):
             amount = None
 
-        pending_qs = (
-            PayMongoTransaction.objects
-            .select_for_update()
-            .filter(status=PayMongoTransactionStatus.PENDING)
-            .select_related("member", "due")
-            .order_by("-date_created")
-        )
+        
+        # Match payment.paid to an existing local transaction.
+        transaction = None
 
-        # Do not guess which member paid. For payment.paid we need an
-        # exact amount and billing email, and we only accept the match when
-        # exactly one pending transaction qualifies.
-        if amount is not None and payment_email:
-            pending_matches = list(
-                pending_qs
-                .filter(
-                    amount=amount,
-                    member__email__iexact=payment_email
-                )[:2]
-            )
+        if payment_id:
             transaction = (
-                pending_matches[0]
-                if len(pending_matches) == 1
-                else None
+                PayMongoTransaction.objects
+                .select_for_update()
+                .filter(payment_id=payment_id)
+                .select_related("member", "due")
+                .first()
             )
-        else:
-            transaction = None
+
+        # Fallback: match only one pending transaction by exact amount
+        # and billing email. Never guess when multiple transactions match.
+        if transaction is None and amount is not None and payment_email:
+            pending_matches = list(
+                PayMongoTransaction.objects
+                .select_for_update()
+                .filter(
+                    status=PayMongoTransactionStatus.PENDING,
+                    amount=amount,
+                    member__email__iexact=payment_email,
+                )
+                .select_related("member", "due")
+                .order_by("-date_created")[:2]
+            )
+
+            if len(pending_matches) == 1:
+                transaction = pending_matches[0]
 
         if transaction:
             checkout_id = transaction.checkout_session_id
@@ -1427,13 +1431,19 @@ def paymongo_webhook(request):
             event_type,
             payment_id,
             "matched_transaction=",
-            transaction.id if transaction else None
+            transaction.id if transaction else None,
+            "transaction_status=",
+            transaction.status if transaction else None,
         )
 
     if not transaction:
         print(
             "PAYMONGO PAYMENT: Transaction not found",
-            checkout_id or payment_id
+            checkout_id or payment_id,
+        )
+        return JsonResponse(
+            {"received": True, "matched": False},
+            status=200,
         )
 
         # Acknowledge the webhook so PayMongo does not repeatedly retry an
@@ -1442,10 +1452,9 @@ def paymongo_webhook(request):
             {"received": True, "matched": False},
             status=200
         )
-
-    
-    # Prevent duplicate processing, but repair dues if the transaction
-    # was already marked PAID before the dues were updated.
+        
+    # Prevent duplicate processing while repairing payment records
+    # if the transaction was marked PAID before processing completed.
     if transaction.status == PayMongoTransactionStatus.PAID:
         if not transaction.payment_id and payment_id:
             transaction.payment_id = payment_id
@@ -1456,7 +1465,27 @@ def paymongo_webhook(request):
         if not covered_dues:
             covered_dues = [transaction.due]
 
+        is_advance_payment = bool(transaction.covered_dues.exists())
+        checkout_reference = (
+            transaction.reference_number or checkout_id or ""
+        )[:100]
+
         for covered_due in covered_dues:
+            Payment.objects.get_or_create(
+                due=covered_due,
+                member=transaction.member,
+                reference_number=checkout_reference,
+                defaults={
+                    "amount_paid": (
+                        covered_due.amount
+                        if is_advance_payment
+                        else transaction.amount
+                    ),
+                    "status": PaymentStatus.VERIFIED,
+                    "date_reviewed": timezone.now(),
+                },
+            )
+
             if not covered_due.is_paid:
                 covered_due.is_paid = True
                 covered_due.save(update_fields=["is_paid"])
@@ -1629,18 +1658,19 @@ def paymongo_webhook(request):
         booking_date = booking_match.group(2)
         booking_time = booking_match.group(3)
 
+        
         booking = (
             Booking.objects
             .filter(
                 member=transaction.member,
                 amenity__name=amenity_name,
                 booking_date=booking_date,
-                total_fee=transaction.amount,
                 deposit_status='NOT_REQUIRED',
             )
             .order_by('-id')
             .first()
         )
+
 
         print(
             "BOOKING PAYMENT MATCH:",
