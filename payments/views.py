@@ -1248,9 +1248,19 @@ def paymongo_webhook(request):
 
         for candidate in candidate_bookings:
 
-            if candidate.total_fee != paymongo_transaction.amount:
+            expected_description = (
+                f"Amenity booking: "
+                f"{candidate.amenity.name} "
+                f"on "
+                f"{candidate.booking_date} "
+                f"({candidate.time_range_display()})"
+            )
+
+            if due.description != expected_description:
                 continue
 
+            booking = candidate
+            break
             expected_description = (
                 f"Amenity booking: "
                 f"{candidate.amenity.name} "
