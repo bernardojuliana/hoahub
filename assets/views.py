@@ -59,26 +59,32 @@ def admin_required(view_func):
 
 
 def auto_cancel_overdue_borrow_requests():
-    """Cancel pending borrow requests on/after their requested borrow date.
+    """Cancel pending borrow requests starting the day after their borrow date."""
 
-    Called from member/admin borrow-request pages. Status changes first, so each
-    request is notified only once even if both pages are visited later.
-    """
     today = timezone.localdate()
-    overdue_requests = list(
-        BorrowRequest.objects.select_related('member', 'asset').filter(
-            status=BorrowStatus.PENDING,
-            borrow_date__lte=today,
-            is_archived=False,
-        )
+
+    overdue_requests = BorrowRequest.objects.select_related(
+        'member', 'asset'
+    ).filter(
+        status=BorrowStatus.PENDING,
+        borrow_date__lt=today,
+        is_archived=False,
     )
 
     for borrow_request in overdue_requests:
         borrow_request.status = BorrowStatus.CANCELLED
+
         borrow_request.admin_remarks = (
-            (borrow_request.admin_remarks + "\n\n") if borrow_request.admin_remarks else ""
-        ) + "Automatically cancelled because it was not approved by the borrow date."
-        borrow_request.save(update_fields=['status', 'admin_remarks'])
+            (borrow_request.admin_remarks + "\n\n")
+            if borrow_request.admin_remarks else ""
+        ) + (
+            "Automatically cancelled because it was still pending "
+            "the day after the borrow date."
+        )
+
+        borrow_request.save(
+            update_fields=['status', 'admin_remarks']
+        )
 
         Activity.objects.create(
             user=borrow_request.member,
@@ -86,8 +92,10 @@ def auto_cancel_overdue_borrow_requests():
             title='Borrow Request Automatically Cancelled',
             description=(
                 f"Your request to borrow {borrow_request.asset.name} "
-                f"({borrow_request.quantity_requested} unit(s)) was automatically "
-                f"cancelled because it was not approved by {borrow_request.borrow_date:%b %d, %Y}."
+                f"({borrow_request.quantity_requested} unit(s)) was "
+                f"automatically cancelled on {today:%b %d, %Y} "
+                f"because it was not approved by the borrow date "
+                f"({borrow_request.borrow_date:%b %d, %Y})."
             ),
             status='Cancelled',
         )
@@ -95,20 +103,23 @@ def auto_cancel_overdue_borrow_requests():
         notify_user(
             borrow_request.member,
             "Borrow request automatically cancelled",
-            f"Your request to borrow {borrow_request.asset.name} was automatically "
-            f"cancelled because it was not approved by the borrow date "
+            f"Your request to borrow {borrow_request.asset.name} "
+            f"was automatically cancelled because it was still pending "
+            f"the day after the borrow date "
             f"({borrow_request.borrow_date:%b %d, %Y}).",
             '/assets/my-requests/',
         )
+
         notify_admins(
             "Pending borrow request automatically cancelled",
-            f"The request from {borrow_request.member.get_full_name() or borrow_request.member.username} "
-            f"for {borrow_request.asset.name} was automatically cancelled because it "
-            f"was not approved by the borrow date ({borrow_request.borrow_date:%b %d, %Y}).",
+            f"The request from "
+            f"{borrow_request.member.get_full_name() or borrow_request.member.username} "
+            f"for {borrow_request.asset.name} was automatically "
+            f"cancelled because it was still pending the day after "
+            f"the borrow date ({borrow_request.borrow_date:%b %d, %Y}).",
             '/assets/admin/borrow-requests/?status=CANCELLED',
         )
-
-
+        
 
 # Asset List
 @login_required
