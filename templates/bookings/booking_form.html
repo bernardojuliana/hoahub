@@ -1488,12 +1488,7 @@ async function handleBookingSubmit(event) {
     return false;
   }
 
-  /*
-   * Keep the existing confirmation before submitting.
-   */
-  if (!confirm('Are you sure you want to submit this booking request?')) {
-    return false;
-  }
+  // Submission confirmation is handled by the Bootstrap confirmation modal.
   /*
    * In modal mode, submit through fetch so the iframe does not
    * navigate to the POST/redirect response. When Django accepts
@@ -1578,8 +1573,6 @@ async function handleBookingSubmit(event) {
 
 </script>
 
-{% endblock %}
-
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -1591,44 +1584,40 @@ document.addEventListener('DOMContentLoaded', function () {
     const confirmSubmitButton = document.getElementById('bookingConfirmSubmitButton');
     const confirmCancelButton = document.getElementById('bookingConfirmCancelButton');
 
-    if (!form || !submitButton || !submitModalElement || !cancelModalElement ||
-        !confirmSubmitButton || !confirmCancelButton || !openCancelButton || !window.bootstrap) {
+    if (!form || !submitButton || !openCancelButton || !submitModalElement ||
+        !cancelModalElement || !confirmSubmitButton || !confirmCancelButton ||
+        !window.bootstrap) {
+        console.error('Booking confirmation modal could not initialize.');
         return;
     }
 
-    const submitModal = bootstrap.Modal.getOrCreateInstance(submitModalElement);
-    const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+    const submitModal = window.bootstrap.Modal.getOrCreateInstance(submitModalElement);
+    const cancelModal = window.bootstrap.Modal.getOrCreateInstance(cancelModalElement);
 
-    // Show the complaint-style confirmation modal only after browser validation passes.
+    // Validate before opening the submission confirmation.
     submitButton.addEventListener('click', function (event) {
         event.preventDefault();
-
         if (!form.reportValidity()) return;
         if (window.validateBookingTimes && !window.validateBookingTimes()) return;
-
         submitModal.show();
     });
 
     confirmSubmitButton.addEventListener('click', function () {
         if (!form.reportValidity()) return;
         if (window.validateBookingTimes && !window.validateBookingTimes()) return;
-
         submitModal.hide();
-
-        // Use the existing submit handler so modal/iframe behavior remains intact.
         form.requestSubmit();
     });
 
-    if (openCancelButton) {
-        openCancelButton.addEventListener('click', function (event) {
-            event.preventDefault();
-            cancelModal.show();
-        });
-    }
+    // Open the cancellation confirmation from the form's Cancel button.
+    openCancelButton.addEventListener('click', function (event) {
+        event.preventDefault();
+        cancelModal.show();
+    });
 
+    // Only leave/close the booking form after explicit confirmation.
     confirmCancelButton.addEventListener('click', function () {
         cancelModal.hide();
-
         if (window.parent !== window) {
             window.parent.postMessage({ type: 'booking-cancel' }, window.location.origin);
         } else {
@@ -1637,3 +1626,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+
+{% endblock %}
