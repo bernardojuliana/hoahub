@@ -105,94 +105,72 @@ def dashboard_home(request):
         )
 
         
-        # Count active payment records that are eligible for the To Refund tab.
-        # Load related records in batches to avoid a query per payment row.
-        refundable_payment_rows = list(
+        # Match the active Payment Submissions > To Refund tab exactly.
+        # Count eligible Payment records (not Booking/BorrowRequest records).
+        pending_refunds = 0
+        refundable_payment_rows = (
             Payment.objects
             .filter(is_archived=False)
             .select_related('member', 'due')
             .order_by('-date_submitted')
         )
 
-        borrow_ids = set()
-        booking_keys = set()
-        parsed_payment_links = {}
-
-        borrow_pattern = re.compile(r"Borrow Request #(\d+)$")
-        booking_pattern = re.compile(
-            r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
-        )
-
         for payment in refundable_payment_rows:
-            description = (payment.due.description or '').strip() if payment.due else ''
+            due = payment.due
+            description = (due.description or '') if due else ''
             if not description:
                 continue
 
-            borrow_match = borrow_pattern.search(description)
+            borrow_match = re.search(
+                r"Borrow Request #(\d+)$",
+                description,
+            )
             if borrow_match:
-                borrow_id = int(borrow_match.group(1))
-                borrow_ids.add(borrow_id)
-                parsed_payment_links[payment.id] = ('borrow', borrow_id)
-                continue
-
-            booking_match = booking_pattern.match(description)
-            if booking_match:
-                amenity_name, booking_date, booking_time = booking_match.groups()
-                key = (payment.member_id, amenity_name, booking_date, booking_time)
-                booking_keys.add(key)
-                parsed_payment_links[payment.id] = ('booking', key)
-
-        borrow_requests = {
-            request_obj.id: request_obj
-            for request_obj in BorrowRequest.objects.filter(
-                id__in=borrow_ids,
-                fee_type='SECURITY_DEPOSIT',
-                fee_status=FeeStatus.PAID,
-                status=BorrowStatus.RETURNED,
-            ).prefetch_related('damage_report')
-        } if borrow_ids else {}
-
-        # Load candidate bookings once. Preserve the payment-list behavior:
-        # use the newest matching booking that has no refund reference.
-        candidate_bookings = list(
-            Booking.objects
-            .filter(
-                status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
-            )
-            .select_related('member', 'amenity')
-            .order_by('-id')
-        )
-        bookings_by_key = {}
-        for booking in candidate_bookings:
-            key = (
-                booking.member_id,
-                booking.amenity.name,
-                booking.booking_date.isoformat(),
-                booking.time_range_display(),
-            )
-            bookings_by_key.setdefault(key, []).append(booking)
-
-        pending_refunds = 0
-        for payment in refundable_payment_rows:
-            link = parsed_payment_links.get(payment.id)
-            if not link:
-                continue
-
-            link_type, link_value = link
-            if link_type == 'borrow':
-                borrow_request = borrow_requests.get(link_value)
+                borrow_request = (
+                    BorrowRequest.objects
+                    .filter(
+                        id=borrow_match.group(1),
+                        member=payment.member,
+                        fee_type="SECURITY_DEPOSIT",
+                        fee_status=FeeStatus.PAID,
+                        status="RETURNED",
+                    )
+                    .first()
+                )
                 if (
                     borrow_request
-                    and borrow_request.member_id == payment.member_id
                     and not hasattr(borrow_request, 'damage_report')
                     and not borrow_request.deposit_return_reference
                 ):
                     pending_refunds += 1
-                continue
+                    continue
 
-            matching_bookings = bookings_by_key.get(link_value, [])
-            if any(not booking.deposit_return_reference for booking in matching_bookings):
-                pending_refunds += 1
+            # Keep this pattern identical to attach_refund_details() in
+            # payments/views.py so the dashboard and tab classify the same rows.
+            booking_match = re.search(
+                r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
+                description,
+            )
+            if booking_match:
+                amenity_name, booking_date, booking_time = booking_match.groups()
+                bookings = (
+                    Booking.objects
+                    .filter(
+                        member=payment.member,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+                    )
+                    .select_related('amenity')
+                    .order_by('-id')
+                )
+                for booking in bookings:
+                    if (
+                        booking.time_range_display() == booking_time
+                        and not booking.deposit_return_reference
+                    ):
+                        pending_refunds += 1
+                        break
 
         pending_bookings = (
             Booking.objects.filter(
