@@ -27,6 +27,7 @@ from payments.models import (
 )
 from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
+from bookings.views import get_booking_refund_target
 from community.models import Announcement, AnnouncementStatus, Complaint, ComplaintStatus
 
 
