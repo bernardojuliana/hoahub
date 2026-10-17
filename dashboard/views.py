@@ -27,6 +27,7 @@ from payments.models import (
 )
 from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
+from bookings.views import get_booking_refund_target
 from community.models import Announcement, AnnouncementStatus, Complaint, ComplaintStatus
 
 
@@ -152,13 +153,20 @@ def dashboard_home(request):
                     status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
                 ).order_by('-id')
 
-                for booking in bookings:
-                    if (
-                        booking.time_range_display() == booking_time
-                        and not booking.deposit_return_reference
-                    ):
-                        pending_refunds += 1
-                        break
+                # Match the To Refund tab: use only the newest matching
+                # booking record, then apply its refund-reference check.
+                matching_booking = next(
+                    (
+                        booking for booking in bookings
+                        if booking.time_range_display() == booking_time
+                    ),
+                    None,
+                )
+                if (
+                    matching_booking
+                    and not matching_booking.deposit_return_reference
+                ):
+                    pending_refunds += 1
 
         pending_bookings = (
             Booking.objects.filter(
