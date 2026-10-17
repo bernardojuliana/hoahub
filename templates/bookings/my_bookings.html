@@ -267,6 +267,12 @@
                 </div>
 
 
+              {% elif booking.deposit_status == 'HELD' %}
+
+              <span class="badge bg-info text-dark">
+                  Deposit Required
+              </span>
+              
               {% elif booking.deposit_status == 'PENDING' %}
 
                 <span class="badge bg-warning text-dark">
