@@ -261,6 +261,21 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        const insertedBorrowForm = modalBody.querySelector("#borrowForm");
+        if (insertedBorrowForm) {
+          insertedBorrowForm.dataset.embeddedModal = "true";
+        }
+
+        // Move confirmation modals from the fetched form response into document.body.
+        // They are outside the form container, so they are not included in formContainer.outerHTML.
+        doc.querySelectorAll(
+          "#borrowSubmitConfirmModal, #borrowCancelConfirmModal"
+        ).forEach(function (oldModal) {
+          const existingModal = document.getElementById(oldModal.id);
+          if (existingModal) existingModal.remove();
+          document.body.appendChild(oldModal.cloneNode(true));
+        });
+
         // Run the existing form JavaScript
         doc.querySelectorAll("script").forEach(function (oldScript) {
 
@@ -277,27 +292,23 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
 
-        // Change Cancel into modal close
-        const cancelLink =
-          modalBody.querySelector('a[href*="asset_list"]');
+        // Listen for the custom confirmation modal's confirmed cancel action.
+        // The borrow form posts this message after the user clicks "Yes, Cancel".
+        window.addEventListener("message", function borrowCancelMessage(event) {
+          if (event.origin !== window.location.origin) return;
+          if (!event.data || event.data.type !== "borrow-cancel") return;
 
-        if (cancelLink) {
+          const cancelModal = document.getElementById("borrowCancelConfirmModal");
+          if (cancelModal && window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(cancelModal).hide();
+          }
 
-          cancelLink.removeAttribute("href");
+          if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modal).hide();
+          }
 
-          cancelLink.setAttribute("type", "button");
-
-          cancelLink.setAttribute(
-            "data-bs-dismiss",
-            "modal"
-          );
-
-          cancelLink.className =
-            "btn btn-outline-secondary";
-
-          cancelLink.textContent = "Cancel";
-
-        }
+          window.removeEventListener("message", borrowCancelMessage);
+        });
 
       })
 
@@ -321,6 +332,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
   modal.addEventListener("hidden.bs.modal", function () {
+    ["borrowSubmitConfirmModal", "borrowCancelConfirmModal"].forEach(function (id) {
+      const confirmationModal = document.getElementById(id);
+      if (confirmationModal) {
+        if (window.bootstrap && bootstrap.Modal) {
+          bootstrap.Modal.getOrCreateInstance(confirmationModal).dispose();
+        }
+        confirmationModal.remove();
+      }
+    });
 
     modalBody.innerHTML = `
       <div class="text-center py-5">

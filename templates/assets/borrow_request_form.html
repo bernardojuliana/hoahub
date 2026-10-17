@@ -522,8 +522,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (confirmCancelButton) {
         confirmCancelButton.addEventListener("click", function () {
             cancelModal.hide();
-            if (window.parent !== window) {
-                window.parent.postMessage(
+            if (form && form.dataset.embeddedModal === "true") {
+                window.postMessage(
                     { type: "borrow-cancel" },
                     window.location.origin
                 );
