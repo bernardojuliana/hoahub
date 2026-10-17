@@ -146,10 +146,11 @@
           <i class="bi bi-building me-2 text-primary"></i>{{ form_title }}
         </h5>
 
-        <form method="post"
+        <form id="amenityForm" method="post"
         enctype="multipart/form-data"
         action="?modal=1"
-        onsubmit="return confirmAmenitySubmit();">
+        data-modal-mode="{{ request.GET.modal|yesno:'true,false' }}"
+        data-list-url="{% url 'bookings:admin_amenity_list' %}">
           {% csrf_token %}
 
           <!-- Amenity Name -->
@@ -307,8 +308,9 @@
           <!-- Buttons -->
           <div class="d-flex gap-2">
             <button
-              type="submit"
+              type="button"
               class="btn btn-primary"
+              id="openAmenitySubmitConfirm"
             >
               <i class="bi bi-check-lg me-1"></i>
               Save Facility
@@ -318,7 +320,7 @@
             <button
               type="button"
               class="btn btn-outline-secondary"
-              onclick="return confirmAmenityCancel();"
+              id="openAmenityCancelConfirm"
             >
               Cancel
             </button>
@@ -326,7 +328,7 @@
             <a
               href="{% url 'bookings:admin_amenity_list' %}"
               class="btn btn-outline-secondary"
-              onclick="return confirmAmenityCancel();"
+              id="openAmenityCancelConfirm"
             >
               Cancel
             </a>
@@ -341,29 +343,115 @@
 </div>
 
 
-<script>
-function confirmAmenitySubmit() {
-    return confirm(
-        "Are you sure you want to submit changes?"
-    );
-}
+<!-- Custom confirmation modals (replaces browser confirm popups) -->
+<div class="modal fade" id="amenitySubmitConfirmModal" tabindex="-1"
+     aria-labelledby="amenitySubmitConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="amenitySubmitConfirmTitle">
+          <i class="bi bi-question-circle-fill text-primary me-2"></i>
+          Confirm Changes
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to save this facility?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmAmenitySubmit">
+          <i class="bi bi-check-lg me-1"></i> Yes, Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
-function confirmAmenityCancel() {
-    if (!confirm(
-        "Are you sure you want to cancel? Any information you entered will not be submitted."
-    )) {
-        return false;
+<div class="modal fade" id="amenityCancelConfirmModal" tabindex="-1"
+     aria-labelledby="amenityCancelConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="amenityCancelConfirmTitle">
+          <i class="bi bi-exclamation-circle-fill text-warning me-2"></i>
+          Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel? Any information you entered will not be saved.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-danger" id="confirmAmenityCancel">
+          Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('amenityForm');
+    const submitTrigger = document.getElementById('openAmenitySubmitConfirm');
+    const cancelTrigger = document.getElementById('openAmenityCancelConfirm');
+    const submitModalElement = document.getElementById('amenitySubmitConfirmModal');
+    const cancelModalElement = document.getElementById('amenityCancelConfirmModal');
+    const confirmSubmit = document.getElementById('confirmAmenitySubmit');
+    const confirmCancel = document.getElementById('confirmAmenityCancel');
+
+    if (!window.bootstrap || !submitModalElement || !cancelModalElement) {
+        return;
     }
 
-    window.parent.postMessage(
-        {
-            type: 'amenity-cancel'
-        },
-        window.location.origin
-    );
+    const submitModal = bootstrap.Modal.getOrCreateInstance(submitModalElement);
+    const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
 
-    return false;
-}
+    if (submitTrigger && form) {
+        submitTrigger.addEventListener('click', function () {
+            // Check required fields before showing the confirmation.
+            if (!form.reportValidity()) {
+                return;
+            }
+            submitModal.show();
+        });
+    }
+
+    if (confirmSubmit && form) {
+        confirmSubmit.addEventListener('click', function () {
+            submitModal.hide();
+            form.requestSubmit();
+        });
+    }
+
+    if (cancelTrigger) {
+        cancelTrigger.addEventListener('click', function (event) {
+            event.preventDefault();
+            cancelModal.show();
+        });
+    }
+
+    if (confirmCancel) {
+        confirmCancel.addEventListener('click', function () {
+            cancelModal.hide();
+
+            if (form && form.dataset.modalMode === 'true') {
+                window.parent.postMessage(
+                    { type: 'amenity-cancel' },
+                    window.location.origin
+                );
+            } else if (form && form.dataset.listUrl) {
+                window.location.href = form.dataset.listUrl;
+            }
+        });
+    }
+});
 </script>
 
 {% if modal_success %}
