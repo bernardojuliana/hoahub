@@ -10,21 +10,44 @@
   <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
   <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}" />
   <style>
-    html, body { height: 100%; margin: 0; }
-    body { display: flex; min-height: 100vh; background: #f0f2f5; }
-
-    .auth-image-panel {
-      flex: 1;
-      background: url("{% static 'HOA.png' %}") center center / cover no-repeat;
-      position: relative;
-      min-height: 100vh;
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
     }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+      background: #f0f2f5;
+    }
+
+    /* Same full-page background layout as login */
+    .auth-image-panel {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: url("{% static 'HOA.png' %}") center 18% / cover no-repeat;
+      z-index: 0;
+    }
+
     .auth-image-panel::after {
       content: '';
       position: absolute;
       inset: 0;
       background: rgba(15, 30, 55, 0.55);
     }
+
     .auth-image-panel .overlay-text {
       position: absolute;
       bottom: 2.5rem;
@@ -32,35 +55,140 @@
       z-index: 1;
       color: #fff;
     }
+
     .auth-image-panel .overlay-text h2 {
       font-size: 1.75rem;
       font-weight: 700;
       margin-bottom: 0.3rem;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
     }
+
     .auth-image-panel .overlay-text p {
       font-size: 0.9rem;
       opacity: 0.85;
       margin: 0;
     }
 
+    /* Fixed-size glass registration card, same width as login */
     .auth-form-panel {
-      width: 520px;
-      min-width: 380px;
+      box-sizing: border-box;
+      width: min(400px, calc(100vw - 28px));
+      min-width: 0;
+      height: min(650px, calc(100dvh - 28px));
+      max-height: calc(100dvh - 28px);
+      margin: auto;
+      padding: 1rem;
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding: 2rem;
-      background: #fff;
-      box-shadow: -4px 0 24px rgba(0,0,0,0.07);
+      position: relative;
+      z-index: 2;
+      overflow-x: hidden;
       overflow-y: auto;
-      max-height: 100vh;
-    }
-    .auth-form-inner { width: 100%; max-width: 460px; padding: 1rem 0; }
 
-    @media (max-width: 768px) {
-      .auth-image-panel { display: none; }
-      .auth-form-panel { width: 100%; min-width: 0; box-shadow: none; }
+      background: rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      border-radius: 22px;
+      box-shadow:
+        0 20px 55px rgba(8, 22, 45, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.55) transparent;
+    }
+
+    .auth-form-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .auth-form-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .auth-form-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 10px;
+    }
+
+    .auth-form-inner {
+      width: 100%;
+      max-width: 330px;
+      padding: 0.2rem 0;
+      margin: auto;
+    }
+
+    /* Compact controls to fit the same card footprint as login */
+    .auth-form-inner .text-center.mb-4 {
+      margin-bottom: 0.75rem !important;
+    }
+
+    .auth-form-inner .bi-person-plus-fill {
+      font-size: 2rem !important;
+    }
+
+    .auth-form-inner h4 {
+      font-size: 1.15rem;
+    }
+
+    .auth-form-inner p,
+    .auth-form-inner .form-text,
+    .auth-form-inner .form-label,
+    .auth-form-inner .form-control,
+    .auth-form-inner .form-select,
+    .auth-form-inner .input-group-text,
+    .auth-form-inner .btn,
+    .auth-form-inner .small {
+      font-size: 0.78rem;
+    }
+
+    .auth-form-inner .form-control,
+    .auth-form-inner .form-select,
+    .auth-form-inner .input-group-text,
+    .auth-form-inner .btn {
+      padding: 0.4rem 0.55rem;
+    }
+
+    .auth-form-inner .mb-3 {
+      margin-bottom: 0.55rem !important;
+    }
+
+    .auth-form-inner .mt-4 {
+      margin-top: 0.85rem !important;
+    }
+
+    .auth-form-inner hr {
+      margin: 0.7rem 0;
+    }
+
+    .auth-form-inner .alert {
+      font-size: 0.75rem;
+      padding: 0.4rem 0.55rem !important;
+    }
+
+    /* Keep terms modal readable and independently scrollable */
+    @media (max-width: 400px) {
+      body {
+        padding: 10px;
+      }
+
+      .auth-form-panel {
+        width: calc(100vw - 20px);
+        height: calc(100dvh - 20px);
+        max-height: calc(100dvh - 20px);
+        padding: 0.85rem;
+        border-radius: 20px;
+      }
+
+      .auth-form-inner .form-label,
+      .auth-form-inner .form-control,
+      .auth-form-inner .form-select,
+      .auth-form-inner .input-group-text,
+      .auth-form-inner .btn,
+      .auth-form-inner .small,
+      .auth-form-inner .form-text {
+        font-size: 0.72rem;
+      }
     }
   </style>
 </head>
@@ -80,7 +208,7 @@
 
       <!-- Logo + heading -->
       <div class="text-center mb-4">
-        <i class="bi bi-person-plus-fill text-primary" style="font-size:2.5rem;"></i>
+        <i class="bi bi-person-plus-fill text-primary" style="font-size:2rem;"></i>
         <h4 class="fw-bold mt-2 mb-1">Create an Account</h4>
         <p class="text-muted small mb-0">
           Fill in the form below. Your account will be reviewed by the HOA admin before activation.
