@@ -391,7 +391,7 @@ def my_borrow_requests(request):
         req.can_archive = _borrow_request_can_archive(req)
         req.payment_due = Due.objects.filter(
             member=request.user,
-            due_type=DueType.OTHER,
+            due_type=DueType.BORROW,
             description=(f"Asset borrowing payment - {req.asset.name} - Borrow Request #{req.id}"),
             is_paid=False,
         ).first()
@@ -707,7 +707,7 @@ def admin_approve_request(
             ):
                 Due.objects.get_or_create(
                     member=borrow_request.member,
-                    due_type=DueType.OTHER,
+                    due_type=DueType.BORROW,
                     description=(
                         f"Asset borrowing payment - "
                         f"{borrow_request.asset.name} - "
