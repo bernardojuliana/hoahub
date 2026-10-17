@@ -3,6 +3,33 @@
 {% block title %}My Complaints & Requests{% endblock %}
 
 {% block content %}
+<style>
+  /* Keep the complaint form scrollable when browser zoom makes the modal taller. */
+  #complaintModal .modal-dialog {
+    max-height: calc(100vh - 1rem);
+  }
+
+  #complaintModal .modal-content {
+    max-height: calc(100vh - 1rem);
+  }
+
+  #complaintModal .complaint-modal-body {
+    overflow-y: auto;
+    min-height: 0;
+    max-height: calc(100vh - 12rem);
+  }
+
+  @media (max-height: 600px) {
+    #complaintModal .modal-dialog {
+      margin-top: .5rem;
+      margin-bottom: .5rem;
+    }
+
+    #complaintModal .complaint-modal-body {
+      max-height: calc(100vh - 9rem);
+    }
+  }
+</style>
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-chat-left-text me-2 text-primary"></i>My Complaints & Requests
@@ -92,7 +119,7 @@
       <form id="complaintForm" method="post" action="{% url 'community:complaint_submit' %}">
         {% csrf_token %}
         <input type="hidden" name="from_modal" value="1">
-        <div class="modal-body">
+        <div class="modal-body complaint-modal-body">
           <div class="mb-3">
             <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">
               Category <span class="text-danger">*</span>
