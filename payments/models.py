@@ -24,7 +24,7 @@ class DueType(models.TextChoices):
     AMENITY  = 'AMENITY',  'Amenity Fee'
     PARKING  = 'PARKING',  'Parking Fee'
     SPECIAL  = 'SPECIAL',  'Special Assessment'
-    BORROW  = 'BORROW',   'Borrowed Items Fee'
+    BORROW  = 'BORROW',   'Borrowed Asset Fee'
     OTHER    = 'OTHER',    'Other'
 
 
