@@ -104,9 +104,24 @@ def dashboard_home(request):
             ).count()
         )
 
-        pending_payments = PayMongoTransaction.objects.filter(
-            status=PayMongoTransactionStatus.PENDING
-        ).count()
+        
+        pending_refunds = (
+            Booking.objects.filter(
+                status__in=[
+                    BookingStatus.APPROVED,
+                    BookingStatus.CANCELLED,
+                ],
+                deposit_status='PENDING',
+                deposit_returned_at__isnull=True,
+            ).count()
+            +
+            BorrowRequest.objects.filter(
+                status=BorrowStatus.RETURNED,
+                fee_type='SECURITY_DEPOSIT',
+                fee_status=FeeStatus.PAID,
+                deposit_returned_at__isnull=True,
+            ).count()
+        )
 
         pending_bookings = (
             Booking.objects.filter(
@@ -374,8 +389,8 @@ def dashboard_home(request):
                 'pending_count':
                     pending_approvals,
 
-                'pending_payments':
-                    pending_payments,
+                'pending_refunds':
+                    pending_refunds,
 
                 'pending_bookings':
                     pending_bookings,
