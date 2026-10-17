@@ -2045,7 +2045,7 @@ def admin_due_delete(request, due_id):
 
 @admin_required
 def admin_payments_list(request):
-    """Admin views active or archived payment submissions."""
+    """Admin views active/archived payment submissions, including a To Refund filter."""
 
     status_filter = request.GET.get('status', '')
     show_archived = request.GET.get('view') == 'archived'
@@ -2057,38 +2057,21 @@ def admin_payments_list(request):
         .order_by('-date_submitted')
     )
 
-    if status_filter:
+    # To Refund is a special filter, not a Payment.status value.
+    if status_filter and status_filter != 'TO_REFUND':
         payments_qs = payments_qs.filter(status=status_filter)
 
-    paginator = Paginator(payments_qs, 10)
-    page_obj = paginator.get_page(request.GET.get('page'))
-
-    # ============================================================
-    # CHECK WHICH PAYMENTS ARE REFUNDABLE
-    # ============================================================
-
-    for payment in page_obj:
-
+    def attach_refund_details(payment):
         payment.can_refund = False
         payment.refund_type = None
         payment.refund_amount = Decimal('0.00')
 
         due = payment.due
-
         if not due or not due.description:
-            continue
+            return
 
-        # ========================================================
-        # ASSET / BORROW REQUEST SECURITY DEPOSIT
-        # ========================================================
-
-        borrow_match = re.search(
-            r"Borrow Request #(\d+)$",
-            due.description or ""
-        )
-
+        borrow_match = re.search(r"Borrow Request #(\\d+)$", due.description or "")
         if borrow_match:
-
             borrow_request = (
                 BorrowRequest.objects
                 .filter(
@@ -2100,63 +2083,63 @@ def admin_payments_list(request):
                 )
                 .first()
             )
-
             if (
                 borrow_request
                 and not hasattr(borrow_request, 'damage_report')
                 and not borrow_request.deposit_return_reference
             ):
-
                 payment.can_refund = True
                 payment.refund_type = "Asset Security Deposit"
-
-                # ACTUAL SECURITY DEPOSIT AMOUNT
-                payment.refund_amount = Decimal(
-                    str(borrow_request.fee_amount or 0)
-                )
-
-                continue
-
-        # ========================================================
-        # FACILITY / BOOKING REQUEST SECURITY DEPOSIT
-        # ========================================================
+                payment.refund_amount = Decimal(str(borrow_request.fee_amount or 0))
+                return
 
         booking_match = re.search(
-            r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+            r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
             due.description or ""
         )
-
         if booking_match:
-
-            amenity_name = booking_match.group(1)
-            booking_date = booking_match.group(2)
-            booking_time = booking_match.group(3)
-
-            booking = (
+            amenity_name, booking_date, booking_time = booking_match.groups()
+            bookings = (
                 Booking.objects
                 .filter(
                     member=payment.member,
                     amenity__name=amenity_name,
                     booking_date=booking_date,
-                    status__in=[
-                        BookingStatus.APPROVED,
-                        BookingStatus.CANCELLED,
-                    ],
+                    status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
                 )
                 .select_related('amenity')
                 .order_by('-id')
-                .first()
             )
+            for booking in bookings:
+                if (
+                    booking.time_range_display() == booking_time
+                    and not booking.deposit_return_reference
+                ):
+                    payment.can_refund = True
+                    payment.refund_type = "Facility Booking Refund"
+                    payment.refund_amount = get_booking_refund_target(booking)
+                    return
 
-            if (
-                booking
-                and booking.time_range_display() == booking_time
-                and not booking.deposit_return_reference
-            ):
-                payment.can_refund = True
-                payment.refund_type = "Facility Booking Refund"
-                payment.refund_amount = get_booking_refund_target(booking)
-                
+    if status_filter == 'TO_REFUND':
+        # Filter before pagination so eligible deposits appear even when they
+        # are not on the first page of payment history.
+        eligible_payments = list(payments_qs)
+        refundable_payments = []
+        for payment in eligible_payments:
+            attach_refund_details(payment)
+            if payment.can_refund:
+                refundable_payments.append(payment)
+        paginator = Paginator(refundable_payments, 10)
+    else:
+        paginator = Paginator(payments_qs, 10)
+
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    # Attach refund details to the visible page for the regular tabs.
+    if status_filter != 'TO_REFUND':
+        for payment in page_obj:
+            attach_refund_details(payment)
+
     return render(
         request,
         'payments/admin_payments_list.html',
@@ -2171,7 +2154,8 @@ def admin_payments_list(request):
             'show_archived': show_archived,
         }
     )
-    
+
+
 @admin_required
 def archive_payment_submissions(request):
     """Bulk-archive eligible submissions, protecting deposits that are still owed."""

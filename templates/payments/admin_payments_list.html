@@ -77,6 +77,20 @@
 
 
     <a
+        href="?{% if show_archived %}view=archived&amp;{% endif %}status=TO_REFUND"
+        class="btn btn-sm
+        {% if status_filter == 'TO_REFUND' %}
+            btn-success
+        {% else %}
+            btn-outline-success
+        {% endif %}"
+    >
+        <i class="bi bi-arrow-counterclockwise me-1"></i>
+        To Refund
+    </a>
+
+
+    <a
         href="{% if show_archived %}?view=archived{% else %}?{% endif %}"
         class="btn btn-sm
         {% if not status_filter %}
@@ -558,7 +572,7 @@
 
         <p class="text-muted mb-0">
 
-            {% if show_archived %}No archived payments match the current filter.{% else %}No active payments match the current filter.{% endif %}
+            {% if status_filter == 'TO_REFUND' %}No deposits are currently eligible for refund.{% elif show_archived %}No archived payments match the current filter.{% else %}No active payments match the current filter.{% endif %}
 
         </p>
 
