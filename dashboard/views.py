@@ -27,7 +27,6 @@ from payments.models import (
 )
 from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
-from bookings.views import get_booking_refund_target
 from community.models import Announcement, AnnouncementStatus, Complaint, ComplaintStatus
 
 
@@ -271,23 +270,23 @@ def dashboard_home(request):
         calendar_events = []
 
         all_bookings = (
-            Booking.objects
-            .filter(
-                status__in=[
-                    BookingStatus.APPROVED,
-                    BookingStatus.PENDING,
-                ]
-            )
-            .select_related(
-                'member',
-                'amenity',
-            )
-            .order_by(
-                'booking_date',
-                'start_time',
-            )
+        Booking.objects
+        .filter(
+            status__in=[
+                BookingStatus.APPROVED,
+                BookingStatus.PENDING,
+            ],
+            is_archived=False,
         )
-
+        .select_related(
+            'member',
+            'amenity',
+        )
+        .order_by(
+            'booking_date',
+            'start_time',
+        )
+    )
         for booking in all_bookings:
 
             member_name = (
