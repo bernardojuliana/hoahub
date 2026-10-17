@@ -2094,7 +2094,7 @@ def admin_payments_list(request):
                 return
 
         booking_match = re.search(
-            r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
+            r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
             due.description or ""
         )
         if booking_match:

@@ -23,10 +23,11 @@ from django.db.models import Q
 
 from accounts.models import CustomUser, UserRole
 from payments.models import (
-    Due, DueType, PayMongoTransaction, PayMongoTransactionStatus,
+    Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment,
 )
 from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
+from bookings.views import get_booking_refund_target
 from community.models import Announcement, AnnouncementStatus, Complaint, ComplaintStatus
 
 
@@ -105,23 +106,60 @@ def dashboard_home(request):
         )
 
         
-        pending_refunds = (
-            Booking.objects.filter(
-                status__in=[
-                    BookingStatus.APPROVED,
-                    BookingStatus.CANCELLED,
-                ],
-                deposit_status='PENDING',
-                deposit_returned_at__isnull=True,
-            ).count()
-            +
-            BorrowRequest.objects.filter(
-                status=BorrowStatus.RETURNED,
-                fee_type='SECURITY_DEPOSIT',
-                fee_status=FeeStatus.PAID,
-                deposit_returned_at__isnull=True,
-            ).count()
+        # Keep the dashboard count consistent with the Payment Submissions
+        # "To Refund" tab: count only payment records whose linked deposit
+        # currently meets the same refund-eligibility rules.
+        pending_refunds = 0
+        refundable_payment_rows = (
+            Payment.objects
+            .filter(is_archived=False)
+            .select_related('member', 'due')
+            .order_by('-date_submitted')
         )
+
+        for payment in refundable_payment_rows:
+            due = payment.due
+            description = (due.description or '').strip() if due else ''
+            if not description:
+                continue
+
+            borrow_match = re.search(r"Borrow Request #(\d+)$", description)
+            if borrow_match:
+                borrow_request = BorrowRequest.objects.filter(
+                    id=borrow_match.group(1),
+                    member=payment.member,
+                    fee_type='SECURITY_DEPOSIT',
+                    fee_status=FeeStatus.PAID,
+                    status=BorrowStatus.RETURNED,
+                ).first()
+                if (
+                    borrow_request
+                    and not hasattr(borrow_request, 'damage_report')
+                    and not borrow_request.deposit_return_reference
+                ):
+                    pending_refunds += 1
+                    continue
+
+            booking_match = re.search(
+                r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+                description,
+            )
+            if booking_match:
+                amenity_name, booking_date, booking_time = booking_match.groups()
+                bookings = Booking.objects.filter(
+                    member=payment.member,
+                    amenity__name=amenity_name,
+                    booking_date=booking_date,
+                    status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+                ).order_by('-id')
+
+                for booking in bookings:
+                    if (
+                        booking.time_range_display() == booking_time
+                        and not booking.deposit_return_reference
+                    ):
+                        pending_refunds += 1
+                        break
 
         pending_bookings = (
             Booking.objects.filter(
