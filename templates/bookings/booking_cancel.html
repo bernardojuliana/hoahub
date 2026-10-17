@@ -1,6 +1,86 @@
 {% extends "base.html" %}
 
-{% block title %}Cancel Booking{% endblock %}
+{% block title %}Cancel Booking
+<!-- Custom Bootstrap confirmation modals (no browser "Delnacia says" popup) -->
+<div class="modal fade" id="confirmCancelBookingModal" tabindex="-1"
+     aria-labelledby="confirmCancelBookingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmCancelBookingModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel this booking?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-danger" id="confirmCancelBookingButton">
+          <i class="bi bi-x-circle me-1"></i>Yes, Cancel Booking
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="confirmGoBackModal" tabindex="-1"
+     aria-labelledby="confirmGoBackModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmGoBackModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Navigation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to go back? Any information you entered will not be submitted.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
+        <a href="{% url 'bookings:my_bookings' %}" class="btn btn-primary">
+          <i class="bi bi-arrow-left me-1"></i>Yes, Go Back
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const form = document.querySelector('form[method="post"]');
+  const openCancelButton = document.getElementById('openCancelBookingConfirm');
+  const confirmCancelButton = document.getElementById('confirmCancelBookingButton');
+  const cancelModalElement = document.getElementById('confirmCancelBookingModal');
+  const openGoBackButton = document.getElementById('openGoBackConfirm');
+  const goBackModalElement = document.getElementById('confirmGoBackModal');
+
+  if (!form || !openCancelButton || !confirmCancelButton || !cancelModalElement ||
+      !openGoBackButton || !goBackModalElement || !window.bootstrap) {
+    return;
+  }
+
+  const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+  const goBackModal = bootstrap.Modal.getOrCreateInstance(goBackModalElement);
+
+  openCancelButton.addEventListener('click', function () {
+    if (form.reportValidity()) cancelModal.show();
+  });
+
+  confirmCancelButton.addEventListener('click', function () {
+    // Submit only after the user confirms in the custom modal.
+    form.requestSubmit();
+  });
+
+  openGoBackButton.addEventListener('click', function () {
+    goBackModal.show();
+  });
+});
+</script>
+
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
