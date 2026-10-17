@@ -1486,12 +1486,7 @@ async function handleBookingSubmit(event) {
     return false;
   }
 
-  /*
-   * Keep the existing confirmation before submitting.
-   */
-  if (!confirm('Are you sure you want to submit this booking request?')) {
-    return false;
-  }
+  /* Submission confirmation is handled by the custom Bootstrap modal. */
   /*
    * In modal mode, submit through fetch so the iframe does not
    * navigate to the POST/redirect response. When Django accepts
