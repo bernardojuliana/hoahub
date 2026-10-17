@@ -357,6 +357,7 @@ def auto_cancel_pending_bookings():
                     f'was automatically cancelled because '
                     f'the payment deadline passed without payment.'
                 ),
+                
                 status='Cancelled',
             ) 
             

@@ -3,15 +3,24 @@
 {% block title %}My Complaints & Requests{% endblock %}
 
 {% block content %}
-
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h3 class="fw-bold mb-0">
     <i class="bi bi-chat-left-text me-2 text-primary"></i>My Complaints & Requests
   </h3>
-  <a href="{% url 'community:complaint_submit' %}" class="btn btn-primary btn-sm">
+  <button type="button" class="btn btn-primary btn-sm"
+          data-bs-toggle="modal" data-bs-target="#complaintModal">
     <i class="bi bi-plus me-1"></i>Submit New
-  </a>
+  </button>
 </div>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endfor %}
+{% endif %}
 
 {% if complaints %}
 <div class="row g-3">
@@ -38,7 +47,6 @@
             {% endif %}
           </div>
         </div>
-
         {% if complaint.admin_notes %}
         <div class="alert alert-light border mt-3 mb-0 small">
           <strong><i class="bi bi-person-gear me-1"></i>Admin Note:</strong>
@@ -50,19 +58,123 @@
   </div>
   {% endfor %}
 </div>
-
 {% else %}
 <div class="card border-0 shadow-sm">
   <div class="card-body text-center py-5">
     <i class="bi bi-chat-left-text text-muted" style="font-size:3rem;"></i>
     <h5 class="mt-3">No complaints or requests yet</h5>
     <p class="text-muted">Submit a complaint or service request to the HOA.</p>
-    <a href="{% url 'community:complaint_submit' %}" class="btn btn-primary">Submit Now</a>
+    <button type="button" class="btn btn-primary"
+            data-bs-toggle="modal" data-bs-target="#complaintModal">Submit Now</button>
   </div>
 </div>
 {% endif %}
 
-
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
+<!-- Complaint form is embedded in a modal; standalone complaint_form.html remains separate. -->
+<div class="modal fade" id="complaintModal" tabindex="-1"
+     aria-labelledby="complaintModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold" id="complaintModalLabel">
+            <i class="bi bi-chat-left-text me-2 text-primary"></i>Submit a Complaint or Request
+          </h5>
+          <p class="text-muted small mb-0 mt-1">
+            Use this form to report an issue or submit a service request to the HOA.
+          </p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <form id="complaintForm" method="post" action="{% url 'community:complaint_submit' %}">
+        {% csrf_token %}
+        <input type="hidden" name="from_modal" value="1">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">
+              Category <span class="text-danger">*</span>
+            </label>
+            {{ form.category }}
+            {% if form.category.errors %}<div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.subject.id_for_label }}" class="form-label fw-semibold">
+              Subject <span class="text-danger">*</span>
+            </label>
+            {{ form.subject }}
+            {% if form.subject.errors %}<div class="text-danger small mt-1">{{ form.subject.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-0">
+            <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">
+              Description <span class="text-danger">*</span>
+            </label>
+            {{ form.description }}
+            {% if form.description.errors %}<div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary"
+                  data-bs-toggle="modal" data-bs-target="#confirmSubmitModal">
+            <i class="bi bi-send me-1"></i>Submit Complaint
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Separate confirmation modal -->
+<div class="modal fade" id="confirmSubmitModal" tabindex="-1"
+     aria-labelledby="confirmSubmitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmSubmitModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Submission
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to submit this complaint or request?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmitButton">
+          <i class="bi bi-send me-1"></i>Yes, Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const form = document.getElementById('complaintForm');
+  const confirmButton = document.getElementById('confirmSubmitButton');
+  const confirmModalElement = document.getElementById('confirmSubmitModal');
+
+  if (!form || !confirmButton || !confirmModalElement || !window.bootstrap) return;
+
+  confirmButton.addEventListener('click', function () {
+    // Submit the form to the existing complaint_submit view.
+    form.requestSubmit();
+  });
+});
+</script>
+
+{% if form.errors %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modalElement = document.getElementById('complaintModal');
+  if (modalElement && window.bootstrap) {
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  }
+});
+</script>
+{% endif %}
 {% endblock %}

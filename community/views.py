@@ -229,7 +229,9 @@ def admin_announcement_delete(request, announcement_id):
 
 @login_required
 def complaint_submit(request):
-    """Member submits a new complaint or service request."""
+    """Member submits a complaint from the standalone page or My Complaints modal."""
+    from_modal = request.method == 'POST' and request.POST.get('from_modal') == '1'
+
     if request.method == 'POST':
         form = ComplaintForm(request.POST)
         if form.is_valid():
@@ -237,7 +239,7 @@ def complaint_submit(request):
             complaint.submitted_by = request.user
             complaint.status = ComplaintStatus.RECEIVED
             complaint.save()
-            
+
             Activity.objects.create(
                 user=request.user,
                 activity_type='COMPLAINT',
@@ -254,6 +256,18 @@ def complaint_submit(request):
     else:
         form = ComplaintForm()
 
+    # For modal submissions with validation errors, return to My Complaints
+    # and pass the bound form so the modal can reopen and display errors.
+    if from_modal:
+        complaints_qs = Complaint.objects.filter(submitted_by=request.user)
+        paginator = Paginator(complaints_qs, 10)
+        page_obj = paginator.get_page(request.GET.get('page'))
+        return render(request, 'community/my_complaints.html', {
+            'complaints': page_obj,
+            'page_obj': page_obj,
+            'form': form,
+        })
+
     return render(request, 'community/complaint_form.html', {'form': form})
 
 
@@ -262,14 +276,15 @@ def complaint_submit(request):
 
 @login_required
 def my_complaints(request):
-    """Shows the logged-in member their own complaint/request submissions."""
+    """Shows the member's complaints and supplies a blank form for the modal."""
     complaints_qs = Complaint.objects.filter(submitted_by=request.user)
-    paginator     = Paginator(complaints_qs, 10)
-    page_obj      = paginator.get_page(request.GET.get('page'))
+    paginator = Paginator(complaints_qs, 10)
+    page_obj = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'community/my_complaints.html', {
         'complaints': page_obj,
-        'page_obj':   page_obj,
+        'page_obj': page_obj,
+        'form': ComplaintForm(),
     })
 
 
@@ -287,10 +302,12 @@ def admin_complaints_list(request):
     paginator = Paginator(complaints_qs, 10)
     page_obj  = paginator.get_page(request.GET.get('page'))
 
+    status_choices = [(choice.value, choice.label) for choice in ComplaintStatus]
+
     return render(request, 'community/admin_complaints_list.html', {
         'complaints':     page_obj,
         'page_obj':       page_obj,
-        'status_choices': ComplaintStatus.choices,
+        'status_choices': status_choices,
         'status_filter':  status_filter,
     })
 
