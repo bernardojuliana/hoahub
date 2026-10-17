@@ -268,23 +268,6 @@
                       Unpaid
                     </span>
 
-                    <form method="post"
-                          action="{% url 'assets:admin_mark_fee_paid' req.id %}"
-                          class="d-inline">
-
-                      {% csrf_token %}
-
-                      <button type="submit"
-                              class="btn btn-outline-success btn-sm py-0 px-1 ms-1"
-                              onclick="return confirm('Mark fee as paid?')"
-                              title="Mark Paid">
-
-                        <i class="bi bi-check-circle"></i>
-
-                      </button>
-
-                    </form>
-
 
                   <!-- PAID -->
                   {% elif req.fee_status == 'PAID' %}
