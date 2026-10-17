@@ -360,13 +360,13 @@
               {% if viewing_archived %}
                 <span class="badge bg-secondary"><i class="bi bi-archive me-1"></i>Archived</span>
               {% else %}
-              {% if booking.status == 'APPROVED' and booking.id in unpaid_booking_ids %}
+              {% if booking.status == 'APPROVED' and booking.payment_due and not booking.payment_due.is_paid %}
 
                 <a
-                  href="{% url 'bookings:my_bookings' %}?payment_for={{ booking.id }}"
+                  href="{% url 'payments:paymongo_checkout' booking.payment_due.id %}"
                   class="btn btn-primary btn-sm mb-1"
                 >
-                  <i class="bi bi-credit-card me-1"></i>Pay
+                  <i class="bi bi-credit-card me-1"></i>Pay with PayMongo
                 </a>
 
               {% endif %}

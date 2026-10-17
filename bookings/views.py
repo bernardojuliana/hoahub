@@ -800,6 +800,36 @@ def my_bookings(request):
                 )
             )
         )
+        # Default to no checkout button unless a matching unpaid Due exists.
+        booking.payment_due = None
+
+    # Attach the exact unpaid amenity Due to each booking on the current page.
+    # Matching the full description avoids accidentally using another booking's
+    # Due when the member has multiple bookings for the same facility.
+    if not viewing_archived and page_obj.object_list:
+        unpaid_amenity_dues = Due.objects.filter(
+            member=request.user,
+            due_type=DueType.AMENITY,
+            is_paid=False,
+            is_archived=False,
+        ).order_by('-date_created')
+
+        dues_by_description = {}
+        for due in unpaid_amenity_dues:
+            dues_by_description.setdefault(due.description, due)
+
+        for booking in page_obj:
+            if (
+                booking.status == BookingStatus.APPROVED
+                and booking.total_fee
+                and booking.total_fee > 0
+            ):
+                booking_description = (
+                    f"Amenity booking: {booking.amenity.name} "
+                    f"on {booking.booking_date} "
+                    f"({booking.time_range_display()})"
+                )
+                booking.payment_due = dues_by_description.get(booking_description)
 
     payment_booking = None
     payment_due = None
