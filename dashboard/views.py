@@ -106,9 +106,8 @@ def dashboard_home(request):
         )
 
         
-        # Keep the dashboard count consistent with the Payment Submissions
-        # "To Refund" tab: count only payment records whose linked deposit
-        # currently meets the same refund-eligibility rules.
+        # Match the active Payment Submissions > To Refund tab exactly.
+        # Count eligible Payment records (not Booking/BorrowRequest records).
         pending_refunds = 0
         refundable_payment_rows = (
             Payment.objects
@@ -119,19 +118,26 @@ def dashboard_home(request):
 
         for payment in refundable_payment_rows:
             due = payment.due
-            description = (due.description or '').strip() if due else ''
+            description = (due.description or '') if due else ''
             if not description:
                 continue
 
-            borrow_match = re.search(r"Borrow Request #(\d+)$", description)
+            borrow_match = re.search(
+                r"Borrow Request #(\d+)$",
+                description,
+            )
             if borrow_match:
-                borrow_request = BorrowRequest.objects.filter(
-                    id=borrow_match.group(1),
-                    member=payment.member,
-                    fee_type='SECURITY_DEPOSIT',
-                    fee_status=FeeStatus.PAID,
-                    status=BorrowStatus.RETURNED,
-                ).first()
+                borrow_request = (
+                    BorrowRequest.objects
+                    .filter(
+                        id=borrow_match.group(1),
+                        member=payment.member,
+                        fee_type="SECURITY_DEPOSIT",
+                        fee_status=FeeStatus.PAID,
+                        status="RETURNED",
+                    )
+                    .first()
+                )
                 if (
                     borrow_request
                     and not hasattr(borrow_request, 'damage_report')
@@ -140,33 +146,32 @@ def dashboard_home(request):
                     pending_refunds += 1
                     continue
 
+            # Keep this pattern identical to attach_refund_details() in
+            # payments/views.py so the dashboard and tab classify the same rows.
             booking_match = re.search(
-                r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+                r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
                 description,
             )
             if booking_match:
                 amenity_name, booking_date, booking_time = booking_match.groups()
-                bookings = Booking.objects.filter(
-                    member=payment.member,
-                    amenity__name=amenity_name,
-                    booking_date=booking_date,
-                    status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
-                ).order_by('-id')
-
-                # Match the To Refund tab: use only the newest matching
-                # booking record, then apply its refund-reference check.
-                matching_booking = next(
-                    (
-                        booking for booking in bookings
-                        if booking.time_range_display() == booking_time
-                    ),
-                    None,
+                bookings = (
+                    Booking.objects
+                    .filter(
+                        member=payment.member,
+                        amenity__name=amenity_name,
+                        booking_date=booking_date,
+                        status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+                    )
+                    .select_related('amenity')
+                    .order_by('-id')
                 )
-                if (
-                    matching_booking
-                    and not matching_booking.deposit_return_reference
-                ):
-                    pending_refunds += 1
+                for booking in bookings:
+                    if (
+                        booking.time_range_display() == booking_time
+                        and not booking.deposit_return_reference
+                    ):
+                        pending_refunds += 1
+                        break
 
         pending_bookings = (
             Booking.objects.filter(
