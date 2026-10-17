@@ -86,12 +86,12 @@
       overflow-x: hidden;
       overflow-y: auto;
 
-      background: rgba(255, 255, 255, 0.20);
-      border: 1px solid rgba(255, 255, 255, 0.48);
+      background: rgba(20, 24, 38, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 22px;
       box-shadow:
-        0 20px 55px rgba(8, 22, 45, 0.24),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        0 20px 55px rgba(0, 0, 0, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(16px) saturate(145%);
       -webkit-backdrop-filter: blur(16px) saturate(145%);
       scrollbar-width: thin;
@@ -116,6 +116,53 @@
       max-width: 330px;
       padding: 0.2rem 0;
       margin: auto;
+    }
+
+    /* Readable typography over the dark translucent glass */
+    .auth-form-inner,
+    .auth-form-inner .text-muted,
+    .auth-form-inner .form-label,
+    .auth-form-inner .form-text,
+    .auth-form-inner .form-check-label,
+    .auth-form-inner .text-uppercase,
+    .auth-form-inner .small {
+      color: rgba(255, 255, 255, 0.94) !important;
+    }
+
+    .auth-form-inner a:not(.btn),
+    .auth-form-inner .btn-link {
+      color: #8ecbff !important;
+    }
+
+    .auth-form-inner .form-control,
+    .auth-form-inner .form-select,
+    .auth-form-inner .input-group-text {
+      color: #202938;
+      background-color: rgba(255, 255, 255, 0.94);
+      border-color: rgba(255, 255, 255, 0.72);
+    }
+
+    .auth-form-inner .form-control::placeholder {
+      color: #6b7280;
+    }
+
+    .auth-form-inner .tenant-details,
+    .auth-form-inner #pwd-strength-wrap {
+      color: #202938;
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(255, 255, 255, 0.55) !important;
+    }
+
+    .auth-form-inner .tenant-details .text-muted,
+    .auth-form-inner .tenant-details .form-text,
+    .auth-form-inner #pwd-strength-wrap,
+    .auth-form-inner #pwd-strength-wrap span {
+      color: #374151 !important;
+    }
+
+    .auth-form-inner .form-check-input {
+      background-color: rgba(255, 255, 255, 0.95);
+      border-color: #cbd5e1;
     }
 
     /* Compact controls to fit the same card footprint as login */

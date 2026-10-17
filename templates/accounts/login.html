@@ -86,13 +86,13 @@ body {
   margin: auto;
   transform: translateY(15px);
 
-  background: rgba(255, 255, 255, 0.20);
+  background: rgba(20, 24, 38, 0.58);
 
-  border: 1px solid rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 22px;
 
-  box-shadow: 0 20px 55px rgba(8, 22, 45, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
 
   backdrop-filter: blur(16px) saturate(145%);
   -webkit-backdrop-filter: blur(16px) saturate(145%);
@@ -104,6 +104,36 @@ body {
 .login-form-inner {
   width: 100%;
   max-width: 330px;
+}
+
+/* Readable text and fields over the translucent dark glass */
+.login-form-inner,
+.login-form-inner .text-muted,
+.login-form-inner .form-label,
+.login-form-inner .form-check-label,
+.login-form-inner .small {
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.login-form-inner a:not(.btn) {
+  color: #8ecbff !important;
+}
+
+.login-form-inner .form-control,
+.login-form-inner .input-group-text {
+  color: #202938;
+  background-color: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.login-form-inner .form-control::placeholder {
+  color: #6b7280;
+}
+
+.login-form-inner .btn-outline-secondary {
+  color: #374151;
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
 }
 
 /* =========================
@@ -247,19 +277,19 @@ body {
     transform: none;
 
     border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.28);
 
     overflow-y: auto;
     overflow-x: hidden;
 
-    background: rgba(255, 255, 255, 0.20);
+    background: rgba(20, 24, 38, 0.58);
 
     display: flex;
     align-items: center;
     justify-content: center;
 
-    box-shadow: 0 20px 55px rgba(8, 22, 45, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.30),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
     backdrop-filter: blur(16px) saturate(145%);
     -webkit-backdrop-filter: blur(16px) saturate(145%);
     position: relative;
