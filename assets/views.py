@@ -663,10 +663,16 @@ def admin_approve_request(
 ):
     borrow_request = get_object_or_404(
         BorrowRequest,
-        id=request_id,
-        status=BorrowStatus.PENDING
+        id=request_id
     )
 
+    if borrow_request.status != BorrowStatus.PENDING:
+        messages.warning(
+            request,
+            "This borrow request has already been processed."
+        )
+        return redirect('assets:admin_borrow_requests')
+    
     if request.method == 'POST':
         form = AdminBorrowApprovalForm(
         request.POST,
