@@ -377,7 +377,12 @@ body {
       .login-image-panel::after,
       .auth-image-panel::after {
         z-index: 1;
-        background: rgba(15, 30, 55, 0.22);
+        background-image:
+          linear-gradient(rgba(15, 30, 55, 0.22), rgba(15, 30, 55, 0.22)),
+          url("{% static 'HOA.png' %}");
+        background-size: cover, contain;
+        background-position: center center, center center;
+        background-repeat: no-repeat, no-repeat;
       }
 
       .login-image-panel .overlay-text,
