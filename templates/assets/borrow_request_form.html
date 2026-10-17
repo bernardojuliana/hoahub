@@ -87,12 +87,10 @@
       <div class="card-body p-4">
 
         <!-- Asset Information -->
-        <h5 class="fw-bold mb-1">
-          <strong>{{ asset.name }}</strong>
-
-        </h5>
-
         <p class="text-muted small mb-4">
+          Asset:
+          <strong>{{ asset.name }}</strong>
+          &mdash;
           {{ asset.quantity_available }} unit(s) available
         </p>
 
@@ -492,7 +490,7 @@
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+(function initBorrowConfirmationModals() {
     const form = document.getElementById("borrowForm");
     const submitModalElement = document.getElementById("borrowSubmitConfirmModal");
     const cancelModalElement = document.getElementById("borrowCancelConfirmModal");
@@ -532,7 +530,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-});
+})();
 </script>
 
 <script>
