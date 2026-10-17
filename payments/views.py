@@ -2070,7 +2070,7 @@ def admin_payments_list(request):
         if not due or not due.description:
             return
 
-        borrow_match = re.search(r"Borrow Request #(\\d+)$", due.description or "")
+        borrow_match = re.search(r"Borrow Request #(\d+)$", due.description or "")
         if borrow_match:
             borrow_request = (
                 BorrowRequest.objects
