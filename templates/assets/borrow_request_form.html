@@ -1,5 +1,82 @@
 {% extends "base.html" %}
 
+{% block extra_head %}
+{% if request.GET.modal %}
+<style>
+    /* MODAL MODE — hide the entire site shell */
+    .member-sidebar,
+    .admin-sidebar,
+    .member-topbar,
+    .admin-topbar,
+    .mobile-menu-btn,
+    .desktop-sidebar-toggle,
+    .return-page-btn,
+    .member-footer,
+    .admin-footer {
+        display: none !important;
+    }
+
+    /* Hide the Back/Return button from base.html in modal mode */
+  .return-page-btn,
+  a[href*="return"],
+  a[href*="back"],
+  button[class*="return"],
+  button[class*="back"] {
+      display: none !important;
+  }
+
+    .member-main,
+    .admin-main {
+        margin-left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        background: transparent !important;
+    }
+
+    .member-content,
+    .admin-content {
+        width: 100% !important;
+        padding: 16px !important;
+        margin: 0 !important;
+    }
+
+    body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow-x: hidden !important;
+    }
+
+    /* Remove unnecessary outer spacing from the booking page */
+    .member-main > .member-content > .mb-3 {
+        display: none !important;
+    }
+    body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow-x: hidden !important;
+}
+
+    /* HIDE FOOTER IN MODAL */
+    footer,
+    .member-footer,
+    .admin-footer {
+        display: none !important;
+    }
+
+    /* Modal page: remove base return/back control */
+    body:has(.card) .return-page-btn {
+        display: none !important;
+    }
+
+    
+</style>
+{% endif %}
+{% endblock %}
+
 {% block title %}Borrow Request — {{ asset.name }}{% endblock %}
 
 {% block content %}
@@ -349,12 +426,13 @@
                 Submit Request
             </button>
 
-            <a
-                href="{% url 'assets:asset_list' %}"
+            <button
+                type="button"
                 class="btn btn-outline-secondary"
+                id="openBorrowCancelConfirm"
             >
                 Cancel
-            </a>
+            </button>
 
           </div>
 
@@ -365,6 +443,100 @@
   </div>
 </div>
 
+
+<!-- Borrow request submission confirmation -->
+<div class="modal fade" id="borrowSubmitConfirmModal" tabindex="-1"
+     aria-labelledby="borrowSubmitConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="borrowSubmitConfirmTitle">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Submission
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to submit this borrow request?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmBorrowSubmit">
+          <i class="bi bi-send me-1"></i>Yes, Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Borrow request cancellation confirmation -->
+<div class="modal fade" id="borrowCancelConfirmModal" tabindex="-1"
+     aria-labelledby="borrowCancelConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="borrowCancelConfirmTitle">
+          <i class="bi bi-exclamation-circle text-warning me-2"></i>Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel? Any information you entered will not be submitted.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-danger" id="confirmBorrowCancel">
+          <i class="bi bi-x-circle me-1"></i>Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("borrowForm");
+    const submitModalElement = document.getElementById("borrowSubmitConfirmModal");
+    const cancelModalElement = document.getElementById("borrowCancelConfirmModal");
+    const openCancelButton = document.getElementById("openBorrowCancelConfirm");
+    const confirmSubmitButton = document.getElementById("confirmBorrowSubmit");
+    const confirmCancelButton = document.getElementById("confirmBorrowCancel");
+
+    if (!window.bootstrap || !bootstrap.Modal || !form) return;
+
+    const submitModal = bootstrap.Modal.getOrCreateInstance(submitModalElement);
+    const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+
+    if (confirmSubmitButton) {
+        confirmSubmitButton.addEventListener("click", function () {
+            form.dataset.confirmed = "true";
+            submitModal.hide();
+            form.requestSubmit();
+        });
+    }
+
+    if (openCancelButton) {
+        openCancelButton.addEventListener("click", function () {
+            cancelModal.show();
+        });
+    }
+
+    if (confirmCancelButton) {
+        confirmCancelButton.addEventListener("click", function () {
+            cancelModal.hide();
+            if (window.parent !== window) {
+                window.parent.postMessage(
+                    { type: "borrow-cancel" },
+                    window.location.origin
+                );
+            } else {
+                window.location.href = "{% url 'assets:asset_list' %}";
+            }
+        });
+    }
+});
+</script>
 
 <script>
 (function () {
@@ -780,10 +952,17 @@
             return false;
         }
 
-        if (!confirm("Submit this borrow request?")) {
+        // Use the custom Bootstrap confirmation modal instead of browser confirm().
+        if (form.dataset.confirmed !== "true") {
             event.preventDefault();
+            const submitConfirmModal = document.getElementById("borrowSubmitConfirmModal");
+            if (submitConfirmModal && window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(submitConfirmModal).show();
+            }
             return false;
         }
+
+        form.dataset.confirmed = "false";
 
         // Prevent double-click / duplicate submission.
         if (submitBtn) {
