@@ -197,12 +197,88 @@ def auto_cancel_pending_bookings():
 
     today = timezone.now().date()
 
-    # ============================================================
-    # 1. CANCEL PENDING BOOKINGS WHOSE BOOKING DATE/TIME HAS PASSED
-    # ============================================================
-
+    
     now = timezone.localtime()
+    
+    # ============================================================
+    # CANCEL APPROVED BOOKINGS WITH EXPIRED PAYMENT DEADLINES
+    # ============================================================
 
+    approved_bookings = (
+        Booking.objects
+        .filter(
+            status=BookingStatus.APPROVED,
+            payment_deadline__isnull=False,
+            payment_deadline__lte=now,
+        )
+        .select_related('member', 'amenity')
+    )
+
+    for booking in approved_bookings:
+        booking_description = (
+            f"Amenity booking: "
+            f"{booking.amenity.name} "
+            f"on {booking.booking_date} "
+            f"({booking.time_range_display()})"
+        )
+
+        unpaid_booking_due = Due.objects.filter(
+            member=booking.member,
+            due_type=DueType.AMENITY,
+            description=booking_description,
+            is_paid=False,
+        ).first()
+
+        # Continue only if an unpaid booking fee exists.
+        if not unpaid_booking_due:
+            continue
+
+        # Cancel the approved booking.
+        booking.status = BookingStatus.CANCELLED
+        booking.save(update_fields=['status'])
+
+        # Cancel any pending PayMongo transaction.
+        PayMongoTransaction.objects.filter(
+            due=unpaid_booking_due,
+            member=booking.member,
+            status=PayMongoTransactionStatus.PENDING,
+        ).update(
+            status=PayMongoTransactionStatus.CANCELLED
+        )
+
+        # Remove the unpaid booking fee.
+        unpaid_booking_due.delete()
+
+        # Notify the member.
+        notify_user(
+            booking.member,
+            "Booking Automatically Cancelled",
+            (
+                f"Your booking for {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"({booking.time_range_display()}) "
+                f"was automatically cancelled because "
+                f"the payment deadline passed without payment."
+            ),
+            "/bookings/my-bookings/",
+        )
+
+        # Notify the administrators.
+        notify_admins(
+            "Booking Automatically Cancelled",
+            (
+                f"{booking.member.get_full_name() or booking.member.username}'s "
+                f"booking for {booking.amenity.name} on "
+                f"{booking.booking_date} was cancelled because "
+                f"the payment deadline passed without payment."
+            ),
+            "/bookings/admin/requests/?category=facility&status=ALL",
+        )
+        
+    # ============================================================
+    #  CANCEL PENDING BOOKINGS WHOSE BOOKING DATE/TIME HAS PASSED
+    # ============================================================
+    
     pending_bookings = (
         Booking.objects
         .filter(
@@ -270,7 +346,20 @@ def auto_cancel_pending_bookings():
                 # Remove the unpaid Due because the booking itself was cancelled.
                 unpaid_booking_due.delete()
             
-
+            Activity.objects.create(
+                user=booking.member,
+                activity_type='BOOKING',
+                title='Booking Automatically Cancelled',
+                description=(
+                    f'Your booking for {booking.amenity.name} '
+                    f'on {booking.booking_date} '
+                    f'({booking.time_range_display()}) '
+                    f'was automatically cancelled because '
+                    f'the payment deadline passed without payment.'
+                ),
+                status='Cancelled',
+            ) 
+            
             Activity.objects.create(
                 user=booking.member,
                 activity_type='BOOKING',
@@ -1336,12 +1425,26 @@ def admin_approve_booking(
             # APPROVE
             # =================================================
 
-            approved = form.save(
-                commit=False
-            )
+            approved = form.save(commit=False)
+            approved.status = BookingStatus.APPROVED
 
-            approved.status = (
-                BookingStatus.APPROVED
+            now = timezone.now()
+            payment_deadline = now + timedelta(hours=24)
+
+            if approved.booking_date and approved.start_time:
+                booking_start = timezone.make_aware(
+                    datetime.combine(
+                        approved.booking_date,
+                        approved.start_time,
+                    ),
+                    timezone.get_current_timezone(),
+                )
+
+                latest_deadline = booking_start - timedelta(minutes=1)
+                payment_deadline = min(payment_deadline, latest_deadline)
+
+            approved.payment_deadline = (
+                payment_deadline if approved.total_fee > 0 else None
             )
 
             approved.save()
@@ -1387,12 +1490,7 @@ def admin_approve_booking(
                         'amount':
                             approved.total_fee,
 
-                        'due_date':
-                            (
-                                timezone.now().date()
-                                +
-                                timedelta(days=7)
-                            ),
+                        'due_date': approved.payment_deadline.date(),
                     }
                 )
 

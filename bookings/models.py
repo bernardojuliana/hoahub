@@ -213,6 +213,12 @@ class Booking(models.Model):
         choices=BookingStatus.choices,
         default=BookingStatus.PENDING
     )
+    
+    payment_deadline = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Deadline for paying an approved booking"
+    )
 
     admin_remarks = models.TextField(
         blank=True,
