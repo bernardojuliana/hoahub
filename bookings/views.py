@@ -511,13 +511,13 @@ def booking_submit(request, amenity_id):
                 booking.amenity = amenity
                 booking.status = BookingStatus.PENDING
 
-                # Refundable booking deposit for both homeowners and tenants
-                if (
-                    amenity.security_deposit
-                    and amenity.security_deposit > 0
-                ):
+                # Set the correct initial deposit status.
+                if amenity.security_deposit and amenity.security_deposit > 0:
+                    booking.deposit_status = 'HELD'
+                else:
                     booking.deposit_status = 'NOT_REQUIRED'
-                    booking.save()
+
+                booking.save()
                 
                 Activity.objects.create(
                     user=request.user,
@@ -1891,15 +1891,17 @@ def admin_return_deposit(
         )
 
     else:
+        # Refund request was submitted but is not yet confirmed.
+        booking.deposit_status = "PENDING"
 
         booking.save(
             update_fields=[
+                "deposit_status",
                 "deposit_return_reference",
                 "deposit_return_method",
                 "deposit_return_remarks",
             ]
         )
-
         messages.success(
             request,
             (

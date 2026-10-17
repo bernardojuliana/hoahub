@@ -271,11 +271,17 @@
 
                         <!-- DEPOSIT -->
                         <td>
-                            {% if booking.deposit_status == 'PENDING' and booking.status != 'REJECTED' and booking.status != 'PENDING' %}
+                            {% if booking.deposit_status == 'HELD' %}
+
+                                <span class="badge bg-info text-dark">
+                                    Deposit Required
+                                </span>
+
+                            {% elif booking.deposit_status == 'PENDING' %}
+
                                 <span class="badge bg-warning text-dark">
                                     Pending Refund
                                 </span>
-
 
                             {% elif booking.deposit_status == 'RETURNED' %}
 
@@ -284,21 +290,16 @@
                                 </span>
 
                                 {% if booking.deposit_return_method %}
-
                                     <div class="small text-muted mt-1">
                                         {{ booking.deposit_return_method }}
                                     </div>
-
                                 {% endif %}
 
                                 {% if booking.deposit_return_reference %}
-
                                     <div class="small text-muted">
                                         Ref: {{ booking.deposit_return_reference }}
                                     </div>
-
                                 {% endif %}
-
 
                             {% elif booking.deposit_status == 'DEDUCTED' %}
 
@@ -306,25 +307,26 @@
                                     Deducted
                                 </span>
 
-
                             {% elif booking.deposit_status == 'FORFEITED' %}
 
                                 <span class="badge bg-danger">
                                     Forfeited
                                 </span>
 
-
-                            {% else %}
+                            {% elif booking.deposit_status == 'NOT_REQUIRED' %}
 
                                 <span class="text-muted small">
                                     Not Required
                                 </span>
 
+                            {% else %}
+
+                                <span class="text-muted small">
+                                    {{ booking.get_deposit_status_display }}
+                                </span>
+
                             {% endif %}
-
                         </td>
-
-
                         <!-- ACTIONS -->
                         <td class="text-center">
 

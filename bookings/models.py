@@ -238,7 +238,8 @@ class Booking(models.Model):
         max_length=20,
         choices=[
             ('NOT_REQUIRED', 'Not Required'),
-            ('PENDING', 'Pending'),
+            ('HELD', 'Deposit Required'),
+            ('PENDING', 'Pending Refund'),
             ('RETURNED', 'Returned'),
             ('DEDUCTED', 'Deducted'),
             ('FORFEITED', 'Forfeited'),
@@ -246,7 +247,6 @@ class Booking(models.Model):
         default='NOT_REQUIRED',
         help_text="Refund state for the booking deposit"
     )
-
     deposit_return_method = models.CharField(
         max_length=50,
         blank=True,
