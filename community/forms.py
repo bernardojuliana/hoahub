@@ -28,16 +28,37 @@ class AnnouncementForm(forms.ModelForm):
 # --- SECTION: Complaint Form (Member) ---
 
 class ComplaintForm(forms.ModelForm):
-    """Form for members to submit a complaint or service request."""
+    """Form for members to submit a complete complaint or service request."""
 
     class Meta:
         model = Complaint
         fields = ['category', 'subject', 'description']
         widgets = {
-            'category':    forms.Select(attrs={'class': 'form-select'}),
-            'subject':     forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Brief subject of your concern'}),
-            'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 5, 'placeholder': 'Describe your complaint or request in detail'}),
+            'category': forms.Select(attrs={'class': 'form-select', 'required': True}),
+            'subject': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Brief subject of your concern',
+                'required': True,
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 5,
+                'placeholder': 'Describe your complaint or request in detail',
+                'required': True,
+            }),
         }
+
+    def clean_subject(self):
+        subject = (self.cleaned_data.get('subject') or '').strip()
+        if not subject:
+            raise forms.ValidationError('Please enter a subject.')
+        return subject
+
+    def clean_description(self):
+        description = (self.cleaned_data.get('description') or '').strip()
+        if not description:
+            raise forms.ValidationError('Please enter a description.')
+        return description
 
 
 # --- SECTION: Complaint Status Update Form (Admin) ---
