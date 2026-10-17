@@ -65,7 +65,7 @@
     <button type="submit" id="archiveSelectedBtn"
             class="btn btn-sm btn-primary d-none"
             disabled
-            onclick="return confirm('{% if viewing_archived %}Restore selected bookings?{% else %}Archive selected bookings?{% endif %}');">
+            data-archive-action="{% if viewing_archived %}restore{% else %}archive{% endif %}">
       <i class="bi {% if viewing_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
       {% if viewing_archived %}Restore Selected{% else %}Archive Selected{% endif %}
     </button>
@@ -221,6 +221,17 @@
                   ₱{{ booking.total_fee|floatformat:2 }}
                 </span>
 
+                {% if not viewing_archived and booking.status == 'APPROVED' and booking.payment_due and not booking.payment_due.is_paid %}
+                  <div class="mt-2">
+                    <a
+                      href="{% url 'payments:paymongo_checkout' booking.payment_due.id %}"
+                      class="btn btn-primary btn-sm"
+                    >
+                      <i class="bi bi-credit-card me-1"></i>Pay with PayMongo
+                    </a>
+                  </div>
+                {% endif %}
+
               {% else %}
 
                 <span class="text-success">Free</span>
@@ -272,6 +283,7 @@
               <span class="badge bg-info text-dark">
                   Deposit Required
               </span>
+
               
               {% elif booking.deposit_status == 'PENDING' %}
 
@@ -360,18 +372,6 @@
               {% if viewing_archived %}
                 <span class="badge bg-secondary"><i class="bi bi-archive me-1"></i>Archived</span>
               {% else %}
-              {% if booking.status == 'APPROVED' and booking.payment_due and not booking.payment_due.is_paid %}
-
-                <a
-                  href="{% url 'payments:paymongo_checkout' booking.payment_due.id %}"
-                  class="btn btn-primary btn-sm mb-1"
-                >
-                  <i class="bi bi-credit-card me-1"></i>Pay with PayMongo
-                </a>
-
-              {% endif %}
-
-
               {% if booking.status == 'PENDING' or booking.status == 'APPROVED' %}
 
                 {% if booking.booking_date and booking.end_time %}
@@ -460,12 +460,45 @@
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
+<!-- Custom archive/restore confirmation modal -->
+<div class="modal fade" id="bookingArchiveConfirmModal" tabindex="-1"
+     aria-labelledby="bookingArchiveConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="bookingArchiveConfirmTitle">
+          <i class="bi bi-question-circle-fill text-primary me-2"></i>
+          <span id="bookingArchiveConfirmHeading">Confirm Action</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="bookingArchiveConfirmMessage">Are you sure you want to continue?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmBookingArchiveAction">
+          <i class="bi bi-check-lg me-1"></i><span id="bookingArchiveConfirmButtonText">Yes, Continue</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const archiveForm = document.getElementById('bookingArchiveForm');
   const actionButton = document.getElementById('archiveSelectedBtn');
   const checkboxes = Array.from(document.querySelectorAll('.booking-select'));
   const selectAll = document.getElementById('selectAllBookings');
+  const confirmModalElement = document.getElementById('bookingArchiveConfirmModal');
+  const confirmModal = (window.bootstrap && confirmModalElement)
+    ? window.bootstrap.Modal.getOrCreateInstance(confirmModalElement)
+    : null;
+  const confirmActionButton = document.getElementById('confirmBookingArchiveAction');
+  const confirmHeading = document.getElementById('bookingArchiveConfirmHeading');
+  const confirmMessage = document.getElementById('bookingArchiveConfirmMessage');
+  const confirmButtonText = document.getElementById('bookingArchiveConfirmButtonText');
+  let archiveActionConfirmed = false;
+
 
   if (!archiveForm || !actionButton || !checkboxes.length) {
     if (selectAll) selectAll.disabled = true;
@@ -501,6 +534,14 @@ document.addEventListener('DOMContentLoaded', function () {
     checkbox.addEventListener('change', updateArchiveButton);
   });
 
+  if (confirmActionButton && confirmModal) {
+    confirmActionButton.addEventListener('click', function () {
+      archiveActionConfirmed = true;
+      confirmModal.hide();
+      archiveForm.requestSubmit();
+    });
+  }
+
   archiveForm.addEventListener('submit', function (event) {
     const selected = document.querySelectorAll('.booking-select:checked');
     if (!selected.length) {
@@ -508,6 +549,22 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
+    if (!archiveActionConfirmed) {
+      event.preventDefault();
+      if (!confirmModal) return;
+
+      const restoring = actionButton.dataset.archiveAction === 'restore';
+      const count = selected.length;
+      confirmHeading.textContent = restoring ? 'Confirm Restore' : 'Confirm Archive';
+      confirmMessage.textContent = restoring
+        ? `Are you sure you want to restore ${count} selected booking(s)?`
+        : `Are you sure you want to archive ${count} selected booking(s)?`;
+      confirmButtonText.textContent = restoring ? 'Yes, Restore' : 'Yes, Archive';
+      confirmModal.show();
+      return;
+    }
+
+    archiveActionConfirmed = false;
     archiveForm.querySelectorAll('input[name="booking_ids"]').forEach(el => el.remove());
     selected.forEach(function (checkbox) {
       const hidden = document.createElement('input');
