@@ -781,13 +781,13 @@
               Cancel
             </button>
             {% else %}
-            <a
-              href="{% url 'bookings:amenity_list' %}"
+            <button
+              type="button"
               class="btn btn-outline-secondary"
               id="openBookingCancelModal"
             >
               Cancel
-            </a>
+            </button>
             {% endif %}
 
           </div>
@@ -799,9 +799,6 @@
 
   </div>
 </div>
-
-{% endblock %}
-
 
 <!-- Booking submission confirmation modal: matches the complaint form design -->
 <div class="modal fade" id="bookingConfirmSubmitModal" tabindex="-1"
@@ -847,6 +844,11 @@
     </div>
   </div>
 </div>
+
+
+
+
+{% endblock %}
 
 
 {% block extra_scripts %}
@@ -1486,7 +1488,12 @@ async function handleBookingSubmit(event) {
     return false;
   }
 
-  /* Submission confirmation is handled by the custom Bootstrap modal. */
+  /*
+   * Keep the existing confirmation before submitting.
+   */
+  if (!confirm('Are you sure you want to submit this booking request?')) {
+    return false;
+  }
   /*
    * In modal mode, submit through fetch so the iframe does not
    * navigate to the POST/redirect response. When Django accepts
@@ -1585,7 +1592,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const confirmCancelButton = document.getElementById('bookingConfirmCancelButton');
 
     if (!form || !submitButton || !submitModalElement || !cancelModalElement ||
-        !confirmSubmitButton || !confirmCancelButton) {
+        !confirmSubmitButton || !confirmCancelButton || !openCancelButton || !window.bootstrap) {
         return;
     }
 
