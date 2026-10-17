@@ -72,10 +72,10 @@
     /* Fixed-size glass registration card, same width as login */
     .auth-form-panel {
       box-sizing: border-box;
-      width: min(400px, calc(100vw - 28px));
+      width: min(426px, calc(100vw - 28px));
       min-width: 0;
-      height: min(650px, calc(100dvh - 28px));
-      max-height: calc(100dvh - 28px);
+      height: 450px;
+      max-height: min(450px, calc(100dvh - 28px));
       margin: auto;
       padding: 1rem;
       display: flex;
@@ -221,8 +221,8 @@
 
       .auth-form-panel {
         width: calc(100vw - 20px);
-        height: calc(100dvh - 20px);
-        max-height: calc(100dvh - 20px);
+        height: min(450px, calc(100dvh - 20px));
+        max-height: min(450px, calc(100dvh - 20px));
         padding: 0.85rem;
         border-radius: 20px;
       }
