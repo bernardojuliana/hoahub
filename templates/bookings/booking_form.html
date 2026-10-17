@@ -776,7 +776,7 @@
             <button
               type="button"
               class="btn btn-outline-secondary"
-              onclick="return confirmAmenityCancel();"
+              id="openBookingCancelModal"
             >
               Cancel
             </button>
@@ -784,7 +784,7 @@
             <a
               href="{% url 'bookings:amenity_list' %}"
               class="btn btn-outline-secondary"
-              onclick="return confirm('Are you sure you want to cancel this booking form?');"
+              id="openBookingCancelModal"
             >
               Cancel
             </a>
@@ -803,25 +803,55 @@
 {% endblock %}
 
 
+<!-- Booking submission confirmation modal: matches the complaint form design -->
+<div class="modal fade" id="bookingConfirmSubmitModal" tabindex="-1"
+     aria-labelledby="bookingConfirmSubmitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="bookingConfirmSubmitModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Submission
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to submit this booking request?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="bookingConfirmSubmitButton">
+          <i class="bi bi-send me-1"></i>Yes, Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="bookingConfirmCancelModal" tabindex="-1"
+     aria-labelledby="bookingConfirmCancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="bookingConfirmCancelModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel? Any information you entered will not be submitted.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-primary" id="bookingConfirmCancelButton">
+          <i class="bi bi-x-circle me-1"></i>Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
 {% block extra_scripts %}
 
 <script>
-function confirmAmenityCancel() {
-    if (!confirm(
-        "Are you sure you want to cancel? Any information you entered will not be submitted."
-    )) {
-        return false;
-    }
-
-    window.parent.postMessage(
-        {
-            type: 'booking-cancel'
-        },
-        window.location.origin
-    );
-
-    return false;
-}
 </script>
 
 <script>
@@ -1547,3 +1577,61 @@ async function handleBookingSubmit(event) {
 </script>
 
 {% endblock %}
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('booking-form');
+    const submitButton = document.getElementById('submit-booking-btn');
+    const openCancelButton = document.getElementById('openBookingCancelModal');
+    const submitModalElement = document.getElementById('bookingConfirmSubmitModal');
+    const cancelModalElement = document.getElementById('bookingConfirmCancelModal');
+    const confirmSubmitButton = document.getElementById('bookingConfirmSubmitButton');
+    const confirmCancelButton = document.getElementById('bookingConfirmCancelButton');
+
+    if (!form || !submitButton || !submitModalElement || !cancelModalElement ||
+        !confirmSubmitButton || !confirmCancelButton) {
+        return;
+    }
+
+    const submitModal = bootstrap.Modal.getOrCreateInstance(submitModalElement);
+    const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+
+    // Show the complaint-style confirmation modal only after browser validation passes.
+    submitButton.addEventListener('click', function (event) {
+        event.preventDefault();
+
+        if (!form.reportValidity()) return;
+        if (window.validateBookingTimes && !window.validateBookingTimes()) return;
+
+        submitModal.show();
+    });
+
+    confirmSubmitButton.addEventListener('click', function () {
+        if (!form.reportValidity()) return;
+        if (window.validateBookingTimes && !window.validateBookingTimes()) return;
+
+        submitModal.hide();
+
+        // Use the existing submit handler so modal/iframe behavior remains intact.
+        form.requestSubmit();
+    });
+
+    if (openCancelButton) {
+        openCancelButton.addEventListener('click', function (event) {
+            event.preventDefault();
+            cancelModal.show();
+        });
+    }
+
+    confirmCancelButton.addEventListener('click', function () {
+        cancelModal.hide();
+
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'booking-cancel' }, window.location.origin);
+        } else {
+            window.location.href = "{% url 'bookings:amenity_list' %}";
+        }
+    });
+});
+</script>
