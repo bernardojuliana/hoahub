@@ -350,10 +350,10 @@
                                         >
 
                                         <button
-                                            type="submit"
-                                            class="btn btn-success btn-sm"
+                                            type="button"
+                                            class="btn btn-success btn-sm js-booking-action"
                                             title="Approve booking"
-                                            onclick="return confirm('Approve this booking request?');"
+                                            data-action="approve"
                                         >
                                             <i class="bi bi-check-lg"></i>
                                         </button>
@@ -366,7 +366,6 @@
                                     <form
                                         method="post"
                                         action="{% url 'bookings:admin_reject_booking' booking.id %}"
-                                        onsubmit="return addRejectReason(this, 'booking');"
                                     >
 
                                         {% csrf_token %}
@@ -378,9 +377,10 @@
                                         >
 
                                         <button
-                                            type="submit"
-                                            class="btn btn-danger btn-sm"
+                                            type="button"
+                                            class="btn btn-danger btn-sm js-booking-action"
                                             title="Reject booking"
+                                            data-action="reject"
                                         >
                                             <i class="bi bi-x-lg"></i>
                                         </button>
@@ -583,10 +583,9 @@ RETURN DEPOSIT MODALS
 
 
                             <button
-                                type="submit"
-                                class="btn btn-success"
+                                type="button"
+                                class="btn btn-success js-refund-confirm-trigger"
                                 data-booking-id="{{ booking.id }}"
-                                onclick="return confirmRefund(this.dataset.bookingId);"
                             >
                                 <i class="bi bi-arrow-return-left me-1"></i>
                                 Refund via PayMongo
@@ -758,6 +757,49 @@ RETURN DEPOSIT MODALS
 {% endif %}
 
 
+
+<!-- Custom confirmation modal for booking actions -->
+<div class="modal fade" id="bookingActionConfirmModal" tabindex="-1" aria-labelledby="bookingActionConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="bookingActionConfirmTitle">
+          <i class="bi bi-question-circle text-primary me-2"></i><span id="bookingActionConfirmHeading">Confirm Action</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="bookingActionConfirmMessage">Are you sure you want to continue?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmBookingActionButton">Yes, Continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Custom reject-reason modal -->
+<div class="modal fade" id="rejectBookingModal" tabindex="-1" aria-labelledby="rejectBookingModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="rejectBookingModalTitle">
+          <i class="bi bi-x-circle text-danger me-2"></i>Reject Booking Request
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label for="rejectBookingReason" class="form-label fw-semibold">Reason for rejection <span class="text-danger">*</span></label>
+        <textarea id="rejectBookingReason" class="form-control" rows="3" maxlength="1000" placeholder="Enter the reason for rejecting this booking..." required></textarea>
+        <div class="invalid-feedback">Please provide a reason for rejection.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go Back</button>
+        <button type="button" class="btn btn-danger" id="confirmRejectBookingButton"><i class="bi bi-x-lg me-1"></i>Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================
      JAVASCRIPT
 ============================================================ -->
@@ -772,6 +814,103 @@ document.addEventListener('DOMContentLoaded', function () {
     const archiveForm = document.getElementById('bookingArchiveForm');
     const hiddenInputs = document.getElementById('selectedBookingInputs');
     const viewingArchived = actionButton?.dataset.viewingArchived === 'true';
+    const actionModalElement = document.getElementById('bookingActionConfirmModal');
+    const actionModal = actionModalElement && window.bootstrap
+        ? bootstrap.Modal.getOrCreateInstance(actionModalElement) : null;
+    const actionHeading = document.getElementById('bookingActionConfirmHeading');
+    const actionMessage = document.getElementById('bookingActionConfirmMessage');
+    const actionConfirmButton = document.getElementById('confirmBookingActionButton');
+    const rejectModalElement = document.getElementById('rejectBookingModal');
+    const rejectModal = rejectModalElement && window.bootstrap
+        ? bootstrap.Modal.getOrCreateInstance(rejectModalElement) : null;
+    const rejectReason = document.getElementById('rejectBookingReason');
+    const confirmRejectButton = document.getElementById('confirmRejectBookingButton');
+    let pendingBookingForm = null;
+    let pendingAction = null;
+    let pendingRefundForm = null;
+
+    document.querySelectorAll('.js-booking-action').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const form = button.closest('form');
+            if (!form) return;
+            if (button.dataset.action === 'reject') {
+                pendingBookingForm = form;
+                if (rejectReason) {
+                    rejectReason.value = '';
+                    rejectReason.classList.remove('is-invalid');
+                }
+                if (rejectModal) rejectModal.show();
+                return;
+            }
+            pendingBookingForm = form;
+            pendingAction = 'approve';
+            if (actionHeading) actionHeading.textContent = 'Approve Booking';
+            if (actionMessage) actionMessage.textContent = 'Are you sure you want to approve this booking request?';
+            if (actionConfirmButton) {
+                actionConfirmButton.textContent = 'Yes, Approve';
+                actionConfirmButton.className = 'btn btn-success';
+            }
+            if (actionModal) actionModal.show();
+        });
+    });
+
+    if (confirmRejectButton) {
+        confirmRejectButton.addEventListener('click', function () {
+            const reason = (rejectReason?.value || '').trim();
+            if (!reason) {
+                rejectReason?.classList.add('is-invalid');
+                rejectReason?.focus();
+                return;
+            }
+            if (pendingBookingForm) {
+                const input = pendingBookingForm.querySelector('[name="admin_remarks"]');
+                if (input) input.value = reason;
+                rejectModal?.hide();
+                pendingBookingForm.submit();
+            }
+        });
+    }
+    if (rejectReason) rejectReason.addEventListener('input', () => rejectReason.classList.remove('is-invalid'));
+
+    document.querySelectorAll('.js-refund-confirm-trigger').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const form = button.closest('form');
+            if (!form) return;
+            pendingRefundForm = form;
+            const details = getRefundDetails(button.dataset.bookingId);
+            if (actionHeading) actionHeading.textContent = 'Confirm Refund';
+            if (actionMessage) actionMessage.textContent = `Refund ₱${details.amount.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} through PayMongo?`;
+            if (actionConfirmButton) {
+                actionConfirmButton.textContent = 'Yes, Refund';
+                actionConfirmButton.className = 'btn btn-success';
+            }
+            pendingAction = 'refund';
+            if (actionModal) actionModal.show();
+        });
+    });
+
+    if (actionConfirmButton) {
+        actionConfirmButton.addEventListener('click', function () {
+            if (pendingAction === 'approve' && pendingBookingForm) {
+                actionModal?.hide();
+                pendingBookingForm.submit();
+            } else if (pendingAction === 'refund' && pendingRefundForm) {
+                actionModal?.hide();
+                pendingRefundForm.submit();
+            } else if (pendingAction === 'archive' && archiveForm && hiddenInputs) {
+                hiddenInputs.innerHTML = '';
+                (actionConfirmButton.dataset.selectedIds || '').split(',').filter(Boolean).forEach(function (id) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'booking_ids';
+                    input.value = id;
+                    hiddenInputs.appendChild(input);
+                });
+                actionModal?.hide();
+                archiveForm.submit();
+            }
+        });
+    }
 
     function updateSelection() {
         const selected = checkboxes.filter(cb => cb.checked);
@@ -800,16 +939,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const selected = checkboxes.filter(cb => cb.checked);
             if (!selected.length) return;
             const actionText = viewingArchived ? 'restore' : 'archive';
-            if (!confirm(`Are you sure you want to ${actionText} ${selected.length} selected booking(s)?`)) return;
-            hiddenInputs.innerHTML = '';
-            selected.forEach(cb => {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'booking_ids';
-                input.value = cb.value;
-                hiddenInputs.appendChild(input);
-            });
-            archiveForm.submit();
+            if (!actionModal || !actionConfirmButton) return;
+            if (actionHeading) actionHeading.textContent = viewingArchived ? 'Confirm Restore' : 'Confirm Archive';
+            if (actionMessage) actionMessage.textContent = `Are you sure you want to ${actionText} ${selected.length} selected booking(s)?`;
+            actionConfirmButton.textContent = viewingArchived ? 'Yes, Restore' : 'Yes, Archive';
+            actionConfirmButton.className = 'btn btn-primary';
+            pendingAction = 'archive';
+            actionConfirmButton.dataset.selectedIds = selected.map(cb => cb.value).join(',');
+            actionModal.show();
         });
     }
     updateSelection();
