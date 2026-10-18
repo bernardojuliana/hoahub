@@ -188,8 +188,10 @@
         <h5 class="modal-title fw-bold" id="damageReportModalLabel"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Report Asset Damage</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body p-0" style="min-height: 360px;">
-        <iframe id="damageReportFrame" title="Report Asset Damage Form" src="about:blank" style="display:block;width:100%;height:70vh;min-height:360px;border:0;" loading="lazy"></iframe>
+      <div class="modal-body" id="damageReportModalBody">
+        <div class="text-center py-5 text-muted">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading damage report form...
+        </div>
       </div>
     </div>
   </div>
@@ -239,36 +241,119 @@ document.addEventListener('DOMContentLoaded', function () {
       hiddenInputs.appendChild(input);
     });
   });
-  // Open the damage report inside a Bootstrap modal.
+  // Load the damage-report form into this page's own Bootstrap modal.
+  // This avoids iframe restrictions that can cause "refused to connect".
   const damageModalElement = document.getElementById('damageReportModal');
-  const damageFrame = document.getElementById('damageReportFrame');
+  const damageModalBody = document.getElementById('damageReportModalBody');
   const damageModal = damageModalElement && window.bootstrap
     ? bootstrap.Modal.getOrCreateInstance(damageModalElement)
     : null;
 
-  document.querySelectorAll('.open-damage-report-modal').forEach(function (button) {
-    button.addEventListener('click', function () {
-      if (!damageModal || !damageFrame) return;
-      damageFrame.src = button.dataset.reportUrl;
-      damageModal.show();
-    });
-  });
-
-  if (damageModalElement) {
-    damageModalElement.addEventListener('hidden.bs.modal', function () {
-      if (damageFrame) damageFrame.src = 'about:blank';
-    });
+  function showDamageFormError(message) {
+    if (damageModalBody) {
+      damageModalBody.innerHTML =
+        '<div class="alert alert-danger mb-0">' + message + '</div>';
+    }
   }
 
-  window.addEventListener('message', function (event) {
-    if (event.origin !== window.location.origin || !event.data) return;
-    if (event.data.type === 'damage-report-success') {
-      if (damageModal) damageModal.hide();
-      window.location.reload();
-    } else if (event.data.type === 'damage-report-cancel') {
-      if (damageModal) damageModal.hide();
-    }
+  document.querySelectorAll('.open-damage-report-modal').forEach(function (button) {
+    button.addEventListener('click', async function () {
+      if (!damageModal || !damageModalBody) return;
+
+      damageModalBody.innerHTML =
+        '<div class="text-center py-5 text-muted">' +
+        '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+        'Loading damage report form...</div>';
+      damageModal.show();
+
+      try {
+        const response = await fetch(button.dataset.reportUrl, {
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+
+        const html = await response.text();
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const form = parsed.querySelector('#damage-report-form');
+        const card = form && form.closest('.card');
+        if (!card) throw new Error('The damage report form was not found.');
+
+        damageModalBody.innerHTML = '';
+        damageModalBody.appendChild(card);
+        styleDamageForm();
+      } catch (error) {
+        console.error('Could not load damage report form:', error);
+        showDamageFormError('Could not load the damage report form. Please close this window and try again.');
+      }
+    });
   });
+
+  function styleDamageForm() {
+    const form = damageModalBody.querySelector('#damage-report-form');
+    if (!form) return;
+    const description = form.querySelector('textarea, input[name$="description"]');
+    const photo = form.querySelector('input[type="file"]');
+    if (description) description.classList.add('form-control');
+    if (photo) photo.classList.add('form-control');
+  }
+
+  // Delegate clicks so the controls keep working after validation errors replace the form.
+  if (damageModalBody) {
+    damageModalBody.addEventListener('click', async function (event) {
+      const submitButton = event.target.closest('#submit-damage-report-btn');
+      const cancelButton = event.target.closest('#openDamageCancelModal');
+
+      if (submitButton) {
+        event.preventDefault();
+        const form = damageModalBody.querySelector('#damage-report-form');
+        if (!form || !form.reportValidity()) return;
+        if (!window.confirm('Are you sure you want to submit this damage report?')) return;
+
+        submitButton.disabled = true;
+        submitButton.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Submitting...';
+
+        try {
+          const response = await fetch(form.action || window.location.href, {
+            method: 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+
+          if (response.redirected) {
+            damageModal.hide();
+            window.location.reload();
+            return;
+          }
+
+          const html = await response.text();
+          const parsed = new DOMParser().parseFromString(html, 'text/html');
+          const returnedForm = parsed.querySelector('#damage-report-form');
+          const returnedCard = returnedForm && returnedForm.closest('.card');
+          if (!returnedCard) throw new Error('Could not read the form response.');
+
+          damageModalBody.innerHTML = '';
+          damageModalBody.appendChild(returnedCard);
+          styleDamageForm();
+        } catch (error) {
+          console.error('Damage report submission error:', error);
+          showDamageFormError('Unable to submit the damage report. Please try again.');
+          const currentSubmit = damageModalBody.querySelector('#submit-damage-report-btn');
+          if (currentSubmit) {
+            currentSubmit.disabled = false;
+            currentSubmit.innerHTML = '<i class="bi bi-send me-1"></i>Submit Report';
+          }
+        }
+      } else if (cancelButton) {
+        event.preventDefault();
+        if (window.confirm('Are you sure you want to cancel? Any information you entered will not be submitted.')) {
+          damageModal.hide();
+        }
+      }
+    });
+  }
 
   updateSelection();
 });
