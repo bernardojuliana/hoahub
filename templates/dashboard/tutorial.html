@@ -387,11 +387,14 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupGettingStarted" class="tutorial-group-links">
+          {% if user.role != 'ADMIN' %}
           <a class="nav-link" href="javascript:void(0);" data-section="create-account">Create an Account</a>
+          {% endif %}
           <a class="nav-link" href="javascript:void(0);" data-section="login">Log In &amp; Log Out</a>
           <a class="nav-link" href="javascript:void(0);" data-section="profile">Manage Your Profile</a>
         </div>
 
+        {% if user.role != 'ADMIN' %}
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupPayments">
           <span>Payments &amp; Dues</span>
           <i class="bi bi-chevron-down"></i>
@@ -431,6 +434,8 @@
           <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
         </div>
 
+        {% endif %}
+
         {% if user.role == 'ADMIN' %}
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAdmin">
           <span>Admin Guide</span>
@@ -460,7 +465,7 @@
     <!-- Page header -->
     <div class="mb-4">
       <h2 class="fw-bold mb-1"><i class="bi bi-book text-primary me-2"></i>HOA Hub Tutorial</h2>
-      <p class="text-muted mb-1">Step-by-step guides for all features in the system.</p>
+      <p class="text-muted mb-1">Step-by-step help for the features available to your account role.</p>
       <div class="tutorial-progress">
         Step <span id="currentStep">1</span> of <span id="totalSteps">1</span>
       </div>
@@ -475,6 +480,7 @@
       </div>
       <div class="card-body p-4">
 
+        {% if user.role != 'ADMIN' %}
         <!-- Create Account -->
         <section id="create-account" class="tutorial-section">
           <h4 class="section-heading">
@@ -498,7 +504,9 @@
 
         <hr class="section-divider">
 
-        <!-- Login -->
+        {% endif %}
+
+                <!-- Login -->
         <section id="login" class="tutorial-section">
           <h4 class="section-heading">
             <i class="bi bi-box-arrow-in-right text-primary me-1"></i> Log In &amp; Log Out
@@ -543,6 +551,7 @@
     </div>
 
 
+    {% if user.role != 'ADMIN' %}
     <!-- ============================================================
          GROUP 2 — PAYMENTS & DUES
     ============================================================ -->
@@ -849,6 +858,8 @@
       </div>
     </div>
 
+
+    {% endif %}
 
     <!-- ============================================================
          GROUP 6 — ADMIN GUIDE (conditional)
