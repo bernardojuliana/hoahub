@@ -7,6 +7,7 @@ WHY IT EXISTS: Controls the asset borrowing process for members and admins
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
@@ -405,6 +406,8 @@ def my_borrow_requests(request):
 # Damage Report
 @login_required
 def damage_report_submit(request, borrow_request_id):
+    modal_mode = request.GET.get('modal') == '1' or request.POST.get('modal') == '1'
+
     borrow_request = get_object_or_404(
         BorrowRequest,
         id=borrow_request_id,
@@ -412,37 +415,35 @@ def damage_report_submit(request, borrow_request_id):
         status=BorrowStatus.APPROVED
     )
 
-    # Existing Damage Report
+    # If a report already exists, notify the parent page when opened in a modal.
     if hasattr(borrow_request, 'damage_report'):
-        messages.warning(
-            request,
-            "A damage report has already been filed for this request."
-        )
-        return redirect(
-            'assets:my_borrow_requests'
-        )
+        message = "A damage report has already been filed for this request."
+        if modal_mode:
+            return HttpResponse(
+                "<!doctype html><html><body>"
+                "<script>"
+                "if (window.parent !== window) {"
+                "window.parent.postMessage({type:'damage-report-already-filed', "
+                "message:'A damage report has already been filed.'}, '*');"
+                "}"
+                "</script></body></html>"
+            )
+        messages.warning(request, message)
+        return redirect('assets:my_borrow_requests')
 
     if request.method == 'POST':
-        form = DamageReportForm(
-            request.POST,
-            request.FILES
-        )
+        form = DamageReportForm(request.POST, request.FILES)
 
         if form.is_valid():
-            damage_report = form.save(
-                commit=False
-            )
-
+            damage_report = form.save(commit=False)
             damage_report.borrow_request = borrow_request
             damage_report.save()
 
             messages.success(
                 request,
-                "Damage report submitted. "
-                "The admin has been notified."
+                "Damage report submitted. The admin has been notified."
             )
 
-            # Admin Notification
             notify_admins(
                 "Asset damage reported",
                 f"{request.user.get_full_name() or request.user.username} "
@@ -450,10 +451,19 @@ def damage_report_submit(request, borrow_request_id):
                 f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
             )
 
-            return redirect(
-                'assets:my_borrow_requests'
-            )
+            # Do not redirect the iframe to another hostname/page after modal submission.
+            if modal_mode:
+                return HttpResponse(
+                    "<!doctype html><html><body>"
+                    "<script>"
+                    "if (window.parent !== window) {"
+                    "window.parent.postMessage({type:'damage-report-success', "
+                    "message:'Damage report submitted successfully.'}, '*');"
+                    "}"
+                    "</script></body></html>"
+                )
 
+            return redirect('assets:my_borrow_requests')
     else:
         form = DamageReportForm()
 
@@ -463,6 +473,7 @@ def damage_report_submit(request, borrow_request_id):
         {
             'form': form,
             'borrow_request': borrow_request,
+            'modal_mode': modal_mode,
         }
     )
 
