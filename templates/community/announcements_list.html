@@ -51,6 +51,195 @@
 
 </style>
 
+<style>
+/* Fix scrolling for long Post/Update Announcement forms */
+#postAnnouncementModal .modal-dialog,
+.edit-announcement-modal .modal-dialog {
+  height: calc(100% - 1rem);
+  max-height: calc(100dvh - 2rem);
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+#postAnnouncementModal .modal-content,
+.edit-announcement-modal .modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+  min-height: 0;
+  overflow: hidden;
+}
+#postAnnouncementModal form,
+.edit-announcement-modal form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+#postAnnouncementModal .modal-body,
+.edit-announcement-modal .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#postAnnouncementModal .modal-header,
+#postAnnouncementModal .modal-footer,
+.edit-announcement-modal .modal-header,
+.edit-announcement-modal .modal-footer {
+  flex: 0 0 auto;
+}
+@media (max-width: 767.98px) {
+  #postAnnouncementModal .modal-dialog,
+  .edit-announcement-modal .modal-dialog {
+    height: calc(100% - .5rem);
+    max-height: calc(100dvh - 1rem);
+    margin: .5rem;
+  }
+  #postAnnouncementModal .modal-content,
+  .edit-announcement-modal .modal-content {
+    max-height: calc(100dvh - 1rem);
+  }
+  #postAnnouncementModal .modal-body,
+  .edit-announcement-modal .modal-body {
+    padding: 1rem !important;
+  }
+}
+</style>
+
+
+
+<style>
+/* Announcement list and modal controls: readable in both light and dark themes */
+.announcement-modal .modal-content,
+#postAnnouncementModal .modal-content,
+.edit-announcement-modal .modal-content,
+[id^="deleteAnnouncementModal"] .modal-content,
+#confirmSaveAnnouncementModal .modal-content,
+#confirmCancelAnnouncementModal .modal-content {
+  background-color: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+}
+#postAnnouncementModal .modal-header,
+#postAnnouncementModal .modal-footer,
+.edit-announcement-modal .modal-header,
+.edit-announcement-modal .modal-footer,
+[id^="deleteAnnouncementModal"] .modal-header,
+[id^="deleteAnnouncementModal"] .modal-footer,
+#confirmSaveAnnouncementModal .modal-header,
+#confirmSaveAnnouncementModal .modal-footer,
+#confirmCancelAnnouncementModal .modal-header,
+#confirmCancelAnnouncementModal .modal-footer {
+  border-color: var(--bs-border-color, #dee2e6);
+}
+#postAnnouncementModal .form-label,
+.edit-announcement-modal .form-label {
+  color: var(--bs-body-color, #212529);
+}
+#postAnnouncementModal .form-text,
+.edit-announcement-modal .form-text,
+#postAnnouncementModal .text-muted,
+.edit-announcement-modal .text-muted {
+  color: var(--bs-secondary-color, #6c757d) !important;
+}
+#postAnnouncementModal .form-control,
+#postAnnouncementModal .form-select,
+.edit-announcement-modal .form-control,
+.edit-announcement-modal .form-select {
+  color: var(--bs-body-color, #212529);
+  background-color: var(--bs-form-control-bg, var(--bs-body-bg, #fff));
+  border-color: var(--bs-border-color, #ced4da);
+}
+#postAnnouncementModal .form-control::placeholder,
+.edit-announcement-modal .form-control::placeholder {
+  color: var(--bs-secondary-color, #6c757d);
+}
+#postAnnouncementModal .ql-toolbar.ql-snow,
+.edit-announcement-modal .ql-toolbar.ql-snow,
+#postAnnouncementModal .ql-container.ql-snow,
+.edit-announcement-modal .ql-container.ql-snow {
+  border-color: var(--bs-border-color, #ccc);
+}
+#postAnnouncementModal .ql-toolbar.ql-snow,
+.edit-announcement-modal .ql-toolbar.ql-snow {
+  background: var(--bs-tertiary-bg, #f8f9fa);
+}
+#postAnnouncementModal .ql-editor,
+.edit-announcement-modal .ql-editor {
+  color: var(--bs-body-color, #212529);
+  background: var(--bs-body-bg, #fff);
+}
+#postAnnouncementModal .ql-snow .ql-stroke,
+.edit-announcement-modal .ql-snow .ql-stroke {
+  stroke: var(--bs-body-color, #444);
+}
+#postAnnouncementModal .ql-snow .ql-fill,
+.edit-announcement-modal .ql-snow .ql-fill {
+  fill: var(--bs-body-color, #444);
+}
+#postAnnouncementModal .ql-snow .ql-picker,
+#postAnnouncementModal .ql-snow .ql-picker-label,
+#postAnnouncementModal .ql-snow .ql-picker-item,
+.edit-announcement-modal .ql-snow .ql-picker,
+.edit-announcement-modal .ql-snow .ql-picker-label,
+.edit-announcement-modal .ql-snow .ql-picker-item {
+  color: var(--bs-body-color, #444);
+}
+#postAnnouncementModal .ql-snow .ql-picker-options,
+.edit-announcement-modal .ql-snow .ql-picker-options {
+  background-color: var(--bs-body-bg, #fff);
+  border-color: var(--bs-border-color, #ccc);
+}
+#postAnnouncementModal .btn,
+.edit-announcement-modal .btn,
+[id^="deleteAnnouncementModal"] .btn,
+#confirmSaveAnnouncementModal .btn,
+#confirmCancelAnnouncementModal .btn {
+  opacity: 1;
+  visibility: visible;
+}
+#postAnnouncementModal .modal-footer,
+.edit-announcement-modal .modal-footer,
+[id^="deleteAnnouncementModal"] .modal-footer,
+#confirmSaveAnnouncementModal .modal-footer,
+#confirmCancelAnnouncementModal .modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+#postAnnouncementModal .modal-footer .btn,
+.edit-announcement-modal .modal-footer .btn,
+[id^="deleteAnnouncementModal"] .modal-footer .btn,
+#confirmSaveAnnouncementModal .modal-footer .btn,
+#confirmCancelAnnouncementModal .modal-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+}
+#postAnnouncementModal .btn-close,
+.edit-announcement-modal .btn-close,
+[id^="deleteAnnouncementModal"] .btn-close,
+#confirmSaveAnnouncementModal .btn-close,
+#confirmCancelAnnouncementModal .btn-close {
+  filter: var(--bs-btn-close-white-filter, none);
+}
+[data-bs-theme="dark"] #postAnnouncementModal .btn-close,
+[data-bs-theme="dark"] .edit-announcement-modal .btn-close,
+[data-bs-theme="dark"] [id^="deleteAnnouncementModal"] .btn-close,
+[data-bs-theme="dark"] #confirmSaveAnnouncementModal .btn-close,
+[data-bs-theme="dark"] #confirmCancelAnnouncementModal .btn-close,
+body.dark-mode #postAnnouncementModal .btn-close,
+body.dark-mode .edit-announcement-modal .btn-close,
+body.dark-mode [id^="deleteAnnouncementModal"] .btn-close,
+body.dark-mode #confirmSaveAnnouncementModal .btn-close,
+body.dark-mode #confirmCancelAnnouncementModal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+</style>
+
+
 
 <!-- PAGE HEADER -->
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -441,7 +630,7 @@
 
 {% if user.role == 'ADMIN' %}
 <!-- POST ANNOUNCEMENT MODAL -->
-<div class="modal fade" id="postAnnouncementModal" tabindex="-1" aria-labelledby="postAnnouncementModalLabel" aria-hidden="true">
+<div class="modal fade announcement-modal" id="postAnnouncementModal" tabindex="-1" aria-labelledby="postAnnouncementModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
@@ -489,7 +678,7 @@
 </div>
 
 <!-- ARE YOU SURE? MODAL: SAVE ANNOUNCEMENT -->
-<div class="modal fade" id="confirmSaveAnnouncementModal" tabindex="-1" aria-labelledby="confirmSaveAnnouncementLabel" aria-hidden="true">
+<div class="modal fade announcement-modal" id="confirmSaveAnnouncementModal" tabindex="-1" aria-labelledby="confirmSaveAnnouncementLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
@@ -513,7 +702,7 @@
 </div>
 
 <!-- ARE YOU SURE? MODAL: CANCEL ANNOUNCEMENT -->
-<div class="modal fade" id="confirmCancelAnnouncementModal" tabindex="-1" aria-labelledby="confirmCancelAnnouncementLabel" aria-hidden="true">
+<div class="modal fade announcement-modal" id="confirmCancelAnnouncementModal" tabindex="-1" aria-labelledby="confirmCancelAnnouncementLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
