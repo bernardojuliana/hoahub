@@ -213,6 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const form = bodyEl.querySelector("form");
       if (!form) throw new Error("Complaint form could not be loaded.");
       form.action = url;
+      form.method = "post";
       form.removeAttribute("onsubmit");
 
       // Remove the original action row and replace with modal buttons.
@@ -232,11 +233,38 @@ document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("saveComplaintUpdateForm").addEventListener("click", function () {
         if (form.reportValidity()) showConfirmation(saveConfirm);
       });
-      document.getElementById("confirmComplaintSave").addEventListener("click", function () {
-        const submitForm = form;
-        bootstrap.Modal.getOrCreateInstance(saveConfirm).hide();
-        // Submit after the confirmation has begun closing to avoid click/backdrop blocking.
-        setTimeout(function () { HTMLFormElement.prototype.submit.call(submitForm); }, 150);
+      document.getElementById("confirmComplaintSave").addEventListener("click", async function () {
+        const confirmButton = document.getElementById("confirmComplaintSave");
+        const originalButtonHtml = confirmButton.innerHTML;
+        confirmButton.disabled = true;
+        confirmButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...';
+
+        try {
+          const response = await fetch(form.action || url, {
+            method: "POST",
+            body: new FormData(form),
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+          });
+
+          if (!response.ok) {
+            throw new Error("The server could not save this complaint update.");
+          }
+
+          // Django redirects to the complaints list after a successful save.
+          // Follow that destination explicitly so the user sees the updated status/notes.
+          window.location.href = response.url || window.location.href;
+        } catch (error) {
+          console.error("Complaint update failed:", error);
+          confirmButton.disabled = false;
+          confirmButton.innerHTML = originalButtonHtml;
+          bootstrap.Modal.getOrCreateInstance(saveConfirm).hide();
+          bodyEl.insertAdjacentHTML(
+            "afterbegin",
+            '<div class="alert alert-danger" role="alert">Hindi na-save ang update. Pakisubukan muli.</div>'
+          );
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
       });
       document.getElementById("cancelComplaintUpdateForm").addEventListener("click", function () {
         showConfirmation(cancelConfirm);
