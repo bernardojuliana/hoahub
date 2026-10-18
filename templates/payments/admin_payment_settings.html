@@ -1,6 +1,123 @@
 {% extends "base.html" %}
 
-{% block title %}Payment Settings{% endblock %}
+{% block title %}Payment Settings
+<!-- Bootstrap confirmation modal: Save Settings -->
+<div class="modal fade" id="confirmSavePaymentSettingsModal" tabindex="-1" aria-labelledby="confirmSavePaymentSettingsLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmSavePaymentSettingsLabel">
+          <i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex align-items-start gap-3">
+          <i class="bi bi-gear-fill text-primary fs-3"></i>
+          <div>
+            <p class="mb-1 fw-semibold">Save payment settings?</p>
+            <p class="mb-0 text-muted">The monthly due rate and due day settings will be updated.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmSavePaymentSettingsBtn">
+          <i class="bi bi-check-lg me-1"></i>Yes, Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap confirmation modal: Cancel Settings -->
+<div class="modal fade" id="confirmCancelPaymentSettingsModal" tabindex="-1" aria-labelledby="confirmCancelPaymentSettingsLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmCancelPaymentSettingsLabel">
+          <i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex align-items-start gap-3">
+          <i class="bi bi-exclamation-circle-fill text-warning fs-3"></i>
+          <div>
+            <p class="mb-1 fw-semibold">Cancel editing payment settings?</p>
+            <p class="mb-0 text-muted">Your unsaved changes will be discarded and the form will be reset.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="continueEditingPaymentSettingsBtn">Continue Editing</button>
+        <button type="button" class="btn btn-danger" id="confirmCancelPaymentSettingsBtn">
+          <i class="bi bi-x-lg me-1"></i>Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Theme-aware confirmation dialogs for light and dark mode */
+#confirmSavePaymentSettingsModal .modal-content,
+#confirmCancelPaymentSettingsModal .modal-content {
+  color: var(--bs-body-color, #212529);
+  background: var(--bs-body-bg, #fff);
+}
+#confirmSavePaymentSettingsModal .modal-header,
+#confirmSavePaymentSettingsModal .modal-footer,
+#confirmCancelPaymentSettingsModal .modal-header,
+#confirmCancelPaymentSettingsModal .modal-footer {
+  border-color: var(--bs-border-color, #dee2e6);
+}
+#confirmSavePaymentSettingsModal .text-muted,
+#confirmCancelPaymentSettingsModal .text-muted {
+  color: var(--bs-secondary-color, #6c757d) !important;
+}
+#confirmSavePaymentSettingsModal .btn,
+#confirmCancelPaymentSettingsModal .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.getElementById("paymentSettingsForm");
+  const saveModalEl = document.getElementById("confirmSavePaymentSettingsModal");
+  const cancelModalEl = document.getElementById("confirmCancelPaymentSettingsModal");
+  const saveModal = bootstrap.Modal.getOrCreateInstance(saveModalEl);
+  const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalEl);
+
+  document.getElementById("savePaymentSettingsBtn").addEventListener("click", function (event) {
+    event.preventDefault();
+    if (form.reportValidity()) saveModal.show();
+  });
+
+  document.getElementById("confirmSavePaymentSettingsBtn").addEventListener("click", function () {
+    form.submit();
+  });
+
+  document.getElementById("cancelPaymentSettingsBtn").addEventListener("click", function () {
+    cancelModal.show();
+  });
+
+  document.getElementById("continueEditingPaymentSettingsBtn").addEventListener("click", function () {
+    cancelModal.hide();
+  });
+
+  document.getElementById("confirmCancelPaymentSettingsBtn").addEventListener("click", function () {
+    // Stay on the standalone Payment Settings page and discard unsaved edits.
+    window.location.reload();
+  });
+});
+</script>
+
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -15,7 +132,7 @@
       Configure monthly dues rates and instructions for members.
     </p>
 
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" id="paymentSettingsForm">
       {% csrf_token %}
 
       <!-- Additional Instructions -->
@@ -53,10 +170,10 @@
       </div>
 
       <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary" id="savePaymentSettingsBtn">
           <i class="bi bi-save me-1"></i>Save Settings
         </button>
-        <a href="{% url 'payments:admin_payments_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="button" class="btn btn-outline-secondary" id="cancelPaymentSettingsBtn">Cancel</button>
       </div>
 
     </form>
