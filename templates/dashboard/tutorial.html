@@ -398,7 +398,7 @@
         </button>
         <div id="tutorialGroupPayments" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Submit a Payment</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Pay Dues via PayMongo</a>
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupBookings">
@@ -406,8 +406,8 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupBookings" class="tutorial-group-links">
-          <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Amenities</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book an Amenity</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Facilities</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book a Facility</a>
           <a class="nav-link" href="javascript:void(0);" data-section="my-bookings">Track Your Bookings</a>
         </div>
 
@@ -439,7 +439,7 @@
         <div id="tutorialGroupAdmin" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">Approve Members</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Manage Dues</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">Verify Payments</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">PayMongo Payment Records</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Manage Bookings</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Manage Assets</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-complaints">Handle Complaints</a>
@@ -573,38 +573,24 @@
 
         <hr class="section-divider">
 
-        <!-- Submit Payment -->
+        <!-- Pay Dues via PayMongo -->
         <section id="submit-payment" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-send-check text-success me-1"></i> Submit a Payment
+            <i class="bi bi-credit-card text-success me-1"></i> Pay Dues via PayMongo
             <span class="role-badge-member ms-2">MEMBER</span>
           </h4>
 
-          <p class="text-muted small mb-3">Upload proof of payment (e.g., GCash screenshot) for admin verification.</p>
+          <p class="text-muted small mb-3">Pay eligible unpaid dues securely through the PayMongo checkout page. Manual proof-of-payment uploads and admin verification are not part of this payment flow.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">On the Payments page, find the due you want to pay and click <strong>"Pay Now"</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter the <strong>Amount Paid</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Upload your <strong>proof of payment</strong> (JPG or PNG screenshot of your GCash transaction, max 5 MB).</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Optionally enter your <strong>Reference Number</strong> (GCash or bank transaction ID).</div></div>
-          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Payment"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">On the <strong>Payments</strong> page, find an unpaid due and click <strong>"Pay Now"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review the amount, then continue to the PayMongo checkout page.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Choose one of the payment methods offered at checkout and complete the payment on PayMongo.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">After checkout, return to HOA Hub. The success page means the payment is being confirmed; it does not by itself mark the due as paid.</div></div>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Wait for PayMongo's payment confirmation to be processed. Once confirmed, the due and payment record should update in HOA Hub. Check the Payments page for the latest status.</div></div>
 
-          <p class="fw-semibold mt-3 mb-1">Payment Status Flow</p>
-          <div class="status-flow">
-            <span class="badge bg-warning text-dark">Pending</span>
-            <span class="arrow">→</span>
-            <span class="badge bg-success">Verified</span>
-            <span class="text-muted small ms-1">(due marked as paid)</span>
-          </div>
-          <div class="status-flow">
-            <span class="badge bg-warning text-dark">Pending</span>
-            <span class="arrow">→</span>
-            <span class="badge bg-danger">Rejected</span>
-            <span class="text-muted small ms-1">(you can resubmit)</span>
-          </div>
-
-          <div class="tip-box mt-2">
+          <div class="tip-box mt-3">
             <i class="bi bi-lightbulb text-primary me-1"></i>
-            <strong>Tip:</strong> You cannot submit another payment while the previous one is still <em>Pending</em>. Wait for admin review first.
+            <strong>Overdue dues:</strong> An eligible overdue unpaid due can also be paid using <strong>"Pay Now"</strong>. If the status does not update after successful checkout, contact the HOA administrator rather than submitting a duplicate payment.
           </div>
         </section>
 
@@ -617,47 +603,39 @@
     ============================================================ -->
     <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-info text-white fw-bold py-2">
-        <i class="bi bi-calendar-check me-1"></i> Amenity Bookings
+        <i class="bi bi-calendar-check me-1"></i> Facility Bookings
       </div>
       <div class="card-body p-4">
 
-        <!-- Browse Amenities -->
+        <!-- Browse Facilities -->
         <section id="browse-amenities" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-grid text-info me-1"></i> Browse Amenities
+            <i class="bi bi-grid text-info me-1"></i> Browse Facilities
             <span class="role-badge-member ms-2">MEMBER</span>
           </h4>
 
           <p class="text-muted small mb-3">View all HOA facilities available for booking.</p>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Bookings"</strong> in the top navigation bar.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">A list of all active amenities (Clubhouse, Basketball Court, etc.) is shown with their capacity, location, and booking rate.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Book Now"</strong> on any amenity to start a booking request.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">A list of active facilities (such as the Clubhouse and Basketball Court) is shown with their available details, location, and booking rate.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Book Now"</strong> on any facility to start a booking request.</div></div>
         </section>
 
         <hr class="section-divider">
 
-        <!-- Book Amenity -->
+        <!-- Book Facility -->
         <section id="book-amenity" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-calendar-plus text-info me-1"></i> Book an Amenity
+            <i class="bi bi-calendar-plus text-info me-1"></i> Book a Facility
             <span class="role-badge-member ms-2">MEMBER</span>
           </h4>
 
           <p class="text-muted small mb-3">Reserve an HOA facility for a specific date and time slot.</p>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Select your <strong>Booking Date</strong> (must be today or a future date).</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Choose a <strong>Time Slot</strong>:
-            <div class="mt-1">
-              <span class="badge bg-secondary">Morning</span> 6AM–12PM &nbsp;
-              <span class="badge bg-secondary">Afternoon</span> 12PM–6PM &nbsp;
-              <span class="badge bg-secondary">Evening</span> 6PM–10PM &nbsp;
-              <span class="badge bg-secondary">Full Day</span> 6AM–10PM
-            </div>
-          </div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Enter your <strong>Purpose</strong> (e.g., "Birthday party for 50 guests").</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Enter the <strong>Number of Guests</strong>. This must not exceed the amenity's capacity.</div></div>
-          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Booking"</strong>. Your request will be reviewed by an admin.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Choose an available <strong>time</strong> within the facility's schedule. The available hours are set by the administrator, so select only a date and time offered by the form.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Enter your <strong>Purpose</strong> (for example, "Birthday party" or "Community meeting").</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Review your booking details and click <strong>"Submit Booking"</strong>. Your request will be reviewed by an administrator.</div></div>
 
           <p class="fw-semibold mt-3 mb-1">Booking Status Flow</p>
           <div class="status-flow">
@@ -679,7 +657,7 @@
 
           <div class="warn-box mt-2">
             <i class="bi bi-exclamation-triangle text-warning me-1"></i>
-            <strong>Note:</strong> The same amenity cannot be booked twice for the same date and time slot if one booking is already approved.
+            <strong>Note:</strong> The same facility cannot be booked twice for the same date and time slot if one booking is already approved.
           </div>
         </section>
 
@@ -740,9 +718,8 @@
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Enter the <strong>Quantity</strong> you need (cannot exceed available units).</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter your <strong>Purpose</strong> (e.g., "Birthday party setup").</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select your <strong>Borrow Date</strong> (when you will pick up the item).</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Select your <strong>Return Date</strong> (must be on or after the borrow date).</div></div>
-          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Click <strong>"Submit Request"</strong>. An admin will review and approve or reject it.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select your <strong>Borrow Date</strong> (when you plan to pick up the item).</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Submit Request"</strong>. An administrator will review the request and set the <strong>Return Date</strong> when processing it.</div></div>
 
           <p class="fw-semibold mt-3 mb-1">Borrow Status Flow</p>
           <div class="status-flow">
@@ -900,7 +877,7 @@
           <p class="text-muted small mb-3">Create billing records for members.</p>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Dues Management</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Create Due"</strong>. Select the <strong>Member</strong>, choose a <strong>Due Type</strong> (Monthly, Amenity, Parking, Special, Other), set the <strong>Amount</strong>, <strong>Due Date</strong>, and optional <strong>Description</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Create Due"</strong>. Select the <strong>Member</strong>, choose a <strong>Due Type</strong> (Monthly, Facility, Parking, Special, Borrowing, Other), set the <strong>Amount</strong>, <strong>Due Date</strong>, and optional <strong>Description</strong>.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Save"</strong>. The due will appear on the member's Payments page.</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">To remove a due, click <strong>"Delete"</strong> from the dues list.</div></div>
         </section>
@@ -910,16 +887,16 @@
         <!-- Admin Payments -->
         <section id="admin-payments" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-check-circle text-danger me-1"></i> Verify Payment Submissions
+            <i class="bi bi-credit-card text-danger me-1"></i> PayMongo Payment Records
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
-          <p class="text-muted small mb-3">Review payment proof images submitted by members and mark dues as paid.</p>
+          <p class="text-muted small mb-3">PayMongo confirms online payments through its payment notification/webhook flow. Do not mark a due as paid based only on a member returning from the checkout success page.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Payment Submissions</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Filter by status (Pending / Verified / Rejected) if needed.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Verify"</strong> to confirm the payment — the due will be marked as Paid and the member's record updated.</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to ask the member to resubmit. Add a remark explaining why.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Open the <strong>Payments</strong> or dues records area available to administrators.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Check the due's payment status and the related transaction record in HOA Hub.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">If PayMongo shows a successful payment but the due remains unpaid in HOA Hub, check the transaction/webhook logs and resolve the matching or processing issue. Do not ask the member to pay again before checking the existing transaction.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">For refunds, check the payment/refund record and the resulting status shown in HOA Hub.</div></div>
         </section>
 
         <hr class="section-divider">
@@ -932,12 +909,12 @@
           </h4>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Booking Requests</strong> (from the Bookings section).</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review each pending request — amenity, date, time slot, guests, and purpose.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review each pending request — facility, date, available time, and purpose.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Approve"</strong> to confirm the reservation. Optionally add remarks.</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to decline. Add a reason in the remarks field.</div></div>
 
-          <p class="fw-semibold mt-3 mb-1">Managing Amenities</p>
-          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Go to <strong>Admin Amenities</strong> to add, edit, or deactivate facilities. Inactive amenities will not appear in the booking list for members.</div></div>
+          <p class="fw-semibold mt-3 mb-1">Managing Facilities</p>
+          <div class="step-row"><span class="step-badge">5</span><div class="step-text">Go to <strong>Admin → Facilities</strong> to add, edit, or deactivate facilities. Inactive facilities will not appear in the booking list for members.</div></div>
         </section>
 
         <hr class="section-divider">
