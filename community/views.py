@@ -176,9 +176,14 @@ def admin_announcement_create(request):
             announcement.save()
             messages.success(request, f"Announcement '{announcement.title}' saved.")
             return redirect('community:announcements_list')
-    else:
-        form = AnnouncementForm()
 
+        # The create form is submitted from the announcements-list modal.
+        # Return to that list instead of sending the admin to the old standalone form.
+        messages.error(request, "The announcement could not be saved. Please check the required fields and try again.")
+        return redirect('community:announcements_list')
+
+    # Keep the standalone form route working for existing links/bookmarks.
+    form = AnnouncementForm()
     return render(request, 'community/admin_announcement_form.html', {
         'form':       form,
         'form_title': 'Create Announcement',
@@ -198,9 +203,14 @@ def admin_announcement_edit(request, announcement_id):
             form.save()
             messages.success(request, "Announcement updated.")
             return redirect('community:announcements_list')
-    else:
-        form = AnnouncementForm(instance=announcement)
 
+        # The update form is submitted from the announcement's edit modal.
+        # Keep the admin on the list page if server-side validation fails.
+        messages.error(request, "The announcement could not be updated. Please check the required fields and try again.")
+        return redirect('community:announcements_list')
+
+    # Keep the standalone edit route working for existing links/bookmarks.
+    form = AnnouncementForm(instance=announcement)
     return render(request, 'community/admin_announcement_form.html', {
         'form':         form,
         'form_title':   f'Edit: {announcement.title}',
