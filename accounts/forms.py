@@ -156,10 +156,23 @@ class RegistrationForm(UserCreationForm):
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Lot'})
     )
 
-    street = forms.CharField(
-        max_length=100,
+    STREET_CHOICES = [
+        ('', 'Select Street'),
+        ('Fuschia St', 'Fuschia St'),
+        ('Lobella St', 'Lobella St'),
+        ('Aster St', 'Aster St'),
+        ('Lupinos St', 'Lupinos St'),
+        ('Primulas St', 'Primulas St'),
+        ('Celosia St.', 'Celosia St.'),
+        ('Cactus St.', 'Cactus St.'),
+        ('Passiflora St.', 'Passiflora St.'),
+        ('Linaria St.', 'Linaria St.'),
+    ]
+
+    street = forms.ChoiceField(
+        choices=STREET_CHOICES,
         required=True,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Street'})
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
 
     lot_size_sqm = forms.DecimalField(
@@ -413,10 +426,10 @@ class ProfileEditForm(forms.ModelForm):
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
 
-    street = forms.CharField(
-        max_length=100,
+    street = forms.ChoiceField(
+        choices=RegistrationForm.STREET_CHOICES,
         required=True,
-        widget=forms.TextInput(attrs={'class': 'form-control'})
+        widget=forms.Select(attrs={'class': 'form-select'})
     )
 
     lot_size_sqm = forms.DecimalField(
