@@ -7,7 +7,7 @@ WHY IT EXISTS: Controls the asset borrowing process for members and admins
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 
@@ -419,15 +419,11 @@ def damage_report_submit(request, borrow_request_id):
     if hasattr(borrow_request, 'damage_report'):
         message = "A damage report has already been filed for this request."
         if modal_mode:
-            return HttpResponse(
-                "<!doctype html><html><body>"
-                "<script>"
-                "if (window.parent !== window) {"
-                "window.parent.postMessage({type:'damage-report-already-filed', "
-                "message:'A damage report has already been filed.'}, '*');"
-                "}"
-                "</script></body></html>"
-            )
+            return JsonResponse({
+                "success": False,
+                "already_filed": True,
+                "message": message,
+            }, status=409)
         messages.warning(request, message)
         return redirect('assets:my_borrow_requests')
 
@@ -451,17 +447,15 @@ def damage_report_submit(request, borrow_request_id):
                 f"/assets/admin/borrow-requests/?damage={borrow_request.id}",
             )
 
-            # Do not redirect the iframe to another hostname/page after modal submission.
+            # The native Bootstrap modal submits with fetch(), so return JSON
+            # instead of iframe postMessage HTML. The frontend reloads the list
+            # after a confirmed successful save.
             if modal_mode:
-                return HttpResponse(
-                    "<!doctype html><html><body>"
-                    "<script>"
-                    "if (window.parent !== window) {"
-                    "window.parent.postMessage({type:'damage-report-success', "
-                    "message:'Damage report submitted successfully.'}, '*');"
-                    "}"
-                    "</script></body></html>"
-                )
+                return JsonResponse({
+                    "success": True,
+                    "message": "Damage report submitted successfully.",
+                    "borrow_request_id": borrow_request.id,
+                }, status=201)
 
             return redirect('assets:my_borrow_requests')
     else:

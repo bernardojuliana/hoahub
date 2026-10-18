@@ -89,7 +89,9 @@
                 <span class="badge bg-secondary">Returned</span>
               {% endif %}
               {% if req.damage_report %}
-                <span class="badge bg-danger ms-1">Damaged</span>
+                <span class="badge bg-danger ms-1">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Damaged
+                </span>
               {% endif %}
             </td>
             <td>
@@ -184,7 +186,6 @@
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
         <h5 class="modal-title fw-bold" id="damageReportModalLabel"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Report Asset Damage</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="damageReportModalBody">
         <div class="text-center py-5 text-muted">
@@ -327,6 +328,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const card = form && form.closest('.card');
         if (!card) throw new Error('The damage report form was not found.');
 
+        // Set the dedicated POST endpoint before moving the form into this page.
+        // Without this, form.action may resolve to /assets/my-requests/.
+        form.setAttribute('action', button.dataset.reportUrl);
+
         damageModalBody.innerHTML = '';
         damageModalBody.appendChild(card);
         styleDamageForm();
@@ -371,9 +376,9 @@ document.addEventListener('DOMContentLoaded', function () {
     confirmSubmitButton.addEventListener('click', async function () {
       if (!pendingDamageForm) return;
 
-      const form = pendingDamageForm;
-      const submitButton = pendingDamageSubmitButton;
-      if (!form.reportValidity()) return;
+      const form = damageModalBody.querySelector('#damage-report-form') || pendingDamageForm;
+      const submitButton = damageModalBody.querySelector('#submit-damage-report-btn') || pendingDamageSubmitButton;
+      if (!form || !form.reportValidity()) return;
 
       if (submitConfirmModal) submitConfirmModal.hide();
       if (submitButton) {
@@ -384,12 +389,37 @@ document.addEventListener('DOMContentLoaded', function () {
       confirmSubmitButton.disabled = true;
 
       try {
-        const response = await fetch(form.action || window.location.href, {
+        const postUrl = form.getAttribute('action');
+        if (!postUrl) throw new Error('Damage report URL is missing.');
+
+        const response = await fetch(postUrl, {
           method: 'POST',
           body: new FormData(form),
           credentials: 'same-origin',
           headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
+
+        const contentType = response.headers.get('content-type') || '';
+
+        if (contentType.includes('application/json')) {
+          const result = await response.json();
+
+          if (response.ok && result.success) {
+            if (damageModal) damageModal.hide();
+            window.location.reload();
+            return;
+          }
+
+          if (response.status === 409 && result.already_filed) {
+            showDamageFormError(result.message || 'A damage report has already been filed.');
+            window.setTimeout(function () { window.location.reload(); }, 1200);
+            return;
+          }
+
+          throw new Error(result.message || ('Submission failed (HTTP ' + response.status + ').'));
+        }
+
+        if (!response.ok) throw new Error('Submission failed (HTTP ' + response.status + ').');
 
         if (response.redirected) {
           if (damageModal) damageModal.hide();
