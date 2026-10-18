@@ -405,22 +405,14 @@
 
               {% elif req.status == 'APPROVED' %}
 
-                <!-- MARK AS RETURNED -->
-                <form method="post"
-                      action="{% url 'assets:admin_mark_returned' req.id %}">
-
-                  {% csrf_token %}
-
-                  <button type="submit"
-                          class="btn btn-secondary btn-sm"
-                          onclick="return confirm('Mark this asset as returned?')">
-
-                    <i class="bi bi-box-arrow-in-left me-1"></i>
-                    Returned
-
-                  </button>
-
-                </form>
+                <!-- MARK AS RETURNED: use a styled confirmation modal -->
+                <button type="button"
+                        class="btn btn-secondary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#markReturnedModal{{ req.id }}">
+                  <i class="bi bi-box-arrow-in-left me-1"></i>
+                  Returned
+                </button>
 
 
               {% else %}
@@ -604,6 +596,46 @@
 
     {% endif %}
 
+{% endfor %}
+
+<!-- ========================================================= -->
+<!-- MARK AS RETURNED CONFIRMATION MODALS -->
+<!-- ========================================================= -->
+{% for req in borrow_requests %}
+  {% if req.status == 'APPROVED' %}
+    <div class="modal fade" id="markReturnedModal{{ req.id }}" tabindex="-1"
+         aria-labelledby="markReturnedModalLabel{{ req.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="markReturnedModalLabel{{ req.id }}">
+              <i class="bi bi-question-circle text-primary me-2"></i>Confirm Return
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-2">Are you sure you want to mark this asset as returned?</p>
+            <div class="rounded border p-3">
+              <div class="text-muted small">Asset</div>
+              <div class="fw-semibold">{{ req.asset.name }}</div>
+              <div class="text-muted small mt-2">Member</div>
+              <div class="fw-semibold">{{ req.member.get_full_name|default:req.member.username }}</div>
+            </div>
+            <p class="text-muted small mt-3 mb-0">Please confirm that the asset has been returned.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <form method="post" action="{% url 'assets:admin_mark_returned' req.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-lg me-1"></i>Yes, Mark as Returned
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 {% endfor %}
 
 <!-- ========================================================= -->
