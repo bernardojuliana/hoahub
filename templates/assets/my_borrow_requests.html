@@ -143,9 +143,11 @@
             <td>
               {% if req.status == 'APPROVED' %}
                 {% if not req.damage_report %}
-                <a href="{% url 'assets:damage_report_submit' req.id %}" class="btn btn-warning btn-sm">
+                <button type="button" class="btn btn-warning btn-sm open-damage-report-modal"
+                        data-report-url="{% url 'assets:damage_report_submit' req.id %}?modal=1"
+                        data-asset-name="{{ req.asset.name|escape }}">
                   <i class="bi bi-exclamation-triangle me-1"></i>Report Damage
-                </a>
+                </button>
                 {% else %}
                 <span class="badge bg-danger">Damage Filed</span>
                 {% endif %}
@@ -173,6 +175,20 @@
 {% endif %}
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+<div class="modal fade" id="damageReportModal" tabindex="-1" aria-labelledby="damageReportModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="damageReportModalLabel"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Report Asset Damage</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-0" style="min-height: 360px;">
+        <iframe id="damageReportFrame" title="Report Asset Damage Form" src="about:blank" style="display:block;width:100%;height:70vh;min-height:360px;border:0;" loading="lazy"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -218,6 +234,37 @@ document.addEventListener('DOMContentLoaded', function () {
       hiddenInputs.appendChild(input);
     });
   });
+  // Open the damage report inside a Bootstrap modal.
+  const damageModalElement = document.getElementById('damageReportModal');
+  const damageFrame = document.getElementById('damageReportFrame');
+  const damageModal = damageModalElement && window.bootstrap
+    ? bootstrap.Modal.getOrCreateInstance(damageModalElement)
+    : null;
+
+  document.querySelectorAll('.open-damage-report-modal').forEach(function (button) {
+    button.addEventListener('click', function () {
+      if (!damageModal || !damageFrame) return;
+      damageFrame.src = button.dataset.reportUrl;
+      damageModal.show();
+    });
+  });
+
+  if (damageModalElement) {
+    damageModalElement.addEventListener('hidden.bs.modal', function () {
+      if (damageFrame) damageFrame.src = 'about:blank';
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === 'damage-report-success') {
+      if (damageModal) damageModal.hide();
+      window.location.reload();
+    } else if (event.data.type === 'damage-report-cancel') {
+      if (damageModal) damageModal.hide();
+    }
+  });
+
   updateSelection();
 });
 </script>

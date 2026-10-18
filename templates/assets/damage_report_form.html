@@ -2,6 +2,19 @@
 
 {% block title %}Report Damage{% endblock %}
 
+{% block extra_head %}
+{% if request.GET.modal %}
+<style>
+  .member-sidebar, .admin-sidebar, .member-topbar, .admin-topbar,
+  .mobile-menu-btn, .desktop-sidebar-toggle, .return-page-btn,
+  .member-footer, .admin-footer, footer { display: none !important; }
+  .member-main, .admin-main { margin-left: 0 !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; min-height: 0 !important; background: transparent !important; }
+  .member-content, .admin-content { width: 100% !important; padding: 16px !important; margin: 0 !important; }
+  body { margin: 0 !important; padding: 0 !important; background: #fff !important; overflow-x: hidden !important; }
+</style>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-md-7">
@@ -22,7 +35,7 @@
 
         <!-- IMPORTANT: enctype="multipart/form-data" needed for photo upload -->
         <!-- IMPORTANT: {% csrf_token %} protects this form -->
-        <form method="post" enctype="multipart/form-data">
+        <form method="post" id="damage-report-form" enctype="multipart/form-data">
           {% csrf_token %}
 
           <div class="mb-3">
@@ -42,11 +55,15 @@
             {% endif %}
           </div>
 
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-warning">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" id="submit-damage-report-btn" class="btn btn-warning">
               <i class="bi bi-send me-1"></i>Submit Report
             </button>
-            <a href="{% url 'assets:my_borrow_requests' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="button" id="openDamageCancelModal" class="btn btn-outline-secondary">Cancel</button>
           </div>
         </form>
 
@@ -54,4 +71,104 @@
     </div>
   </div>
 </div>
+
+<div class="modal fade" id="damageConfirmSubmitModal" tabindex="-1" aria-labelledby="damageConfirmSubmitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="damageConfirmSubmitModalLabel"><i class="bi bi-question-circle text-warning me-2"></i>Confirm Submission</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to submit this damage report?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-warning" id="confirmSubmitDamageReport"><i class="bi bi-send me-1"></i>Yes, Submit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="damageConfirmCancelModal" tabindex="-1" aria-labelledby="damageConfirmCancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="damageConfirmCancelModalLabel"><i class="bi bi-question-circle text-primary me-2"></i>Confirm Cancellation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to cancel? Any information you entered will not be submitted.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-primary" id="confirmCancelDamageReport"><i class="bi bi-x-circle me-1"></i>Yes, Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const form = document.getElementById('damage-report-form');
+  const submitButton = document.getElementById('submit-damage-report-btn');
+  const cancelButton = document.getElementById('openDamageCancelModal');
+  const submitModalEl = document.getElementById('damageConfirmSubmitModal');
+  const cancelModalEl = document.getElementById('damageConfirmCancelModal');
+  const confirmSubmit = document.getElementById('confirmSubmitDamageReport');
+  const confirmCancel = document.getElementById('confirmCancelDamageReport');
+  if (!form || !submitButton || !cancelButton || !window.bootstrap) return;
+
+  const description = form.querySelector('textarea, input[name$="description"]');
+  const photo = form.querySelector('input[type="file"]');
+  if (description) description.classList.add('form-control');
+  if (photo) photo.classList.add('form-control');
+
+  const submitModal = bootstrap.Modal.getOrCreateInstance(submitModalEl);
+  const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalEl);
+
+  submitButton.addEventListener('click', function (event) {
+    event.preventDefault();
+    if (form.reportValidity()) submitModal.show();
+  });
+
+  confirmSubmit.addEventListener('click', async function () {
+    if (!form.reportValidity()) return;
+    submitModal.hide();
+    if (window.parent !== window) {
+      confirmSubmit.disabled = true;
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Submitting...';
+      try {
+        const response = await fetch(form.action || window.location.href, {
+          method: 'POST', body: new FormData(form), credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        if (response.redirected) {
+          window.parent.postMessage({ type: 'damage-report-success', message: 'Damage report submitted successfully.' }, window.location.origin);
+          return;
+        }
+        const html = await response.text();
+        document.open(); document.write(html); document.close();
+      } catch (error) {
+        console.error('Damage report submission error:', error);
+        submitButton.disabled = false;
+        confirmSubmit.disabled = false;
+        submitButton.innerHTML = '<i class="bi bi-send me-1"></i>Submit Report';
+        alert('Unable to submit the damage report. Please try again.');
+      }
+    } else {
+      form.submit();
+    }
+  });
+
+  cancelButton.addEventListener('click', function () { cancelModal.show(); });
+  confirmCancel.addEventListener('click', function () {
+    cancelModal.hide();
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'damage-report-cancel' }, window.location.origin);
+    } else {
+      window.location.href = "{% url 'assets:my_borrow_requests' %}";
+    }
+  });
+});
+</script>
 {% endblock %}
