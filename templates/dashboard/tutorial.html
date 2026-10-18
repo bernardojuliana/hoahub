@@ -387,86 +387,90 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupGettingStarted" class="tutorial-group-links">
-          {% if user.role != 'ADMIN' %}
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-login">Log In &amp; Log Out</a>
+          {% else %}
           <a class="nav-link" href="javascript:void(0);" data-section="create-account">Create an Account</a>
-          {% endif %}
           <a class="nav-link" href="javascript:void(0);" data-section="login">Log In &amp; Log Out</a>
           <a class="nav-link" href="javascript:void(0);" data-section="profile">Manage Your Profile</a>
-        </div>
-
-        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupPayments">
-          <span>Payments &amp; Dues</span>
-          <i class="bi bi-chevron-down"></i>
-        </button>
-        <div id="tutorialGroupPayments" class="tutorial-group-links">
-          {% if user.role == 'ADMIN' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Monthly Billing Settings</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">PayMongo Payment Records</a>
-          {% else %}
-          <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
-          {% if user.role == 'HOMEOWNER' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="monthly-dues">Monthly Dues</a>
-          {% endif %}
-          <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Pay Dues via PayMongo</a>
           {% endif %}
         </div>
 
-        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupBookings">
-          <span>Bookings</span>
-          <i class="bi bi-chevron-down"></i>
+        {% if user.role == 'ADMIN' %}
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupMembers">
+          <span>Members</span><i class="bi bi-chevron-down"></i>
         </button>
-        <div id="tutorialGroupBookings" class="tutorial-group-links">
-          {% if user.role == 'ADMIN' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Review &amp; Manage Bookings</a>
-          {% else %}
-          <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Facilities</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book a Facility</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="my-bookings">Track Your Bookings</a>
-          {% endif %}
+        <div id="tutorialGroupMembers" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">User Approvals</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">All Members</a>
         </div>
 
-        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAssets">
-          <span>Asset Borrowing</span>
-          <i class="bi bi-chevron-down"></i>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupFinance">
+          <span>Finance</span><i class="bi bi-chevron-down"></i>
         </button>
-        <div id="tutorialGroupAssets" class="tutorial-group-links">
-          {% if user.role == 'ADMIN' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Manage Assets &amp; Borrow Requests</a>
-          {% else %}
-          <a class="nav-link" href="javascript:void(0);" data-section="browse-assets">Browse Assets</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="borrow-asset">Borrow an Asset</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="damage-report">File a Damage Report</a>
-          {% endif %}
+        <div id="tutorialGroupFinance" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Dues Management</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">Payment Submissions</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Monthly Due Settings</a>
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupCommunity">
-          <span>Community</span>
-          <i class="bi bi-chevron-down"></i>
+          <span>Community</span><i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupCommunity" class="tutorial-group-links">
-          {% if user.role == 'ADMIN' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">Review &amp; Approve Members</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-complaints">Handle Complaints</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-announcements">Post Announcements</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-donations">Log Donations</a>
-          {% else %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-announcements">Announcements</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-complaints">Complaints</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-donations">Donations</a>
+        </div>
+
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupFacilitiesAssets">
+          <span>Facilities &amp; Assets</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupFacilitiesAssets" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Facilities / Bookings</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Assets</a>
+        </div>
+
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAnalytics">
+          <span>Analytics</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupAnalytics" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">Reports</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">Export CSV</a>
+        </div>
+        {% else %}
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupPayments">
+          <span>Payments &amp; Dues</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupPayments" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
+          {% if user.role == 'HOMEOWNER' %}<a class="nav-link" href="javascript:void(0);" data-section="monthly-dues">Monthly Dues</a>{% endif %}
+          <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Pay Dues via PayMongo</a>
+        </div>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupBookings">
+          <span>Bookings</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupBookings" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Facilities</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book a Facility</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="my-bookings">Track Your Bookings</a>
+        </div>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAssets">
+          <span>Asset Borrowing</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupAssets" class="tutorial-group-links">
+          <a class="nav-link" href="javascript:void(0);" data-section="browse-assets">Browse Assets</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="borrow-asset">Borrow an Asset</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="damage-report">File a Damage Report</a>
+        </div>
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupMemberCommunity">
+          <span>Community</span><i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupMemberCommunity" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="announcements">View Announcements</a>
           <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
-          {% endif %}
         </div>
-
-        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupReports">
-          <span>Reports &amp; Records</span>
-          <i class="bi bi-chevron-down"></i>
-        </button>
-        <div id="tutorialGroupReports" class="tutorial-group-links">
-          {% if user.role == 'ADMIN' %}
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">View Reports &amp; Export Data</a>
-          {% else %}
-          <a class="nav-link" href="javascript:void(0);" data-section="profile">Account Information</a>
-          {% endif %}
-        </div>
-
+        {% endif %}
       </nav>
     </div>
   </div>
@@ -478,7 +482,7 @@
     <!-- Page header -->
     <div class="mb-4">
       <h2 class="fw-bold mb-1"><i class="bi bi-book text-primary me-2"></i>HOA Hub Tutorial</h2>
-      <p class="text-muted mb-1">Step-by-step help for the features available to your account role.</p>
+      <p class="text-muted mb-1">Step-by-step guides for the features available to your account role.</p>
       <div class="tutorial-progress">
         Step <span id="currentStep">1</span> of <span id="totalSteps">1</span>
       </div>
@@ -494,7 +498,6 @@
       </div>
       <div class="card-body p-4">
 
-        {% if user.role != 'ADMIN' %}
         <!-- Create Account -->
         <section id="create-account" class="tutorial-section">
           <h4 class="section-heading">
@@ -518,9 +521,7 @@
 
         <hr class="section-divider">
 
-        {% endif %}
-
-                <!-- Login -->
+        <!-- Login -->
         <section id="login" class="tutorial-section">
           <h4 class="section-heading">
             <i class="bi bi-box-arrow-in-right text-primary me-1"></i> Log In &amp; Log Out
@@ -565,9 +566,6 @@
     </div>
 
 
-    {% endif %}
-
-    {% if user.role != 'ADMIN' %}
     <!-- ============================================================
          GROUP 2 — PAYMENTS & DUES
     ============================================================ -->
@@ -596,9 +594,9 @@
           </div>
         </section>
 
-        {% if user.role == 'HOMEOWNER' %}
         <hr class="section-divider">
 
+        {% if user.role == 'HOMEOWNER' %}
         <!-- Monthly Dues: Homeowners Only -->
         <section id="monthly-dues" class="tutorial-section">
           <h4 class="section-heading">
@@ -613,6 +611,7 @@
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Unpaid monthly dues past their due date are marked as <strong>Overdue</strong>. You can review the amount, due date, and payment status on the Payments page.</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">You may pay multiple months together, but you must include earlier unpaid monthly dues before selecting later months. The system allows up to 24 monthly dues in one advance-payment checkout.</div></div>
         </section>
+
         {% endif %}
 
         <hr class="section-divider">
@@ -885,9 +884,27 @@
     {% if user.role == 'ADMIN' %}
     <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-danger text-white fw-bold py-2">
-        <i class="bi bi-shield-lock me-1"></i> Administrator Instructions
+        <i class="bi bi-shield-lock me-1"></i> Admin Guide
       </div>
       <div class="card-body p-4">
+
+        <!-- Admin Login / Logout -->
+        <section id="admin-login" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-box-arrow-in-right text-danger me-1"></i> Log In &amp; Log Out
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+          <p class="text-muted small mb-3">Administrators use their existing approved admin account to access the admin dashboard.</p>
+          <p class="fw-semibold mb-2">Logging In</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Navigate to the HOA Hub login page.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter your admin <strong>Username</strong> and <strong>Password</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Login"</strong> to open the admin dashboard.</div></div>
+          <p class="fw-semibold mb-2 mt-3">Logging Out</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click your name in the top-right corner of the navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Select <strong>"Logout"</strong> from the dropdown menu.</div></div>
+        </section>
+
+        <hr class="section-divider">
 
         <!-- Approve Members -->
         <section id="admin-approvals" class="tutorial-section">
@@ -913,13 +930,12 @@
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
-          <p class="text-muted small mb-3">Monthly dues are billed automatically by HOA Hub. The administrator configures the rate per square meter and the monthly due date; monthly dues should not be created manually one member at a time.</p>
+          <p class="text-muted small mb-3">Monthly dues are billed automatically for homeowners. Admins configure the rate per square meter and the monthly due day; they do not manually create monthly dues.</p>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Open <strong>Admin → Payment Settings</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Set the <strong>monthly due rate per square meter</strong>. The monthly amount is calculated from each homeowner's recorded lot size multiplied by this rate.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Set the <strong>monthly due day</strong>, then save the settings. HOA Hub uses these settings when generating or updating monthly dues automatically.</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Review the generated dues and due dates in the dues/payment records. Monthly dues apply to homeowners; tenants are not billed monthly dues.</div></div>
-          <p class="alert alert-info small mt-3 mb-0"><strong>Important:</strong> Do not use <strong>Create Due</strong> to manually add a monthly due. If the admin interface supports manually created non-monthly charges, use that only for the applicable non-monthly charge types.</p>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Set the <strong>Monthly Due Rate per Square Meter</strong> and the <strong>Monthly Due Day</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Save the settings. HOA Hub calculates homeowners' monthly dues using their lot size and the configured rate, and applies the configured due day.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Tenants are not charged monthly dues. Use the payment records area to review payment statuses. Monthly dues are generated through automatic billing rather than manual entry.</div></div>
         </section>
 
         <hr class="section-divider">
