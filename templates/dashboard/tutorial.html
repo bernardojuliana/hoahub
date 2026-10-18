@@ -394,15 +394,21 @@
           <a class="nav-link" href="javascript:void(0);" data-section="profile">Manage Your Profile</a>
         </div>
 
-        {% if user.role != 'ADMIN' %}
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupPayments">
           <span>Payments &amp; Dues</span>
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupPayments" class="tutorial-group-links">
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Monthly Billing Settings</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">PayMongo Payment Records</a>
+          {% else %}
           <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="monthly-dues">Monthly Dues (Homeowners Only)</a>
+          {% if user.role == 'HOMEOWNER' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="monthly-dues">Monthly Dues</a>
+          {% endif %}
           <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Pay Dues via PayMongo</a>
+          {% endif %}
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupBookings">
@@ -410,9 +416,13 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupBookings" class="tutorial-group-links">
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Review &amp; Manage Bookings</a>
+          {% else %}
           <a class="nav-link" href="javascript:void(0);" data-section="browse-amenities">Browse Facilities</a>
           <a class="nav-link" href="javascript:void(0);" data-section="book-amenity">Book a Facility</a>
           <a class="nav-link" href="javascript:void(0);" data-section="my-bookings">Track Your Bookings</a>
+          {% endif %}
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAssets">
@@ -420,9 +430,13 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupAssets" class="tutorial-group-links">
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Manage Assets &amp; Borrow Requests</a>
+          {% else %}
           <a class="nav-link" href="javascript:void(0);" data-section="browse-assets">Browse Assets</a>
           <a class="nav-link" href="javascript:void(0);" data-section="borrow-asset">Borrow an Asset</a>
           <a class="nav-link" href="javascript:void(0);" data-section="damage-report">File a Damage Report</a>
+          {% endif %}
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupCommunity">
@@ -430,29 +444,28 @@
           <i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupCommunity" class="tutorial-group-links">
-          <a class="nav-link" href="javascript:void(0);" data-section="announcements">View Announcements</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
-        </div>
-
-        {% endif %}
-
-        {% if user.role == 'ADMIN' %}
-        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupAdmin">
-          <span>Admin Guide</span>
-          <i class="bi bi-chevron-down"></i>
-        </button>
-        <div id="tutorialGroupAdmin" class="tutorial-group-links">
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">Approve Members</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Manage Dues</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">PayMongo Payment Records</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-bookings">Manage Bookings</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-assets">Manage Assets</a>
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">Review &amp; Approve Members</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-complaints">Handle Complaints</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-announcements">Post Announcements</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-donations">Log Donations</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">Reports &amp; Exports</a>
+          {% else %}
+          <a class="nav-link" href="javascript:void(0);" data-section="announcements">View Announcements</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
+          {% endif %}
         </div>
-        {% endif %}
+
+        <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupReports">
+          <span>Reports &amp; Records</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div id="tutorialGroupReports" class="tutorial-group-links">
+          {% if user.role == 'ADMIN' %}
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-reports">View Reports &amp; Export Data</a>
+          {% else %}
+          <a class="nav-link" href="javascript:void(0);" data-section="profile">Account Information</a>
+          {% endif %}
+        </div>
 
       </nav>
     </div>
@@ -471,6 +484,7 @@
       </div>
     </div>
 
+    {% if user.role != 'ADMIN' %}
     <!-- ============================================================
          GROUP 1 — GETTING STARTED
     ============================================================ -->
@@ -551,6 +565,8 @@
     </div>
 
 
+    {% endif %}
+
     {% if user.role != 'ADMIN' %}
     <!-- ============================================================
          GROUP 2 — PAYMENTS & DUES
@@ -580,6 +596,7 @@
           </div>
         </section>
 
+        {% if user.role == 'HOMEOWNER' %}
         <hr class="section-divider">
 
         <!-- Monthly Dues: Homeowners Only -->
@@ -596,6 +613,7 @@
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Unpaid monthly dues past their due date are marked as <strong>Overdue</strong>. You can review the amount, due date, and payment status on the Payments page.</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">You may pay multiple months together, but you must include earlier unpaid monthly dues before selecting later months. The system allows up to 24 monthly dues in one advance-payment checkout.</div></div>
         </section>
+        {% endif %}
 
         <hr class="section-divider">
 
@@ -867,7 +885,7 @@
     {% if user.role == 'ADMIN' %}
     <div class="card border-0 shadow-sm mb-4 tutorial-group-card">
       <div class="card-header bg-danger text-white fw-bold py-2">
-        <i class="bi bi-shield-lock me-1"></i> Admin Guide
+        <i class="bi bi-shield-lock me-1"></i> Administrator Instructions
       </div>
       <div class="card-body p-4">
 
@@ -891,16 +909,17 @@
         <!-- Admin Dues -->
         <section id="admin-dues" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-cash-stack text-danger me-1"></i> Manage Dues
+            <i class="bi bi-cash-stack text-danger me-1"></i> Monthly Billing Settings
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
-          <p class="text-muted small mb-3">Create billing records for members.</p>
+          <p class="text-muted small mb-3">Monthly dues are billed automatically by HOA Hub. The administrator configures the rate per square meter and the monthly due date; monthly dues should not be created manually one member at a time.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Dues Management</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Create Due"</strong>. Select the <strong>Member</strong>, choose a <strong>Due Type</strong> (Monthly, Facility, Parking, Special, Borrowing, Other), set the <strong>Amount</strong>, <strong>Due Date</strong>, and optional <strong>Description</strong>.</div></div>
-          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Save"</strong>. The due will appear on the member's Payments page.</div></div>
-          <div class="step-row"><span class="step-badge">4</span><div class="step-text">To remove a due, click <strong>"Delete"</strong> from the dues list.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Open <strong>Admin → Payment Settings</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Set the <strong>monthly due rate per square meter</strong>. The monthly amount is calculated from each homeowner's recorded lot size multiplied by this rate.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Set the <strong>monthly due day</strong>, then save the settings. HOA Hub uses these settings when generating or updating monthly dues automatically.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Review the generated dues and due dates in the dues/payment records. Monthly dues apply to homeowners; tenants are not billed monthly dues.</div></div>
+          <p class="alert alert-info small mt-3 mb-0"><strong>Important:</strong> Do not use <strong>Create Due</strong> to manually add a monthly due. If the admin interface supports manually created non-monthly charges, use that only for the applicable non-monthly charge types.</p>
         </section>
 
         <hr class="section-divider">
