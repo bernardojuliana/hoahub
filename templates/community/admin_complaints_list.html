@@ -169,15 +169,13 @@ document.addEventListener("DOMContentLoaded", function () {
       const sourceForm = doc.querySelector("form");
       if (!sourceForm) throw new Error("Update form not found.");
 
+      const summary = doc.querySelector(".alert.alert-light");
+      const summaryHtml = summary ? summary.outerHTML : "";
+      const formContents = sourceForm.innerHTML;
       bodyEl.innerHTML = `
-        <div class="alert alert-light border mb-3">
-          <div class="fw-semibold mb-1">${doc.querySelector(".alert .fw-semibold")?.textContent || ""}</div>
-          ${doc.querySelector(".alert")?.innerHTML || ""}
-        </div>
+        ${summaryHtml}
         <form method="post" action="${url}" id="complaintUpdateModalForm">
-          ${sourceForm.querySelector('[name="csrfmiddlewaretoken"]')?.outerHTML || ""}
-          <div class="mb-3"><label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>${sourceForm.querySelector('[name="status"]')?.outerHTML || ""}</div>
-          <div class="mb-3"><label class="form-label fw-semibold">Admin Notes</label>${sourceForm.querySelector('[name="admin_notes"]')?.outerHTML || ""}<div class="form-text">These notes are visible to the member.</div></div>
+          ${formContents}
           <div class="d-flex justify-content-end gap-2 mt-4">
             <button type="button" class="btn btn-outline-secondary" id="cancelComplaintUpdateForm">Cancel</button>
             <button type="button" class="btn btn-primary" id="saveComplaintUpdateForm"><i class="bi bi-check-lg me-1"></i>Save Update</button>
