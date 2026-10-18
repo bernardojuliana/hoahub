@@ -165,6 +165,36 @@
       border-color: #cbd5e1;
     }
 
+    /* Align the Terms & Conditions checkbox with the first line of its label */
+    .auth-form-inner .form-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding-left: 0;
+    }
+
+    .auth-form-inner .form-check-input {
+      float: none;
+      flex: 0 0 auto;
+      margin: 0.22rem 0 0;
+    }
+
+    .auth-form-inner .form-check-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .auth-form-inner .form-check-label .btn-link {
+      display: inline;
+      vertical-align: baseline;
+      white-space: normal;
+      text-align: left;
+      line-height: inherit;
+    }
+
     /* Compact controls to fit the same card footprint as login */
     .auth-form-inner .text-center.mb-4 {
       margin-bottom: 0.75rem !important;
@@ -238,45 +268,43 @@
       }
     }
     
-    /* Mobile only: blurred fill behind the complete, unchanged original photo */
+
+    /* Mobile background: blurred fill plus the complete original landscape image */
     @media (max-width: 768px) {
-      .login-image-panel,
       .auth-image-panel {
-        background-image: url("{% static 'HOA.png' %}");
         background-color: #101827;
+        background-image: url("{% static 'HOA.png' %}");
         background-position: center center;
         background-size: contain;
         background-repeat: no-repeat;
       }
 
-      .login-image-panel::before,
       .auth-image-panel::before {
-        content: '';
+        content: "";
         position: absolute;
-        inset: -18px;
-        background-image: url("{% static 'HOA.png' %}");
-        background-position: center center;
-        background-size: cover;
-        background-repeat: no-repeat;
-        filter: blur(18px) brightness(0.48);
+        inset: -20px;
+        background: url("{% static 'HOA.png' %}") center / cover no-repeat;
+        filter: blur(20px) brightness(0.42);
         transform: scale(1.04);
         z-index: 0;
       }
 
-      .login-image-panel::after,
       .auth-image-panel::after {
-        z-index: 1;
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: transparent;
         background-image:
           linear-gradient(rgba(15, 30, 55, 0.22), rgba(15, 30, 55, 0.22)),
           url("{% static 'HOA.png' %}");
-        background-size: cover, contain;
+        background-size: 100% 100%, contain;
         background-position: center center, center center;
         background-repeat: no-repeat, no-repeat;
+        z-index: 1;
       }
 
-      .login-image-panel .overlay-text,
       .auth-image-panel .overlay-text {
-        z-index: 2;
+        display: none !important;
       }
     }
 

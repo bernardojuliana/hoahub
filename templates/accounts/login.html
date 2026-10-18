@@ -349,45 +349,42 @@ body {
 }
     
 
-    /* Mobile only: blurred fill behind the complete, unchanged original photo */
+    /* Mobile background: blurred fill plus the complete original landscape image */
     @media (max-width: 768px) {
-      .login-image-panel,
-      .auth-image-panel {
-        background-image: url("{% static 'HOA.png' %}");
+      .login-image-panel {
         background-color: #101827;
+        background-image: url("{% static 'HOA.png' %}");
         background-position: center center;
         background-size: contain;
         background-repeat: no-repeat;
       }
 
-      .login-image-panel::before,
-      .auth-image-panel::before {
-        content: '';
+      .login-image-panel::before {
+        content: "";
         position: absolute;
-        inset: -18px;
-        background-image: url("{% static 'HOA.png' %}");
-        background-position: center center;
-        background-size: cover;
-        background-repeat: no-repeat;
-        filter: blur(18px) brightness(0.48);
+        inset: -20px;
+        background: url("{% static 'HOA.png' %}") center / cover no-repeat;
+        filter: blur(20px) brightness(0.42);
         transform: scale(1.04);
         z-index: 0;
       }
 
-      .login-image-panel::after,
-      .auth-image-panel::after {
-        z-index: 1;
+      .login-image-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-color: transparent;
         background-image:
           linear-gradient(rgba(15, 30, 55, 0.22), rgba(15, 30, 55, 0.22)),
           url("{% static 'HOA.png' %}");
-        background-size: cover, contain;
+        background-size: 100% 100%, contain;
         background-position: center center, center center;
         background-repeat: no-repeat, no-repeat;
+        z-index: 1;
       }
 
-      .login-image-panel .overlay-text,
-      .auth-image-panel .overlay-text {
-        z-index: 2;
+      .login-image-panel .overlay-text {
+        display: none !important;
       }
     }
 
