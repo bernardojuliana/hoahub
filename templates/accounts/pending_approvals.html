@@ -143,9 +143,10 @@
                 {% csrf_token %}
 
                 <button
-                  type="submit"
+                  type="button"
                   class="btn btn-success btn-sm"
-                  onclick="return confirm('Approve {{ pending_user.get_full_name|default:pending_user.username }}\'s account?')">
+                  data-bs-toggle="modal"
+                  data-bs-target="#approveUserModal{{ pending_user.id }}">
                   <i class="bi bi-check-lg me-1"></i>
                   Approve
                 </button>
@@ -158,9 +159,10 @@
                 {% csrf_token %}
 
                 <button
-                  type="submit"
+                  type="button"
                   class="btn btn-danger btn-sm"
-                  onclick="return confirm('Reject and permanently delete {{ pending_user.get_full_name|default:pending_user.username }}\'s registration?')">
+                  data-bs-toggle="modal"
+                  data-bs-target="#rejectUserModal{{ pending_user.id }}">
                   <i class="bi bi-x-lg me-1"></i>
                   Reject
                 </button>
@@ -183,6 +185,75 @@
 </div>
 
   </div>
+
+<!-- Confirmation modals for pending user approvals -->
+{% for pending_user in pending_users %}
+  <div class="modal fade" id="approveUserModal{{ pending_user.id }}" tabindex="-1"
+       aria-labelledby="approveUserModalLabel{{ pending_user.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="approveUserModalLabel{{ pending_user.id }}">
+            <i class="bi bi-question-circle text-primary me-2"></i>Confirm Approval
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Are you sure you want to approve this account?</p>
+          <div class="rounded border p-3">
+            <div class="text-muted small">Member</div>
+            <div class="fw-semibold">{{ pending_user.get_full_name|default:pending_user.username }}</div>
+            <div class="text-muted small mt-2">Username</div>
+            <div class="fw-semibold">{{ pending_user.username }}</div>
+          </div>
+          <p class="text-muted small mt-3 mb-0">This member will be able to access their HOA Hub account once approved.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <form method="post" action="{% url 'accounts:approve_user' pending_user.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">
+              <i class="bi bi-check-lg me-1"></i>Yes, Approve
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="rejectUserModal{{ pending_user.id }}" tabindex="-1"
+       aria-labelledby="rejectUserModalLabel{{ pending_user.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="rejectUserModalLabel{{ pending_user.id }}">
+            <i class="bi bi-question-circle text-primary me-2"></i>Confirm Rejection
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Are you sure you want to reject this registration?</p>
+          <div class="rounded border p-3">
+            <div class="text-muted small">Member</div>
+            <div class="fw-semibold">{{ pending_user.get_full_name|default:pending_user.username }}</div>
+            <div class="text-muted small mt-2">Username</div>
+            <div class="fw-semibold">{{ pending_user.username }}</div>
+          </div>
+          <p class="text-danger small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>This will permanently delete the registration and cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <form method="post" action="{% url 'accounts:reject_user' pending_user.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">
+              <i class="bi bi-x-lg me-1"></i>Yes, Reject
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
