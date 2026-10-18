@@ -132,6 +132,23 @@
   background-color: var(--bs-body-bg, #fff);
   border-color: var(--bs-border-color, #ced4da);
 }
+/* Keep confirmation dialogs above the page and make their controls clickable */
+#complaintSaveConfirmModal,
+#complaintCancelConfirmModal {
+  z-index: 1070 !important;
+  pointer-events: auto !important;
+}
+.modal-backdrop.complaint-confirm-backdrop {
+  z-index: 1065 !important;
+}
+#complaintSaveConfirmModal .modal-dialog,
+#complaintCancelConfirmModal .modal-dialog,
+#complaintSaveConfirmModal .modal-content,
+#complaintCancelConfirmModal .modal-content,
+#complaintSaveConfirmModal button,
+#complaintCancelConfirmModal button {
+  pointer-events: auto !important;
+}
 </style>
 
 <script>
@@ -159,7 +176,13 @@ document.addEventListener("DOMContentLoaded", function () {
   function showConfirmation(confirmEl) {
     modalEl.addEventListener("hidden.bs.modal", function showOnce() {
       modalEl.removeEventListener("hidden.bs.modal", showOnce);
-      bootstrap.Modal.getOrCreateInstance(confirmEl).show();
+      const confirmation = bootstrap.Modal.getOrCreateInstance(confirmEl, { backdrop: true, keyboard: true, focus: true });
+      confirmEl.addEventListener("shown.bs.modal", function markBackdropOnce() {
+        confirmEl.removeEventListener("shown.bs.modal", markBackdropOnce);
+        const backdrops = document.querySelectorAll(".modal-backdrop");
+        if (backdrops.length) backdrops[backdrops.length - 1].classList.add("complaint-confirm-backdrop");
+      });
+      confirmation.show();
     });
     bootstrap.Modal.getOrCreateInstance(modalEl).hide();
   }
@@ -202,7 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>`);
 
       document.querySelectorAll("#complaintSaveConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
-      modalEl.insertAdjacentHTML("afterend", confirmations);
+      document.body.insertAdjacentHTML("beforeend", confirmations);
       const saveConfirm = document.getElementById("complaintSaveConfirmModal");
       const cancelConfirm = document.getElementById("complaintCancelConfirmModal");
 
@@ -210,7 +233,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (form.reportValidity()) showConfirmation(saveConfirm);
       });
       document.getElementById("confirmComplaintSave").addEventListener("click", function () {
-        HTMLFormElement.prototype.submit.call(form);
+        const submitForm = form;
+        bootstrap.Modal.getOrCreateInstance(saveConfirm).hide();
+        // Submit after the confirmation has begun closing to avoid click/backdrop blocking.
+        setTimeout(function () { HTMLFormElement.prototype.submit.call(submitForm); }, 150);
       });
       document.getElementById("cancelComplaintUpdateForm").addEventListener("click", function () {
         showConfirmation(cancelConfirm);
@@ -223,7 +249,9 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       document.getElementById("confirmComplaintCancel").addEventListener("click", function () {
         bootstrap.Modal.getOrCreateInstance(cancelConfirm).hide();
-        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        setTimeout(function () {
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }, 150);
       });
     } catch (error) {
       bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Could not load the actual complaint form. Please try again.</div>';
