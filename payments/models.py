@@ -95,8 +95,7 @@ class Due(models.Model):
 
     def is_overdue(self):
         """Returns True if this due is unpaid and past its due date."""
-        return not self.is_paid and self.due_date < timezone.now().date()
-
+        return not self.is_paid and self.due_date < timezone.localdate()
 
 # --- SECTION: Payment Status Choices ---
 # Purpose: Preserve payment status values used by existing payment history records.
