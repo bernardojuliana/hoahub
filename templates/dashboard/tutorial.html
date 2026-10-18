@@ -398,6 +398,7 @@
         </button>
         <div id="tutorialGroupPayments" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="view-dues">View Your Dues</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="monthly-dues">Monthly Dues (Homeowners Only)</a>
           <a class="nav-link" href="javascript:void(0);" data-section="submit-payment">Pay Dues via PayMongo</a>
         </div>
 
@@ -428,7 +429,6 @@
         <div id="tutorialGroupCommunity" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="announcements">View Announcements</a>
           <a class="nav-link" href="javascript:void(0);" data-section="complaints">Submit a Complaint</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="donations">Donation Log</a>
         </div>
 
         {% if user.role == 'ADMIN' %}
@@ -573,6 +573,23 @@
 
         <hr class="section-divider">
 
+        <!-- Monthly Dues: Homeowners Only -->
+        <section id="monthly-dues" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-house-check text-success me-1"></i> Monthly Dues
+            <span class="role-badge-member ms-2">HOMEOWNERS ONLY</span>
+          </h4>
+
+          <p class="text-muted small mb-3">Monthly dues apply to homeowners only. Tenants do not receive monthly dues.</p>
+
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">The monthly dues amount is calculated using the homeowner's lot size and the monthly rate per square meter configured by the administrator.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">The administrator sets the monthly due day. Check the <strong>Due Date</strong> shown on each monthly dues record.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Unpaid monthly dues past their due date are marked as <strong>Overdue</strong>. You can review the amount, due date, and payment status on the Payments page.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">You may pay multiple months together, but you must include earlier unpaid monthly dues before selecting later months. The system allows up to 24 monthly dues in one advance-payment checkout.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
         <!-- Pay Dues via PayMongo -->
         <section id="submit-payment" class="tutorial-section">
           <h4 class="section-heading">
@@ -658,6 +675,11 @@
           <div class="warn-box mt-2">
             <i class="bi bi-exclamation-triangle text-warning me-1"></i>
             <strong>Note:</strong> The same facility cannot be booked twice for the same date and time slot if one booking is already approved.
+          </div>
+
+          <div class="warn-box mt-2">
+            <i class="bi bi-exclamation-triangle text-warning me-1"></i>
+            <strong>Payment Deadline:</strong> Approved bookings must be paid through PayMongo before the scheduled booking start time. If payment is not completed before the booking time, the booking will be automatically cancelled.
           </div>
         </section>
 
@@ -802,7 +824,7 @@
 
           <p class="text-muted small mb-3">Report issues or request services from the HOA (maintenance, noise, security, etc.).</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Announcements"</strong> → navigate to <strong>Complaints</strong>, or find the link in your dashboard.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Submit a Complaint"</strong> in the <strong>Community</strong> section of the sidebar.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Submit a Complaint"</strong>.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Select a <strong>Category</strong>: Maintenance/Repair, Noise Complaint, Security Concern, Cleanliness, Billing Concern, or Other.</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">Enter a <strong>Subject</strong> line (brief summary).</div></div>
@@ -823,18 +845,6 @@
 
         <hr class="section-divider">
 
-        <!-- Donations -->
-        <section id="donations" class="tutorial-section">
-          <h4 class="section-heading">
-            <i class="bi bi-heart text-secondary me-1"></i> Donation Log
-            <span class="role-badge-member ms-2">ALL USERS</span>
-          </h4>
-
-          <p class="text-muted small mb-3">The HOA maintains a transparent public record of all donations received.</p>
-
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Navigate to <strong>Admin → Donations</strong> (or from the Community menu).</div></div>
-          <div class="step-row"><span class="step-badge">2</span><div class="step-text">View all logged donations — both monetary and physical goods — with the donor name, amount/item, and how the donation was allocated.</div></div>
-        </section>
 
       </div>
     </div>
@@ -946,7 +956,7 @@
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Complaints</strong>. Filter by status if needed.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">In the sidebar, open <strong>Admin Guide → Handle Complaints</strong>. Filter by status if needed.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Click <strong>"Update"</strong> on any complaint.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Change the <strong>Status</strong> to <em>In Progress</em> (when working on it) or <em>Resolved</em> (when done).</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">Add <strong>Admin Notes</strong> to communicate your response to the member.</div></div>
@@ -982,7 +992,7 @@
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
-          <p class="text-muted small mb-3">Record monetary or physical donations received by the HOA for transparency.</p>
+          <p class="text-muted small mb-3">This section is for administrators only. Record monetary or physical donations received by the HOA for transparency.</p>
 
           <div class="step-row"><span class="step-badge">1</span><div class="step-text">Go to <strong>Admin → Donations</strong>, then click <strong>"Log Donation"</strong>.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Enter the <strong>Donor Name</strong>.</div></div>
