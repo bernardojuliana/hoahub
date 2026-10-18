@@ -90,11 +90,13 @@
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="updateComplaintModalLabel"><i class="bi bi-pencil-square text-primary me-2"></i>Update Complaint</h5>
+        <h5 class="modal-title fw-bold" id="updateComplaintModalLabel">
+          <i class="bi bi-pencil-square text-primary me-2"></i>Update Complaint
+        </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body" id="updateComplaintModalBody">
-        <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading form...</p></div>
+        <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading complaint form...</p></div>
       </div>
     </div>
   </div>
@@ -102,22 +104,22 @@
 
 <style>
 #updateComplaintModal .modal-content,
-#complaintUpdateConfirmModal .modal-content,
+#complaintSaveConfirmModal .modal-content,
 #complaintCancelConfirmModal .modal-content {
   color: var(--bs-body-color, #212529);
   background: var(--bs-body-bg, #fff);
 }
 #updateComplaintModal .modal-header,
 #updateComplaintModal .modal-footer,
-#complaintUpdateConfirmModal .modal-header,
-#complaintUpdateConfirmModal .modal-footer,
+#complaintSaveConfirmModal .modal-header,
+#complaintSaveConfirmModal .modal-footer,
 #complaintCancelConfirmModal .modal-header,
 #complaintCancelConfirmModal .modal-footer {
   border-color: var(--bs-border-color, #dee2e6);
 }
 #updateComplaintModal .text-muted,
 #updateComplaintModal .form-text,
-#complaintUpdateConfirmModal .text-muted,
+#complaintSaveConfirmModal .text-muted,
 #complaintCancelConfirmModal .text-muted {
   color: var(--bs-secondary-color, #6c757d) !important;
 }
@@ -127,7 +129,7 @@
 #updateComplaintModal textarea,
 #updateComplaintModal select {
   color: var(--bs-body-color, #212529);
-  background: var(--bs-body-bg, #fff);
+  background-color: var(--bs-body-bg, #fff);
   border-color: var(--bs-border-color, #ced4da);
 }
 </style>
@@ -138,99 +140,100 @@ document.addEventListener("DOMContentLoaded", function () {
   const bodyEl = document.getElementById("updateComplaintModalBody");
   if (!modalEl || !bodyEl || !window.bootstrap) return;
 
-  function confirmationMarkup() {
-    return `
-      <div class="modal fade" id="complaintUpdateConfirmModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
-          <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-          <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-chat-square-text-fill text-primary fs-3"></i><div><p class="mb-1 fw-semibold">Save this complaint update?</p><p class="mb-0 text-muted">The complaint status and admin notes will be updated.</p></div></div></div>
-          <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueComplaintUpdateEditing">Continue Editing</button><button type="button" class="btn btn-primary" id="confirmComplaintUpdateSave"><i class="bi bi-check-lg me-1"></i>Yes, Save Update</button></div>
-        </div></div>
-      </div>
-      <div class="modal fade" id="complaintCancelConfirmModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
-          <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-          <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-exclamation-circle-fill text-warning fs-3"></i><div><p class="mb-1 fw-semibold">Cancel editing this complaint?</p><p class="mb-0 text-muted">Your unsaved changes will be lost.</p></div></div></div>
-          <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueComplaintCancelEditing">Continue Editing</button><button type="button" class="btn btn-danger" id="confirmComplaintCancel"><i class="bi bi-x-lg me-1"></i>Yes, Cancel</button></div>
-        </div></div>
-      </div>`;
+  const confirmations = `
+    <div class="modal fade" id="complaintSaveConfirmModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-chat-square-text-fill text-primary fs-3"></i><div><p class="mb-1 fw-semibold">Save this complaint update?</p><p class="mb-0 text-muted">The complaint status and admin notes will be updated.</p></div></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueComplaintEditing">Continue Editing</button><button type="button" class="btn btn-primary" id="confirmComplaintSave"><i class="bi bi-check-lg me-1"></i>Yes, Save Update</button></div>
+      </div></div>
+    </div>
+    <div class="modal fade" id="complaintCancelConfirmModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-exclamation-circle-fill text-warning fs-3"></i><div><p class="mb-1 fw-semibold">Cancel editing this complaint?</p><p class="mb-0 text-muted">Your unsaved changes will be lost.</p></div></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueCancelComplaintEditing">Continue Editing</button><button type="button" class="btn btn-danger" id="confirmComplaintCancel"><i class="bi bi-x-lg me-1"></i>Yes, Cancel</button></div>
+      </div></div>
+    </div>`;
+
+  function showConfirmation(confirmEl) {
+    modalEl.addEventListener("hidden.bs.modal", function showOnce() {
+      modalEl.removeEventListener("hidden.bs.modal", showOnce);
+      bootstrap.Modal.getOrCreateInstance(confirmEl).show();
+    });
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+  }
+  function returnToUpdateForm(confirmEl) {
+    confirmEl.addEventListener("hidden.bs.modal", function showOnce() {
+      confirmEl.removeEventListener("hidden.bs.modal", showOnce);
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+    bootstrap.Modal.getOrCreateInstance(confirmEl).hide();
   }
 
   modalEl.addEventListener("show.bs.modal", async function (event) {
     const trigger = event.relatedTarget;
-    if (!trigger) return;
-    const url = trigger.getAttribute("data-update-url");
-    bodyEl.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading form...</p></div>';
+    const url = trigger && trigger.getAttribute("data-update-url");
+    if (!url) return;
+    bodyEl.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading complaint form...</p></div>';
 
     try {
       const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
-      if (!response.ok) throw new Error("Could not load complaint update form.");
+      if (!response.ok) throw new Error("Could not load complaint form.");
       const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const sourceCardBody = doc.querySelector(".card .card-body");
       const sourceForm = doc.querySelector("form");
-      if (!sourceForm) throw new Error("Update form not found.");
+      if (!sourceCardBody || !sourceForm) throw new Error("Actual complaint update form was not found.");
 
-      const summary = doc.querySelector(".alert.alert-light");
-      const summaryHtml = summary ? summary.outerHTML : "";
-      const formContents = sourceForm.innerHTML;
-      bodyEl.innerHTML = `
-        ${summaryHtml}
-        <form method="post" action="${url}" id="complaintUpdateModalForm">
-          ${formContents}
-          <div class="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" class="btn btn-outline-secondary" id="cancelComplaintUpdateForm">Cancel</button>
-            <button type="button" class="btn btn-primary" id="saveComplaintUpdateForm"><i class="bi bi-check-lg me-1"></i>Save Update</button>
-          </div>
-        </form>`;
-      document.querySelectorAll("#complaintUpdateConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
-      modalEl.insertAdjacentHTML("afterend", confirmationMarkup());
+      // Use the actual Django-rendered complaint form HTML, rather than rebuilding fields manually.
+      bodyEl.innerHTML = sourceCardBody.innerHTML;
+      const form = bodyEl.querySelector("form");
+      if (!form) throw new Error("Complaint form could not be loaded.");
+      form.action = url;
+      form.removeAttribute("onsubmit");
 
-      const form = document.getElementById("complaintUpdateModalForm");
-      const saveConfirm = document.getElementById("complaintUpdateConfirmModal");
+      // Remove the original action row and replace with modal buttons.
+      const oldActions = form.querySelector(".d-flex.gap-2");
+      if (oldActions) oldActions.remove();
+      form.insertAdjacentHTML("beforeend", `
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" id="cancelComplaintUpdateForm">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveComplaintUpdateForm"><i class="bi bi-check-lg me-1"></i>Save Update</button>
+        </div>`);
+
+      document.querySelectorAll("#complaintSaveConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
+      modalEl.insertAdjacentHTML("afterend", confirmations);
+      const saveConfirm = document.getElementById("complaintSaveConfirmModal");
       const cancelConfirm = document.getElementById("complaintCancelConfirmModal");
 
-      function showConfirmationAfterHidingParent(confirmEl) {
-        modalEl.addEventListener("hidden.bs.modal", function once() {
-          modalEl.removeEventListener("hidden.bs.modal", once);
-          bootstrap.Modal.getOrCreateInstance(confirmEl).show();
-        });
-        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-      }
-      function returnToForm(confirmEl) {
-        confirmEl.addEventListener("hidden.bs.modal", function once() {
-          confirmEl.removeEventListener("hidden.bs.modal", once);
-          bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        });
-        bootstrap.Modal.getOrCreateInstance(confirmEl).hide();
-      }
-
       document.getElementById("saveComplaintUpdateForm").addEventListener("click", function () {
-        if (form.reportValidity()) showConfirmationAfterHidingParent(saveConfirm);
+        if (form.reportValidity()) showConfirmation(saveConfirm);
       });
-      document.getElementById("confirmComplaintUpdateSave").addEventListener("click", function () {
+      document.getElementById("confirmComplaintSave").addEventListener("click", function () {
         HTMLFormElement.prototype.submit.call(form);
       });
       document.getElementById("cancelComplaintUpdateForm").addEventListener("click", function () {
-        showConfirmationAfterHidingParent(cancelConfirm);
+        showConfirmation(cancelConfirm);
       });
-      document.getElementById("continueComplaintUpdateEditing").addEventListener("click", function () {
-        returnToForm(saveConfirm);
+      document.getElementById("continueComplaintEditing").addEventListener("click", function () {
+        returnToUpdateForm(saveConfirm);
       });
-      document.getElementById("continueComplaintCancelEditing").addEventListener("click", function () {
-        returnToForm(cancelConfirm);
+      document.getElementById("continueCancelComplaintEditing").addEventListener("click", function () {
+        returnToUpdateForm(cancelConfirm);
       });
       document.getElementById("confirmComplaintCancel").addEventListener("click", function () {
         bootstrap.Modal.getOrCreateInstance(cancelConfirm).hide();
         bootstrap.Modal.getOrCreateInstance(modalEl).hide();
       });
     } catch (error) {
-      bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Could not load the update form. Please try again.</div>';
+      bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Could not load the actual complaint form. Please try again.</div>';
       console.error(error);
     }
   });
 
   modalEl.addEventListener("hidden.bs.modal", function () {
-    bodyEl.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading form...</p></div>';
-    document.querySelectorAll("#complaintUpdateConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
+    bodyEl.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading complaint form...</p></div>';
+    document.querySelectorAll("#complaintSaveConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
   });
 });
 </script>
