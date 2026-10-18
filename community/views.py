@@ -24,6 +24,7 @@ Views defined here:
 """
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
@@ -250,6 +251,20 @@ def complaint_submit(request):
             complaint.status = ComplaintStatus.RECEIVED
             complaint.save()
 
+            # Notify every admin that a new complaint/request was submitted.
+            admin_users = User.objects.filter(role=UserRole.ADMIN)
+            for admin in admin_users:
+                Notification.objects.create(
+                    recipient=admin,
+                    title='New Complaint/Request',
+                    message=(
+                        f'{request.user.get_full_name() or request.user.username} '
+                        f'submitted a new complaint/request: "{complaint.subject}".'
+                    ),
+                    url=reverse('community:admin_complaints_list'),
+                    is_read=False,
+                )
+
             Activity.objects.create(
                 user=request.user,
                 activity_type='COMPLAINT',
@@ -330,9 +345,32 @@ def admin_complaint_update(request, complaint_id):
     complaint = get_object_or_404(Complaint, id=complaint_id)
 
     if request.method == 'POST':
+        previous_status = complaint.status
+        previous_notes = complaint.admin_notes
         form = ComplaintUpdateForm(request.POST, instance=complaint)
         if form.is_valid():
             updated_complaint = form.save()
+
+            # Notify the member only when the status or admin notes actually change.
+            status_changed = previous_status != updated_complaint.status
+            notes_changed = previous_notes != updated_complaint.admin_notes
+            if status_changed or notes_changed:
+                notification_message = (
+                    f'Your complaint/request "{updated_complaint.subject}" was updated. '
+                    f'Current status: {updated_complaint.get_status_display()}.'
+                )
+                if updated_complaint.admin_notes:
+                    notification_message += (
+                        f' Admin notes: {updated_complaint.admin_notes}'
+                    )
+
+                Notification.objects.create(
+                    recipient=updated_complaint.submitted_by,
+                    title='Complaint/Request Updated',
+                    message=notification_message,
+                    url=reverse('community:my_complaints'),
+                    is_read=False,
+                )
 
             Activity.objects.create(
                 user=complaint.submitted_by,
