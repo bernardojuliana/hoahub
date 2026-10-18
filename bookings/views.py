@@ -332,6 +332,11 @@ def auto_cancel_pending_bookings():
                 .first()
             )
 
+            # Decide the cancellation reason before deleting the unpaid Due.
+            # If an unpaid amenity Due exists, the booking was not paid for;
+            # otherwise, it was simply left pending until its start time passed.
+            cancelled_for_unpaid_payment = unpaid_booking_due is not None
+
             if unpaid_booking_due:
 
                 # Cancel any pending PayMongo checkout linked to this Due.
@@ -345,46 +350,32 @@ def auto_cancel_pending_bookings():
 
                 # Remove the unpaid Due because the booking itself was cancelled.
                 unpaid_booking_due.delete()
-            
+
+            if cancelled_for_unpaid_payment:
+                cancellation_reason = 'the payment deadline passed without payment.'
+            else:
+                cancellation_reason = 'the scheduled booking time has already passed.'
+
+            cancellation_description = (
+                f'Your booking for {booking.amenity.name} '
+                f'on {booking.booking_date} '
+                f'({booking.time_range_display()}) '
+                f'was automatically cancelled because {cancellation_reason}'
+            )
+
+            # Create exactly one activity for this automatic cancellation.
             Activity.objects.create(
                 user=booking.member,
                 activity_type='BOOKING',
                 title='Booking Automatically Cancelled',
-                description=(
-                    f'Your booking for {booking.amenity.name} '
-                    f'on {booking.booking_date} '
-                    f'({booking.time_range_display()}) '
-                    f'was automatically cancelled because '
-                    f'the payment deadline passed without payment.'
-                ),
-                
-                status='Cancelled',
-            ) 
-            
-            Activity.objects.create(
-                user=booking.member,
-                activity_type='BOOKING',
-                title='Booking Automatically Cancelled',
-                description=(
-                    f'Your booking for {booking.amenity.name} '
-                    f'on {booking.booking_date} '
-                    f'({booking.time_range_display()}) '
-                    f'was automatically cancelled because '
-                    f'the scheduled booking time has already passed.'
-                ),
+                description=cancellation_description,
                 status='Cancelled',
             )
 
             notify_user(
                 booking.member,
-                "Booking automatically cancelled",
-                (
-                    f"Your booking for {booking.amenity.name} "
-                    f"on {booking.booking_date} "
-                    f"({booking.time_range_display()}) "
-                    f"was automatically cancelled because "
-                    f"the scheduled booking time has already passed."
-                ),
+                'Booking Automatically Cancelled',
+                cancellation_description,
                 '/bookings/my-bookings/',
             )
     # ============================================================

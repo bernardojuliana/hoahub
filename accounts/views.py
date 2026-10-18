@@ -175,11 +175,11 @@ def register_view(request):
                     },
                     json={
                         'from': (
-                            'HOA Hub <no-reply@delnaciavillage.com>'
+                            'DNV4 HOA <no-reply@delnaciavillage.com>'
                         ),
                         'to': [pending.email],
                         'subject': (
-                            'HOA Hub — Verify your email address'
+                            'DNV4 HOA — Verify your email address'
                         ),
                         'text': email_body,
                     },
