@@ -197,6 +197,46 @@
   </div>
 </div>
 
+<div class="modal fade" id="damageConfirmSubmitModal" tabindex="-1" aria-labelledby="damageConfirmSubmitModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="damageConfirmSubmitModalLabel">
+          <i class="bi bi-question-circle text-warning me-2"></i>Confirm Submission
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to submit this damage report?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-warning" id="confirmSubmitDamageReport">
+          <i class="bi bi-send me-1"></i>Yes, Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="damageConfirmCancelModal" tabindex="-1" aria-labelledby="damageConfirmCancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="damageConfirmCancelModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to cancel? Any information you entered will not be submitted.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-primary" id="confirmCancelDamageReport">
+          <i class="bi bi-x-circle me-1"></i>Yes, Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const selectAll = document.getElementById('selectAllBorrowRequests');
@@ -248,6 +288,16 @@ document.addEventListener('DOMContentLoaded', function () {
   const damageModal = damageModalElement && window.bootstrap
     ? bootstrap.Modal.getOrCreateInstance(damageModalElement)
     : null;
+  const submitConfirmElement = document.getElementById('damageConfirmSubmitModal');
+  const cancelConfirmElement = document.getElementById('damageConfirmCancelModal');
+  const submitConfirmModal = submitConfirmElement && window.bootstrap
+    ? bootstrap.Modal.getOrCreateInstance(submitConfirmElement)
+    : null;
+  const cancelConfirmModal = cancelConfirmElement && window.bootstrap
+    ? bootstrap.Modal.getOrCreateInstance(cancelConfirmElement)
+    : null;
+  let pendingDamageForm = null;
+  let pendingDamageSubmitButton = null;
 
   function showDamageFormError(message) {
     if (damageModalBody) {
@@ -300,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Delegate clicks so the controls keep working after validation errors replace the form.
   if (damageModalBody) {
-    damageModalBody.addEventListener('click', async function (event) {
+    damageModalBody.addEventListener('click', function (event) {
       const submitButton = event.target.closest('#submit-damage-report-btn');
       const cancelButton = event.target.closest('#openDamageCancelModal');
 
@@ -308,50 +358,79 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
         const form = damageModalBody.querySelector('#damage-report-form');
         if (!form || !form.reportValidity()) return;
-        if (!window.confirm('Are you sure you want to submit this damage report?')) return;
+        pendingDamageForm = form;
+        pendingDamageSubmitButton = submitButton;
+        if (submitConfirmModal) submitConfirmModal.show();
+      } else if (cancelButton) {
+        event.preventDefault();
+        if (cancelConfirmModal) cancelConfirmModal.show();
+      }
+    });
+  }
 
+  const confirmSubmitButton = document.getElementById('confirmSubmitDamageReport');
+  if (confirmSubmitButton) {
+    confirmSubmitButton.addEventListener('click', async function () {
+      if (!pendingDamageForm) return;
+
+      const form = pendingDamageForm;
+      const submitButton = pendingDamageSubmitButton;
+      if (!form.reportValidity()) return;
+
+      if (submitConfirmModal) submitConfirmModal.hide();
+      if (submitButton) {
         submitButton.disabled = true;
         submitButton.innerHTML =
           '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Submitting...';
+      }
+      confirmSubmitButton.disabled = true;
 
-        try {
-          const response = await fetch(form.action || window.location.href, {
-            method: 'POST',
-            body: new FormData(form),
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-          });
+      try {
+        const response = await fetch(form.action || window.location.href, {
+          method: 'POST',
+          body: new FormData(form),
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
 
-          if (response.redirected) {
-            damageModal.hide();
-            window.location.reload();
-            return;
-          }
-
-          const html = await response.text();
-          const parsed = new DOMParser().parseFromString(html, 'text/html');
-          const returnedForm = parsed.querySelector('#damage-report-form');
-          const returnedCard = returnedForm && returnedForm.closest('.card');
-          if (!returnedCard) throw new Error('Could not read the form response.');
-
-          damageModalBody.innerHTML = '';
-          damageModalBody.appendChild(returnedCard);
-          styleDamageForm();
-        } catch (error) {
-          console.error('Damage report submission error:', error);
-          showDamageFormError('Unable to submit the damage report. Please try again.');
-          const currentSubmit = damageModalBody.querySelector('#submit-damage-report-btn');
-          if (currentSubmit) {
-            currentSubmit.disabled = false;
-            currentSubmit.innerHTML = '<i class="bi bi-send me-1"></i>Submit Report';
-          }
+        if (response.redirected) {
+          if (damageModal) damageModal.hide();
+          window.location.reload();
+          return;
         }
-      } else if (cancelButton) {
-        event.preventDefault();
-        if (window.confirm('Are you sure you want to cancel? Any information you entered will not be submitted.')) {
-          damageModal.hide();
+
+        const html = await response.text();
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const returnedForm = parsed.querySelector('#damage-report-form');
+        const returnedCard = returnedForm && returnedForm.closest('.card');
+        if (!returnedCard) throw new Error('Could not read the form response.');
+
+        damageModalBody.innerHTML = '';
+        damageModalBody.appendChild(returnedCard);
+        styleDamageForm();
+      } catch (error) {
+        console.error('Damage report submission error:', error);
+        showDamageFormError('Unable to submit the damage report. Please try again.');
+      } finally {
+        confirmSubmitButton.disabled = false;
+        pendingDamageForm = null;
+        pendingDamageSubmitButton = null;
+        const currentSubmit = damageModalBody.querySelector('#submit-damage-report-btn');
+        if (currentSubmit) {
+          currentSubmit.disabled = false;
+          currentSubmit.innerHTML = '<i class="bi bi-send me-1"></i>Submit Report';
         }
       }
+    });
+  }
+
+  const confirmCancelButton = document.getElementById('confirmCancelDamageReport');
+  if (confirmCancelButton) {
+    confirmCancelButton.addEventListener('click', function () {
+      if (cancelConfirmModal) cancelConfirmModal.hide();
+      if (damageModal) damageModal.hide();
+      pendingDamageForm = null;
+      pendingDamageSubmitButton = null;
     });
   }
 
