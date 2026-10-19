@@ -467,6 +467,37 @@
   </div>
 </div>
 
+<style>
+#changePasswordModal .modal-dialog {
+    max-height: calc(100vh - 2rem);
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+}
+
+#changePasswordModal .modal-content {
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
+}
+
+#changePasswordModal .modal-body {
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 576px) {
+    #changePasswordModal .modal-dialog {
+        margin: 0.5rem;
+        max-height: calc(100vh - 1rem);
+    }
+
+    #changePasswordModal .modal-content {
+        max-height: calc(100vh - 1rem);
+    }
+}
+</style>
+
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   // Check if Bootstrap's JavaScript is loaded before using Bootstrap APIs.
