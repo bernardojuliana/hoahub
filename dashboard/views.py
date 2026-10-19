@@ -148,7 +148,7 @@ def dashboard_home(request):
             # Keep this pattern identical to attach_refund_details() in
             # payments/views.py so the dashboard and tab classify the same rows.
             booking_match = re.search(
-                r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
+                r"^Facility booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
                 description,
             )
             if booking_match:

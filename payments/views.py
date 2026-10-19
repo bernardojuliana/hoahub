@@ -119,7 +119,7 @@ def my_payments(request):
         # Build matching descriptions in memory, then fetch stale dues in one query.
         cancelled_booking_descriptions = [
             (
-                f"Amenity booking: {booking.amenity.name} "
+                f"Facility booking: {booking.amenity.name} "
                 f"on {booking.booking_date} "
                 f"({booking.time_range_display()})"
             )
@@ -207,7 +207,7 @@ def my_payments(request):
             borrow_request_ids.append(int(borrow_match.group(1)))
 
         booking_match = re.match(
-            r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+            r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
             description,
         )
         if booking_match:
@@ -272,7 +272,7 @@ def my_payments(request):
 
         if refund_info is None:
             booking_match = re.match(
-                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+                r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
                 description,
             )
             if booking_match:
@@ -1249,7 +1249,7 @@ def paymongo_webhook(request):
         for candidate in candidate_bookings:
 
             expected_description = (
-                f"Amenity booking: "
+                f"Facility booking: "
                 f"{candidate.amenity.name} "
                 f"on "
                 f"{candidate.booking_date} "
@@ -1262,7 +1262,7 @@ def paymongo_webhook(request):
             booking = candidate
             break
             expected_description = (
-                f"Amenity booking: "
+                f"Facility booking: "
                 f"{candidate.amenity.name} "
                 f"on "
                 f"{candidate.booking_date} "
@@ -1692,7 +1692,7 @@ def paymongo_webhook(request):
 # =========================================================
 
     booking_match = re.search(
-        r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+        r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
         transaction.due.description or ''
     )
 
@@ -1940,7 +1940,7 @@ def admin_dues_list(request):
         # Amenity booking deposit refund
         if info is None:
             booking_match = re.search(
-                r'^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
+                r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
                 description
             )
 
@@ -2127,7 +2127,7 @@ def admin_payments_list(request):
                 return
 
         booking_match = re.search(
-            r"^Amenity booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
+            r"^Facility booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
             due.description or ""
         )
         if booking_match:
@@ -2218,7 +2218,7 @@ def archive_payment_submissions(request):
 
     borrow_pattern = re.compile(r"Borrow Request #(\d+)$")
     booking_pattern = re.compile(
-        r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
+        r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
     )
 
     for payment in selected_payments:
@@ -2413,7 +2413,7 @@ def admin_refund_payment(request, payment_id):
     # BOOKING REQUEST / FACILITY SECURITY DEPOSIT
     # =========================================================
     booking_match = re.search(
-        r"^Amenity booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+        r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
         description
     )
 
@@ -2438,7 +2438,7 @@ def admin_refund_payment(request, payment_id):
 
         for booking in bookings:
             expected_description = (
-                f"Amenity booking: "
+                f"Facility booking: "
                 f"{booking.amenity.name} "
                 f"on "
                 f"{booking.booking_date} "
