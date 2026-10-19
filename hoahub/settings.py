@@ -250,10 +250,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 EMAIL_BACKEND = 'accounts.email_backend.ResendEmailBackend'
 
-DEFAULT_FROM_EMAIL = 'HOA Hub <no-reply@delnaciavillage.com>'
+DEFAULT_FROM_EMAIL = 'DNV4 HOA  <no-reply@delnaciavillage.com>'
 # NOTE: In development you can swap the backend above to this line to print
 #       emails to the terminal console instead of actually sending them:
-#       EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 
 # --- SECTION: Django Messages Framework ---

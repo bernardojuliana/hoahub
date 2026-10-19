@@ -29,7 +29,7 @@ class ResendEmailBackend(BaseEmailBackend):
 
         try:
             payload = {
-                "from": "HOA Hub <no-reply@delnaciavillage.com>",
+                "from": settings.DEFAULT_FROM_EMAIL,
                 "to": message.to,
                 "subject": message.subject,
                 "text": message.body,
