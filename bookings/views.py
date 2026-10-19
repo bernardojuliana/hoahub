@@ -248,6 +248,28 @@ def auto_cancel_pending_bookings():
 
         # Remove the unpaid booking fee.
         unpaid_booking_due.delete()
+        
+        cancellation_description = (
+            f"Your booking for {booking.amenity.name} "
+            f"on {booking.booking_date} "
+            f"({booking.time_range_display()}) "
+            f"was automatically cancelled because "
+            f"the payment deadline passed without payment."
+        )
+
+        if not Activity.objects.filter(
+            user=booking.member,
+            activity_type='BOOKING',
+            title='Booking Automatically Cancelled',
+            description=cancellation_description,
+        ).exists():
+            Activity.objects.create(
+                user=booking.member,
+                activity_type='BOOKING',
+                title='Booking Automatically Cancelled',
+                description=cancellation_description,
+                status='Cancelled',
+            )
 
         # Notify the member.
         notify_user(
