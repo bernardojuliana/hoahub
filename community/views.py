@@ -416,19 +416,47 @@ def donations_list(request):
     })
 
 
+
 @login_required
 def notifications_list(request):
-    notifications_qs = (
-        Notification.objects
-        .filter(recipient=request.user)
-        .order_by('-date_created', '-id')
-    )
+    notifications_qs = Notification.objects.filter(
+        recipient=request.user
+    ).order_by('-date_created', '-id')
 
-    # Mark all as read
     if request.method == 'POST':
-        notifications_qs.filter(is_read=False).update(is_read=True)
-        messages.success(request, "Notifications marked as read.")
-        return redirect('community:notifications_list')
+        action = request.POST.get('action')
+
+        if action == 'delete_selected':
+            selected_ids = request.POST.getlist('notification_ids')
+
+            if not selected_ids:
+                messages.warning(
+                    request,
+                    'Please select at least one notification.'
+                )
+            else:
+                deleted_count, _ = Notification.objects.filter(
+                    recipient=request.user,
+                    id__in=selected_ids,
+                ).delete()
+
+                if deleted_count:
+                    messages.success(
+                        request,
+                        f'{deleted_count} notification(s) deleted.'
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        'No selected notifications were found.'
+                    )
+
+            return redirect('community:notifications_list')
+
+        elif action == 'mark_all_read':
+            notifications_qs.filter(is_read=False).update(is_read=True)
+            messages.success(request, 'Notifications marked as read.')
+            return redirect('community:notifications_list')
 
     paginator = Paginator(notifications_qs, 15)
     page_obj = paginator.get_page(request.GET.get('page'))
