@@ -1024,40 +1024,62 @@ def logout_view(request):
 # --- SECTION: Profile View ---
 # Purpose: Show the user's profile and let them edit their own information.
 
+
 @login_required
 def profile_view(request):
-    """
-    Handles viewing and editing the logged-in user's own profile.
-
-    GET  → Show the profile form pre-filled with current info
-    POST → Validate and save the updated profile info
-
-    NOTE: Users can only edit their OWN profile — they cannot access others'.
-          The request.user is always the currently logged-in user.
-    """
-
-    # The user editing their profile is always the one currently logged in
-    # IMPORTANT: We never let users pass a user ID in the URL here
-    #            (that would allow accessing another user's profile)
     user = request.user
+    open_password_modal = False
 
     if request.method == 'POST':
-        form = ProfileEditForm(request.POST, request.FILES, instance=user)
 
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Your profile has been updated successfully.")
-            return redirect('accounts:profile')
+        # Change Password form
+        if request.POST.get('form_type') == 'change_password':
+            password_form = StrongPasswordChangeForm(
+                user,
+                request.POST
+            )
+            form = ProfileEditForm(instance=user)
+
+            if password_form.is_valid():
+                updated_user = password_form.save()
+
+                update_session_auth_hash(request, updated_user)
+
+                messages.success(
+                    request,
+                    "Your password has been changed successfully."
+                )
+                return redirect('accounts:profile')
+
+            open_password_modal = True
+
+        # Edit Profile form
+        else:
+            form = ProfileEditForm(
+                request.POST,
+                request.FILES,
+                instance=user
+            )
+            password_form = StrongPasswordChangeForm(user)
+
+            if form.is_valid():
+                form.save()
+                messages.success(
+                    request,
+                    "Your profile has been updated successfully."
+                )
+                return redirect('accounts:profile')
 
     else:
-        # Pre-fill the form with the current user's data
         form = ProfileEditForm(instance=user)
+        password_form = StrongPasswordChangeForm(user)
 
     return render(request, 'accounts/profile.html', {
         'form': form,
+        'password_form': password_form,
         'user_profile': user,
+        'open_password_modal': open_password_modal,
     })
-
 
 # --- SECTION: Change Password (self-service) ---
 # Purpose: Let the logged-in user change their own password.

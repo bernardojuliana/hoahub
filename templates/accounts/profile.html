@@ -213,9 +213,10 @@
           <i class="bi bi-shield-lock me-2 text-secondary"></i>Password
         </h6>
         <p class="text-muted small mb-3">Update your login password. You will need your current password.</p>
-        <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-secondary">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-toggle="modal" data-bs-target="#changePasswordModal">
           <i class="bi bi-key me-1"></i> Change Password
-        </a>
+        </button>
         <hr class="my-4">
 
         <!-- Delete Account -->
@@ -276,7 +277,6 @@
     </div>
   </div>
 </div>
-</escape>
 
 <!-- Delete Account Confirmation Modal -->
 <div class="modal fade" id="deleteAccountConfirmModal" tabindex="-1"
@@ -314,7 +314,6 @@
     </div>
   </div>
 </div>
-</escape>
 
 <!-- Cancel Profile Editing Confirmation Modal -->
 <div class="modal fade" id="profileCancelConfirmModal" tabindex="-1"
@@ -348,10 +347,134 @@
   </div>
 </div>
 
+<!-- Change Password Modal -->
+<div class="modal fade" id="changePasswordModal" tabindex="-1"
+     data-open-on-load="{{ open_password_modal|yesno:'true,false' }}"
+     aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="changePasswordModalLabel">
+          <i class="bi bi-shield-lock text-primary me-2"></i>Change Password
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
 
+      <form method="post" action="{% url 'accounts:profile' %}" id="changePasswordForm">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="change_password">
+
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Enter your current password and choose a new one.</p>
+
+          {% if password_form.non_field_errors %}
+            <div class="alert alert-danger py-2 small">{{ password_form.non_field_errors.0 }}</div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="id_old_password" class="form-label fw-semibold">Current Password</label>
+            <input type="password" id="id_old_password" name="old_password"
+                   class="form-control" autocomplete="current-password" required
+                   placeholder="Your current password">
+            {% if password_form.old_password.errors %}
+              <div class="text-danger small mt-1">{{ password_form.old_password.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-2">
+            <label for="id_new_password1" class="form-label fw-semibold">New Password</label>
+            <input type="password" id="id_new_password1" name="new_password1"
+                   class="form-control" autocomplete="new-password" required
+                   placeholder="Choose a new password">
+            {% if password_form.new_password1.errors %}
+              <div class="text-danger small mt-1">{{ password_form.new_password1.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Password Strength Meter -->
+          <div id="pwd-strength-wrap" class="mb-3 p-3 bg-light rounded border" style="display:none;">
+            <div class="progress mb-2" style="height:6px; border-radius:3px;">
+              <div id="pwd-strength-bar" class="progress-bar" role="progressbar" style="width:0%; transition:width 0.3s;"></div>
+            </div>
+            <div class="row g-1 small">
+              <div class="col-sm-6"><span id="req-len"><i class="bi bi-x-circle-fill text-danger me-1"></i>8+ characters</span></div>
+              <div class="col-sm-6"><span id="req-upper"><i class="bi bi-x-circle-fill text-danger me-1"></i>Uppercase letter (A–Z)</span></div>
+              <div class="col-sm-6"><span id="req-lower"><i class="bi bi-x-circle-fill text-danger me-1"></i>Lowercase letter (a–z)</span></div>
+              <div class="col-sm-6"><span id="req-digit"><i class="bi bi-x-circle-fill text-danger me-1"></i>Number (0–9)</span></div>
+              <div class="col-12"><span id="req-special"><i class="bi bi-x-circle-fill text-danger me-1"></i>Special character (!@#$%... etc.)</span></div>
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label for="id_new_password2" class="form-label fw-semibold">Confirm New Password</label>
+            <input type="password" id="id_new_password2" name="new_password2"
+                   class="form-control" autocomplete="new-password" required
+                   placeholder="Repeat new password">
+            {% if password_form.new_password2.errors %}
+              <div class="text-danger small mt-1">{{ password_form.new_password2.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" id="openCancelPasswordConfirm">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-primary" id="openSavePasswordConfirm">
+            <i class="bi bi-check-lg me-1"></i>Update Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Save Password Confirmation Modal -->
+<div class="modal fade" id="savePasswordConfirmModal" tabindex="-1"
+     aria-labelledby="savePasswordConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="savePasswordConfirmModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Password Change
+        </h5>
+      </div>
+      <div class="modal-body">Are you sure you want to change your password?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="stayOnSavePassword">No, Go Back</button>
+        <button type="button" class="btn btn-primary" id="confirmSavePassword">Yes, Change Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Password Change Confirmation Modal -->
+<div class="modal fade" id="cancelPasswordConfirmModal" tabindex="-1"
+     aria-labelledby="cancelPasswordConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="cancelPasswordConfirmModalLabel">
+          <i class="bi bi-exclamation-circle text-warning me-2"></i>Confirm Cancellation
+        </h5>
+      </div>
+      <div class="modal-body">Are you sure you want to cancel? Your entered password will be cleared.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="stayOnCancelPassword">Stay</button>
+        <button type="button" class="btn btn-danger" id="confirmCancelPassword">Yes, Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  // Check if Bootstrap's JavaScript is loaded before using Bootstrap APIs.
+  if (!window.bootstrap || !bootstrap.Modal) {
+    console.error('Bootstrap JavaScript is not loaded.');
+    return;
+  }
+
   // Profile Save Changes
   const profileForm = document.querySelector(
     'form[action="{% url "accounts:profile" %}"]'
@@ -379,12 +502,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const openDeleteButton = document.getElementById('openDeleteAccountModal');
   const confirmDeleteButton = document.getElementById('confirmDeleteAccountButton');
   const deleteModalElement = document.getElementById('deleteAccountConfirmModal');
-
-  // Check if Bootstrap's JavaScript is loaded
-  if (!window.bootstrap || !bootstrap.Modal) {
-    console.error('Bootstrap JavaScript is not loaded.');
-    return;
-  }
 
   const saveModal = bootstrap.Modal.getOrCreateInstance(saveModalElement);
   const deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalElement);
@@ -415,6 +532,154 @@ document.addEventListener('DOMContentLoaded', function () {
     confirmDeleteButton.addEventListener('click', function () {
       deleteForm.requestSubmit();
     });
+  }
+
+  // Change Password modal and confirmation dialogs
+  const passwordModalElement = document.getElementById('changePasswordModal');
+  const passwordForm = document.getElementById('changePasswordForm');
+  const savePasswordConfirmElement = document.getElementById('savePasswordConfirmModal');
+  const cancelPasswordConfirmElement = document.getElementById('cancelPasswordConfirmModal');
+
+  if (passwordModalElement && passwordForm && savePasswordConfirmElement && cancelPasswordConfirmElement) {
+    const passwordModal = bootstrap.Modal.getOrCreateInstance(passwordModalElement);
+    const savePasswordConfirmModal = bootstrap.Modal.getOrCreateInstance(savePasswordConfirmElement);
+    const cancelPasswordConfirmModal = bootstrap.Modal.getOrCreateInstance(cancelPasswordConfirmElement);
+
+    let savePasswordAction = null;
+    let cancelPasswordAction = null;
+
+    const newPasswordInput = document.getElementById('id_new_password1');
+    const strengthWrap = document.getElementById('pwd-strength-wrap');
+    const strengthBar = document.getElementById('pwd-strength-bar');
+    const passwordChecks = [
+      ['req-len', value => value.length >= 8],
+      ['req-upper', value => /[A-Z]/.test(value)],
+      ['req-lower', value => /[a-z]/.test(value)],
+      ['req-digit', value => /\d/.test(value)],
+      ['req-special', value => /[!@#$%^&*()\-_=+\[\]{};:'",.<>?/\\|`~]/.test(value)]
+    ];
+    const strengthBarColors = ['bg-danger', 'bg-danger', 'bg-warning', 'bg-warning', 'bg-info', 'bg-success'];
+    let passwordStrengthScore = 0;
+
+    function updatePasswordStrength() {
+      if (!newPasswordInput || !strengthWrap || !strengthBar) return;
+      const value = newPasswordInput.value;
+      strengthWrap.style.display = value ? '' : 'none';
+      passwordStrengthScore = 0;
+      passwordChecks.forEach(([id, check]) => {
+        const element = document.getElementById(id);
+        if (!element) return;
+        const icon = element.querySelector('i');
+        const passed = check(value);
+        if (passed) passwordStrengthScore++;
+        if (icon) {
+          icon.className = passed
+            ? 'bi bi-check-circle-fill text-success me-1'
+            : 'bi bi-x-circle-fill text-danger me-1';
+        }
+      });
+      strengthBar.style.width = (passwordStrengthScore / 5 * 100) + '%';
+      strengthBar.className = 'progress-bar ' + strengthBarColors[passwordStrengthScore];
+    }
+
+    function resetPasswordStrength() {
+      if (newPasswordInput) newPasswordInput.value = '';
+      const currentPassword = document.getElementById('id_old_password');
+      const confirmPassword = document.getElementById('id_new_password2');
+      if (currentPassword) currentPassword.value = '';
+      if (confirmPassword) confirmPassword.value = '';
+      if (strengthWrap) strengthWrap.style.display = 'none';
+      if (strengthBar) {
+        strengthBar.style.width = '0%';
+        strengthBar.className = 'progress-bar bg-danger';
+      }
+      passwordChecks.forEach(([id]) => {
+        const element = document.getElementById(id);
+        const icon = element ? element.querySelector('i') : null;
+        if (icon) icon.className = 'bi bi-x-circle-fill text-danger me-1';
+      });
+      passwordStrengthScore = 0;
+    }
+
+    if (newPasswordInput) {
+      newPasswordInput.addEventListener('input', updatePasswordStrength);
+    }
+
+    passwordForm.addEventListener('submit', function (event) {
+      if (newPasswordInput && newPasswordInput.value && passwordStrengthScore < 5) {
+        event.preventDefault();
+        strengthWrap.style.display = '';
+        strengthWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    function switchFromPasswordModal(nextModal) {
+      passwordModalElement.addEventListener('hidden.bs.modal', function () {
+        nextModal.show();
+      }, { once: true });
+      passwordModal.hide();
+    }
+
+    document.getElementById('openSavePasswordConfirm').addEventListener('click', function () {
+      // Check required fields before opening the confirmation dialog.
+      if (!passwordForm.reportValidity()) return;
+
+      updatePasswordStrength();
+      if (newPasswordInput && passwordStrengthScore < 5) {
+        strengthWrap.style.display = '';
+        strengthWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      switchFromPasswordModal(savePasswordConfirmModal);
+    });
+
+    document.getElementById('stayOnSavePassword').addEventListener('click', function () {
+      savePasswordAction = null;
+      savePasswordConfirmModal.hide();
+    });
+
+    document.getElementById('confirmSavePassword').addEventListener('click', function () {
+      savePasswordAction = 'submit';
+      savePasswordConfirmModal.hide();
+    });
+
+    savePasswordConfirmElement.addEventListener('hidden.bs.modal', function () {
+      if (savePasswordAction === 'submit') {
+        savePasswordAction = null;
+        passwordForm.requestSubmit();
+      } else {
+        passwordModal.show();
+      }
+    });
+
+    document.getElementById('openCancelPasswordConfirm').addEventListener('click', function () {
+      switchFromPasswordModal(cancelPasswordConfirmModal);
+    });
+
+    document.getElementById('stayOnCancelPassword').addEventListener('click', function () {
+      cancelPasswordAction = null;
+      cancelPasswordConfirmModal.hide();
+    });
+
+    document.getElementById('confirmCancelPassword').addEventListener('click', function () {
+      cancelPasswordAction = 'clear';
+      cancelPasswordConfirmModal.hide();
+    });
+
+    cancelPasswordConfirmElement.addEventListener('hidden.bs.modal', function () {
+      if (cancelPasswordAction === 'clear') {
+        cancelPasswordAction = null;
+        passwordForm.reset();
+        resetPasswordStrength();
+      } else {
+        passwordModal.show();
+      }
+    });
+
+    if (passwordModalElement.dataset.openOnLoad === 'true') {
+      passwordModal.show();
+    }
   }
 });
 </script>
