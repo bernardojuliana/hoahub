@@ -848,24 +848,37 @@ def my_bookings(request):
     payment_due = None
     payment_booking_id = request.GET.get('payment_for')
 
-    if payment_booking_id and not viewing_archived:
-        payment_booking = (
-            Booking.objects
-            .filter(id=payment_booking_id, member=request.user, is_archived=False)
-            .select_related('amenity')
-            .first()
-        )
-        if payment_booking and payment_booking.total_fee > 0:
-            payment_due = (
-                Due.objects
-                .filter(
+    
+    if not viewing_archived and page_obj.object_list:
+        booking_ids = [
+            booking.id
+            for booking in page_obj
+            if (
+                booking.status == BookingStatus.APPROVED
+                and booking.total_fee
+                and booking.total_fee > 0
+            )
+        ]
+
+        for booking in page_obj:
+            if booking.id not in booking_ids:
+                continue
+
+            booking_description = (
+                f"Amenity booking: {booking.amenity.name} "
+                f"on {booking.booking_date} "
+                f"({booking.time_range_display()})"
+            )
+
+            booking.payment_due = (
+                Due.objects.filter(
                     member=request.user,
                     due_type=DueType.AMENITY,
-                    amount=payment_booking.total_fee,
+                    description=booking_description,
                     is_paid=False,
-                    description__startswith=f"Amenity booking: {payment_booking.amenity.name}",
+                    is_archived=False,
                 )
-                .order_by('-date_created')
+                .order_by("-date_created")
                 .first()
             )
 
