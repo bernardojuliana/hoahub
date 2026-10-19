@@ -27,6 +27,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.mail import send_mail
+
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from datetime import timedelta
@@ -1045,12 +1047,41 @@ def profile_view(request):
 
                 update_session_auth_hash(request, updated_user)
 
+                # In-app notification
+                notify_user(
+                    updated_user,
+                    "Password Changed",
+                    "Your account password was changed successfully.",
+                    reverse('accounts:profile')
+                )
+
+                # Email notification through the configured Resend backend
+                if updated_user.email:
+                    try:
+                        send_mail(
+                            subject="DNV4 HOA — Password Changed",
+                            message=(
+                                f"Hello {updated_user.get_full_name() or updated_user.username},\n\n"
+                                "Your DNV4 HOA account password was changed successfully.\n\n"
+                                "If you made this change, no further action is needed. "
+                                "If you did not change your password, please contact "
+                                "the HOA administrator immediately.\n\n"
+                                "For your security, this email does not contain your password."
+                            ),
+                            from_email=settings.DEFAULT_FROM_EMAIL,
+                            recipient_list=[updated_user.email],
+                            fail_silently=True,
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Failed to send password-change email."
+                        )
+
                 messages.success(
                     request,
                     "Your password has been changed successfully."
                 )
                 return redirect('accounts:profile')
-
             open_password_modal = True
 
         # Edit Profile form
