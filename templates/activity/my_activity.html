@@ -166,9 +166,12 @@
                                     <div>
 
                                         <h6 class="fw-bold mb-1">
-                                            {{ activity.title }}
+                                            {% if activity.title == "AMENITY Due" %}
+                                                Booking Fee Due
+                                            {% else %}
+                                                {{ activity.title }}
+                                            {% endif %}
                                         </h6>
-
                                         <div class="text-muted small">
                                             {{ activity.get_activity_type_display }}
                                             &nbsp;•&nbsp;
