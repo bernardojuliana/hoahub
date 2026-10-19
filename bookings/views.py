@@ -216,7 +216,7 @@ def auto_cancel_pending_bookings():
 
     for booking in approved_bookings:
         booking_description = (
-            f"Amenity booking: "
+            f"Facility booking: "
             f"{booking.amenity.name} "
             f"on {booking.booking_date} "
             f"({booking.time_range_display()})"
@@ -336,7 +336,7 @@ def auto_cancel_pending_bookings():
             # the member must no longer be asked to pay for this booking.
 
             booking_description = (
-                f"Amenity booking: "
+                f"Facility booking: "
                 f"{booking.amenity.name} "
                 f"on "
                 f"{booking.booking_date} "
@@ -838,7 +838,7 @@ def my_bookings(request):
                 and booking.total_fee > 0
             ):
                 booking_description = (
-                    f"Amenity booking: {booking.amenity.name} "
+                    f"Facility booking: {booking.amenity.name} "
                     f"on {booking.booking_date} "
                     f"({booking.time_range_display()})"
                 )
@@ -865,7 +865,7 @@ def my_bookings(request):
                 continue
 
             booking_description = (
-                f"Amenity booking: {booking.amenity.name} "
+                f"Facility booking: {booking.amenity.name} "
                 f"on {booking.booking_date} "
                 f"({booking.time_range_display()})"
             )
@@ -965,7 +965,7 @@ def booking_cancel(request, booking_id):
 
             # CHECK IF THE CANCELLED BOOKING WAS ALREADY PAID
             booking_description = (
-                f"Amenity booking: "
+                f"Facility booking: "
                 f"{cancelled.amenity.name} "
                 f"on {cancelled.booking_date} "
                 f"({cancelled.time_range_display()})"
@@ -1002,7 +1002,7 @@ def booking_cancel(request, booking_id):
                         # ------------------------------------------------------------
 
             booking_description = (
-                f"Amenity booking: "
+                f"facility booking: "
                 f"{booking.amenity.name} "
                 f"on "
                 f"{booking.booking_date} "
@@ -1566,7 +1566,7 @@ def admin_approve_booking(
                         DueType.AMENITY,
 
                     description=(
-                        f"Amenity booking: "
+                        f"Facility booking: "
                         f"{approved.amenity.name} "
                         f"on "
                         f"{approved.booking_date} "
@@ -1708,7 +1708,7 @@ def get_booking_refund_target(booking):
     # ------------------------------------------------------------
 
     booking_description = (
-        f"Amenity booking: "
+        f"Facility booking: "
         f"{booking.amenity.name} "
         f"on {booking.booking_date} "
         f"({booking.time_range_display()})"
@@ -1815,7 +1815,7 @@ def admin_return_deposit(
     # ============================================================
 
     due_description = (
-        f"Amenity booking: "
+        f"Facility booking: "
         f"{booking.amenity.name} "
         f"on "
         f"{booking.booking_date} "
@@ -2127,7 +2127,7 @@ def admin_reject_booking(
         due_type=DueType.AMENITY,
         amount=booking.total_fee,
         description=(
-            f"Amenity booking: {booking.amenity.name} "
+            f"Facility booking: {booking.amenity.name} "
             f"on {booking.booking_date} "
             f"({booking.time_range_display()})"
         ),

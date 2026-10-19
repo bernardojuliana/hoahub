@@ -21,7 +21,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 class DueType(models.TextChoices):
     MONTHLY  = 'MONTHLY',  'Monthly Dues'
-    AMENITY  = 'AMENITY',  'Amenity Fee'
+    AMENITY  = 'BOOKING',  'Booking Fee'
     PARKING  = 'PARKING',  'Parking Fee'
     SPECIAL  = 'SPECIAL',  'Special Assessment'
     BORROW  = 'BORROW',   'Borrowed Asset Fee'
