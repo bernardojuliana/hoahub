@@ -218,6 +218,22 @@ body {
   padding: 0.4rem 0.6rem !important;
 }
 
+/* Keep alert text readable despite the white text used by the login card */
+.login-form-inner .alert-danger,
+.login-form-inner .alert-danger *:not(.btn-close) {
+  color: #842029 !important;
+}
+
+.login-form-inner .alert-danger {
+  background-color: #f8d7da !important;
+  border-color: #f5c2c7 !important;
+}
+
+.login-form-inner .alert-danger .btn-close {
+  opacity: 0.7;
+  filter: none;
+}
+
 /* =========================
    MOBILE
    ========================= */
