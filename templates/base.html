@@ -13,6 +13,20 @@
   })();
   </script>
   
+<script>
+  (function () {
+    try {
+      if (
+        window.innerWidth >= 768 &&
+        localStorage.getItem('hoa_sidebar_collapsed') === 'true'
+      ) {
+        document.documentElement.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}Del Nacia Ville 4{% endblock %} | HOA Management System</title>
