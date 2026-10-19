@@ -191,16 +191,20 @@
             {% endif %}
           </div>
 
+          
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
+            <!-- Save Changes Button -->
+            <button type="button" class="btn btn-primary" id="openProfileSaveModal">
               <i class="bi bi-check-lg me-1"></i> Save Changes
             </button>
-            <a href="{% url 'dashboard:home' %}" class="btn btn-outline-secondary">
-              Cancel
-            </a>
-          </div>
 
-        </form>
+            <!-- Cancel Button -->
+            <button type="button" class="btn btn-outline-secondary"
+                    id="openProfileCancelModal">
+              <i class="bi bi-x-circle me-1"></i> Cancel
+            </button>
+          </div>
+ </form>
 
         <hr class="my-4">
 
@@ -224,10 +228,12 @@
           Your bookings, payments, transactions, and other historical records will be retained.
         </p>
 
+        
         <form method="post" action="{% url 'accounts:delete_account' %}"
-              onsubmit="return confirm('Are you sure you want to delete your account? Your bookings and transaction history will be retained, but you will no longer be able to log in.');">
+              id="deleteAccountForm">
           {% csrf_token %}
-          <button type="submit" class="btn btn-outline-danger">
+          <button type="button" class="btn btn-outline-danger"
+                  id="openDeleteAccountModal">
             <i class="bi bi-trash3 me-1"></i> Delete My Account
           </button>
         </form>
@@ -237,4 +243,188 @@
   </div>
 
 </div>
+
+<!-- Save Changes Confirmation Modal -->
+<div class="modal fade" id="profileSaveConfirmModal" tabindex="-1"
+     aria-labelledby="profileSaveConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="profileSaveConfirmModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>
+          Confirm Changes
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        Are you sure you want to save your profile changes?
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Cancel
+        </button>
+
+        <button type="button" class="btn btn-primary"
+                id="confirmProfileSaveButton">
+          <i class="bi bi-check-lg me-1"></i> Yes, Save Changes
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+</escape>
+
+<!-- Delete Account Confirmation Modal -->
+<div class="modal fade" id="deleteAccountConfirmModal" tabindex="-1"
+     aria-labelledby="deleteAccountConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="deleteAccountConfirmModalLabel">
+          <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+          Confirm Account Deletion
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <p>Are you sure you want to delete your account?</p>
+        <p class="text-muted small mb-0">
+          Your login access will be disabled. Your bookings, payments,
+          transactions, and other historical records will be retained.
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Cancel
+        </button>
+
+        <button type="button" class="btn btn-danger"
+                id="confirmDeleteAccountButton">
+          <i class="bi bi-trash3 me-1"></i> Yes, Delete Account
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+</escape>
+
+<!-- Cancel Profile Editing Confirmation Modal -->
+<div class="modal fade" id="profileCancelConfirmModal" tabindex="-1"
+     aria-labelledby="profileCancelConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="profileCancelConfirmModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>
+          Confirm Cancellation
+        </h5>
+        <button type="button" class="btn-close"
+                data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        Are you sure you want to cancel? Any unsaved profile changes will be lost.
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Stay
+        </button>
+
+        <a href="{% url 'dashboard:home' %}" class="btn btn-primary">
+          <i class="bi bi-x-circle me-1"></i> Yes, Cancel
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // Profile Save Changes
+  const profileForm = document.querySelector(
+    'form[action="{% url "accounts:profile" %}"]'
+  );
+
+  const openSaveButton = document.getElementById('openProfileSaveModal');
+  const confirmSaveButton = document.getElementById('confirmProfileSaveButton');
+  const saveModalElement = document.getElementById('profileSaveConfirmModal');
+  
+  // Cancel Profile Editing
+  const openCancelButton = document.getElementById('openProfileCancelModal');
+  const cancelModalElement = document.getElementById('profileCancelConfirmModal');
+
+  if (openCancelButton && cancelModalElement) {
+    const cancelModal = bootstrap.Modal.getOrCreateInstance(cancelModalElement);
+
+    openCancelButton.addEventListener('click', function () {
+      cancelModal.show();
+    });
+  }
+
+
+  // Delete Account
+  const deleteForm = document.getElementById('deleteAccountForm');
+  const openDeleteButton = document.getElementById('openDeleteAccountModal');
+  const confirmDeleteButton = document.getElementById('confirmDeleteAccountButton');
+  const deleteModalElement = document.getElementById('deleteAccountConfirmModal');
+
+  // Check if Bootstrap's JavaScript is loaded
+  if (!window.bootstrap || !bootstrap.Modal) {
+    console.error('Bootstrap JavaScript is not loaded.');
+    return;
+  }
+
+  const saveModal = bootstrap.Modal.getOrCreateInstance(saveModalElement);
+  const deleteModal = bootstrap.Modal.getOrCreateInstance(deleteModalElement);
+
+  // Open Save Changes confirmation
+  if (openSaveButton && profileForm) {
+    openSaveButton.addEventListener('click', function () {
+      saveModal.show();
+    });
+  }
+
+  // Confirm Save Changes
+  if (confirmSaveButton && profileForm) {
+    confirmSaveButton.addEventListener('click', function () {
+      profileForm.requestSubmit();
+    });
+  }
+
+  // Open Delete Account confirmation
+  if (openDeleteButton && deleteForm) {
+    openDeleteButton.addEventListener('click', function () {
+      deleteModal.show();
+    });
+  }
+
+  // Confirm Account Deletion
+  if (confirmDeleteButton && deleteForm) {
+    confirmDeleteButton.addEventListener('click', function () {
+      deleteForm.requestSubmit();
+    });
+  }
+});
+</script>
+{% endblock %}
+
+
 {% endblock %}
