@@ -417,6 +417,7 @@ def donations_list(request):
 
 
 
+
 @login_required
 def notifications_list(request):
     notifications_qs = Notification.objects.filter(
@@ -455,7 +456,10 @@ def notifications_list(request):
 
         elif action == 'mark_all_read':
             notifications_qs.filter(is_read=False).update(is_read=True)
-            messages.success(request, 'Notifications marked as read.')
+            messages.success(
+                request,
+                'Notifications marked as read.'
+            )
             return redirect('community:notifications_list')
 
     paginator = Paginator(notifications_qs, 15)
