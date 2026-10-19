@@ -280,11 +280,11 @@
                     {% endif %}
 
                     {% if due.refund_info.method %}
-                      <span class="refund-method">&nbsp;•&nbsp;{{ due.refund_info.method }}</span>
+                      <span class="refund-method">{{ due.refund_info.method }}</span>
                     {% endif %}
 
                     {% if due.refund_info.date %}
-                      <span class="refund-date">&nbsp;•&nbsp;{{ due.refund_info.date|date:"M d, Y" }}</span>
+                      <span class="refund-date">{{ due.refund_info.date|date:"M d, Y" }}</span>
                     {% endif %}
                   </div>
 
