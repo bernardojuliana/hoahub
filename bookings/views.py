@@ -1879,7 +1879,7 @@ def admin_return_deposit(
 
     try:
         response = requests.post(
-            "https://api.paymongo.com/refunds",
+            "https://api.paymongo.com/v1/refunds",
             auth=(
                 settings.PAYMONGO_SECRET_KEY,
                 ""
@@ -2041,6 +2041,7 @@ def admin_return_deposit(
                 "deposit_status",
                 "deposit_return_reference",
                 "deposit_return_method",
+                "deposit_refunded_amount",
                 "deposit_return_remarks",
             ]
         )

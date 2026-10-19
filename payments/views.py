@@ -1289,7 +1289,10 @@ def paymongo_webhook(request):
                 status=200
             )
 
-
+        was_already_returned = (
+            booking.deposit_status == "RETURNED"
+            and booking.deposit_returned_at is not None
+        )
         # =====================================================
         # UPDATE BOOKING AFTER SUCCESSFUL PAYMONGO REFUND
         # =====================================================
@@ -1317,6 +1320,36 @@ def paymongo_webhook(request):
 
             ]
         )
+        
+        # Notify member and admins only once per completed refund.
+        if not was_already_returned:
+            refund_amount = booking.deposit_refunded_amount or Decimal("0.00")
+
+            notify_user(
+                booking.member,
+                "Booking deposit refunded",
+                (
+                    f"Your security deposit of PHP "
+                    f"{refund_amount:,.2f} for "
+                    f"{booking.amenity.name} on "
+                    f"{booking.booking_date} has been "
+                    f"successfully refunded through PayMongo."
+                ),
+                "/bookings/my-bookings/",
+            )
+
+            notify_admins(
+                "Booking deposit refunded",
+                (
+                    f"{booking.member.get_full_name() or booking.member.username}'s "
+                    f"security deposit of PHP {refund_amount:,.2f} "
+                    f"for {booking.amenity.name} on "
+                    f"{booking.booking_date} was successfully "
+                    f"refunded through PayMongo."
+                ),
+                "/bookings/admin/requests/?category=facility&status=APPROVED",
+            )
+
 
 
         return JsonResponse(

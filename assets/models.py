@@ -121,13 +121,13 @@ class FeeType(models.TextChoices):
 
 class FeeStatus(models.TextChoices):
     NOT_APPLICABLE = 'NOT_APPLICABLE', 'Not Applicable'
-    PENDING        = 'PENDING',        'Pending Payment'
-    PAID           = 'PAID',           'Paid'
-    RETURNED       = 'RETURNED',       'Deposit Returned'
-    DEDUCTED       = 'DEDUCTED',       'Deposit Deducted'
-    FORFEITED      = 'FORFEITED',      'Deposit Forfeited'
-    REFUNDED       = 'REFUNDED',       'Deposit Refunded'
-
+    PENDING = 'PENDING', 'Pending Payment'
+    PAID = 'PAID', 'Paid'
+    PENDING_REFUND = 'PENDING_REFUND', 'Pending Refund'
+    RETURNED = 'RETURNED', 'Deposit Returned'
+    DEDUCTED = 'DEDUCTED', 'Deposit Deducted'
+    FORFEITED = 'FORFEITED', 'Deposit Forfeited'
+    REFUNDED = 'REFUNDED', 'Deposit Refunded'
 
 class BorrowRequest(models.Model):
     is_archived = models.BooleanField(default=False, db_index=True)

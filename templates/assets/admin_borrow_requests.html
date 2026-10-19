@@ -290,6 +290,11 @@
                       </button>
 
                     {% endif %}
+                    
+                    {% elif req.fee_status == 'PENDING_REFUND' %}
+                      <span class="badge bg-warning text-dark">
+                          Pending Refund
+                      </span>
 
 
                   <!-- RETURNED -->

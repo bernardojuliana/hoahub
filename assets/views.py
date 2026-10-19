@@ -1096,6 +1096,12 @@ def admin_refund_deposit(
     borrow_request.deposit_return_reference = refund_id
     borrow_request.deposit_return_method = "PayMongo"
     if refund_status == "succeeded":
+        borrow_request.fee_status = FeeStatus.REFUNDED
+        borrow_request.deposit_returned_at = timezone.now()
+    else:
+        borrow_request.fee_status = FeeStatus.PENDING_REFUND
+        
+    if refund_status == "succeeded":
         borrow_request.deposit_return_remarks = (
             f"PayMongo refund completed successfully. "
             f"Refund ID: {refund_id}."
@@ -1109,6 +1115,8 @@ def admin_refund_deposit(
             "deposit_return_reference",
             "deposit_return_method",
             "deposit_return_remarks",
+            "fee_status",
+            "deposit_returned_at",
         ]
     )
     
