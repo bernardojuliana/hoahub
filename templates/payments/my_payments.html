@@ -269,38 +269,38 @@
                 </span>
               {% endif %}
             </td>
-
+            
             <td>
               {% if due.refund_info %}
-
                 <div class="small refund-details-compact">
-                  <div>
-                    {% if due.refund_info.amount %}
-                      <span class="refund-amount">PHP {{ due.refund_info.amount|floatformat:2 }}</span>
-                    {% endif %}
+                  {% if due.refund_info.amount %}
+                    <div class="refund-amount">
+                      PHP {{ due.refund_info.amount|floatformat:2 }}
+                    </div>
+                  {% endif %}
 
-                    {% if due.refund_info.method %}
-                      <span class="refund-method">{{ due.refund_info.method }}</span>
-                    {% endif %}
+                  {% if due.refund_info.method %}
+                    <div class="refund-method">
+                      {{ due.refund_info.method }}
+                    </div>
+                  {% endif %}
 
-                    {% if due.refund_info.date %}
-                      <span class="refund-date">{{ due.refund_info.date|date:"M d, Y" }}</span>
-                    {% endif %}
-                  </div>
+                  {% if due.refund_info.date %}
+                    <div class="refund-date">
+                      {{ due.refund_info.date|date:"M d, Y" }}
+                    </div>
+                  {% endif %}
 
                   {% if due.refund_info.reference %}
-                  <div class="refund-reference mt-1">
-                    Ref: {{ due.refund_info.reference }}
-                  </div>
+                    <div class="refund-reference mt-1">
+                      Ref: {{ due.refund_info.reference }}
+                    </div>
                   {% endif %}
                 </div>
-
               {% else %}
-
-                <span class="text-muted small">
-                  No refund
-                </span>
-
+                <div class="small refund-details-compact">
+                  <div class="text-muted">No refund</div>
+                </div>
               {% endif %}
             </td>
 
