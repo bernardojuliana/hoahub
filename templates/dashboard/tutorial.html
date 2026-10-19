@@ -402,14 +402,14 @@
         </button>
         <div id="tutorialGroupMembers" class="tutorial-group-links">
           <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">User Approvals</a>
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-approvals">All Members</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-all-users">All Members</a>
         </div>
 
         <button type="button" class="tutorial-group-toggle" data-target="tutorialGroupFinance">
           <span>Finance</span><i class="bi bi-chevron-down"></i>
         </button>
         <div id="tutorialGroupFinance" class="tutorial-group-links">
-          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Dues Management</a>
+          <a class="nav-link" href="javascript:void(0);" data-section="admin-dues-management">Dues Management</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-payments">Payment Submissions</a>
           <a class="nav-link" href="javascript:void(0);" data-section="admin-dues">Monthly Due Settings</a>
         </div>
@@ -584,7 +584,7 @@
 
           <p class="text-muted small mb-3">See all outstanding and paid dues assigned to your account.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Payments"</strong> in the top navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"MyPayments"</strong> </div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">You will see a list of all your dues — both <strong>unpaid</strong> and <strong>paid</strong>.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Unpaid dues show a <strong>"Pay Now"</strong> button. Dues past their due date are flagged as overdue.</div></div>
 
@@ -659,7 +659,7 @@
 
           <p class="text-muted small mb-3">View all HOA facilities available for booking.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Bookings"</strong> in the top navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Facilities"</strong> in the side bar.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">A list of active facilities (such as the Clubhouse and Basketball Court) is shown with their available details, location, and booking rate.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Book Now"</strong> on any facility to start a booking request.</div></div>
         </section>
@@ -720,7 +720,7 @@
 
           <p class="text-muted small mb-3">View the status of all your booking requests.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Bookings"</strong> in the navigation, then select <strong>"My Bookings"</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>"Facilities"</strong> in the navigation, then select <strong>"My Bookings"</strong>.</div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">All your booking requests are listed with their current status and admin remarks (if any).</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">To cancel a booking, click <strong>"Cancel"</strong> on any Pending or Approved booking, enter a reason, and confirm.</div></div>
         </section>
@@ -915,7 +915,7 @@
 
           <p class="text-muted small mb-3">Review new member registrations and grant or deny access.</p>
 
-          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong>Admin → User Approvals</strong> in the navigation bar.</div></div>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Click <strong> User Approvals</strong></div></div>
           <div class="step-row"><span class="step-badge">2</span><div class="step-text">Review each pending registration — name, role, address, contact, and uploaded document.</div></div>
           <div class="step-row"><span class="step-badge">3</span><div class="step-text">Click <strong>"Approve"</strong> to activate the account (user can now log in).</div></div>
           <div class="step-row"><span class="step-badge">4</span><div class="step-text">Click <strong>"Reject"</strong> to delete the registration entirely.</div></div>
@@ -923,10 +923,40 @@
 
         <hr class="section-divider">
 
-        <!-- Admin Dues -->
+        <!-- All Users -->
+        <section id="admin-all-users" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-people text-danger me-1"></i> All Members
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+          <p class="text-muted small mb-3">Use <strong>Admin → All Members</strong> to view and manage the accounts registered in DNV4 HOA. This list includes accounts with Admin, Homeowner, and Tenant roles.</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Open <strong>All Members</strong> in the Members section of the admin sidebar.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Use the status filters, such as <strong>All, Active, Suspended,</strong> or <strong>Deleted</strong>, to find the account you need.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Use the role filters to view <strong>Admin, Homeowner,</strong> or <strong>Tenant</strong> accounts.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Review the account details and use the row's <strong>Actions</strong> menu to perform an available account-management action.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Admin Dues Management -->
+        <section id="admin-dues-management" class="tutorial-section">
+          <h4 class="section-heading">
+            <i class="bi bi-cash-stack text-danger me-1"></i> Dues Management
+            <span class="role-badge-admin ms-2">ADMIN</span>
+          </h4>
+          <p class="text-muted small mb-3">Dues Management is the admin page for reviewing dues and billing records across HOA members. It can show different due types, not only Monthly Dues.</p>
+          <div class="step-row"><span class="step-badge">1</span><div class="step-text">Open <strong>Admin → Dues Management</strong>.</div></div>
+          <div class="step-row"><span class="step-badge">2</span><div class="step-text">Use the member, due type, and status filters to find records.</div></div>
+          <div class="step-row"><span class="step-badge">3</span><div class="step-text">Review the amount, due date, description, payment status, and refund information when available.</div></div>
+          <div class="step-row"><span class="step-badge">4</span><div class="step-text">Due types may include <strong>Monthly Dues, Amenity Fees, Borrowed Asset Fees,</strong> and <strong>Special Dues</strong>. Monthly Dues are generated through automatic billing; use Monthly Due Settings to configure the rate per square meter and due day.</div></div>
+        </section>
+
+        <hr class="section-divider">
+
+        <!-- Monthly Due Settings -->
         <section id="admin-dues" class="tutorial-section">
           <h4 class="section-heading">
-            <i class="bi bi-cash-stack text-danger me-1"></i> Monthly Billing Settings
+            <i class="bi bi-gear text-danger me-1"></i> Monthly Due Settings
             <span class="role-badge-admin ms-2">ADMIN</span>
           </h4>
 
