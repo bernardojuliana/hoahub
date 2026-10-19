@@ -959,14 +959,47 @@ def booking_cancel(request, booking_id):
                 commit=False
             )
 
-            cancelled.status = (
-                BookingStatus.CANCELLED
+            
+            cancelled.status = BookingStatus.CANCELLED
+            cancelled.save()
+
+            # CHECK IF THE CANCELLED BOOKING WAS ALREADY PAID
+            booking_description = (
+                f"Amenity booking: "
+                f"{cancelled.amenity.name} "
+                f"on {cancelled.booking_date} "
+                f"({cancelled.time_range_display()})"
             )
 
-            cancelled.save()
-            # ------------------------------------------------------------
-            # REMOVE UNPAID DUE FOR CANCELLED BOOKING
-            # ------------------------------------------------------------
+            paid_booking_due = Due.objects.filter(
+                member=cancelled.member,
+                due_type=DueType.AMENITY,
+                amount=cancelled.total_fee,
+                description=booking_description,
+                is_paid=True,
+            ).exists()
+
+            if paid_booking_due and get_booking_refund_target(cancelled) > 0:
+                # Paid booking cancelled: refund is awaiting processing.
+                cancelled.deposit_status = 'PENDING'
+                cancelled.deposit_return_remarks = (
+                    "Booking cancelled. Refund is pending processing."
+                )
+            else:
+                # No paid amount to refund.
+                cancelled.deposit_status = 'NOT_REQUIRED'
+                cancelled.deposit_return_remarks = ''
+
+            cancelled.save(
+                update_fields=[
+                    'deposit_status',
+                    'deposit_return_remarks',
+                ]
+            )
+
+                        # ------------------------------------------------------------
+                        # REMOVE UNPAID DUE FOR CANCELLED BOOKING
+                        # ------------------------------------------------------------
 
             booking_description = (
                 f"Amenity booking: "

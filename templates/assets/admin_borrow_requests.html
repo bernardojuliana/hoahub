@@ -384,26 +384,14 @@
                   </form>
 
 
-                  <!-- REJECT -->
-                  <form method="post"
-                        action="{% url 'assets:admin_reject_request' req.id %}"
-                        onsubmit="return addRejectReason(this, 'borrow')">
-
-                    {% csrf_token %}
-
-                    <input type="hidden"
-                           name="admin_remarks"
-                           value="">
-
-                    <button type="submit"
-                            class="btn btn-danger btn-sm"
-                            onclick="return confirm('Reject this borrow request?')">
-
-                      <i class="bi bi-x-lg"></i>
-
-                    </button>
-
-                  </form>
+                  <!-- REJECT BUTTON -->
+                  <button type="button"
+                          class="btn btn-danger btn-sm"
+                          data-bs-toggle="modal"
+                          data-bs-target="#rejectModal{{ req.id }}"
+                          title="Reject Request">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
 
                 </div>
 
@@ -464,9 +452,9 @@
 
                     <div class="modal-header">
 
-                        <h5 class="modal-title">
-                            <i class="bi bi-check-circle me-2 text-success"></i>
-                            Approve Borrow Request
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-question-circle text-success me-2"></i>
+                            Confirm Approval
                         </h5>
 
                         <button
@@ -586,7 +574,7 @@
                                 class="btn btn-success"
                             >
                                 <i class="bi bi-check-lg me-1"></i>
-                                Approve Request
+                                Yes, Approve
                             </button>
 
                         </div>
@@ -601,6 +589,72 @@
 
     {% endif %}
 
+{% endfor %}
+
+<!-- ========================================================= -->
+<!-- REJECTION CONFIRMATION MODALS -->
+<!-- ========================================================= -->
+{% for req in borrow_requests %}
+  {% if req.status == 'PENDING' %}
+    <div class="modal fade"
+         id="rejectModal{{ req.id }}"
+         tabindex="-1"
+         aria-labelledby="rejectModalLabel{{ req.id }}"
+         aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="rejectModalLabel{{ req.id }}">
+              <i class="bi bi-exclamation-circle text-danger me-2"></i>
+              Confirm Rejection
+            </h5>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+          </div>
+
+          <form method="post" action="{% url 'assets:admin_reject_request' req.id %}">
+            {% csrf_token %}
+            <div class="modal-body">
+              <p>Are you sure you want to reject this borrow request?</p>
+
+              <div class="border rounded p-3 mb-3">
+                <div class="text-muted small">Member</div>
+                <div class="fw-semibold">
+                  {{ req.member.get_full_name|default:req.member.username }}
+                </div>
+                <div class="text-muted small mt-2">Asset</div>
+                <div class="fw-semibold">{{ req.asset.name }}</div>
+              </div>
+
+              <div class="mb-3">
+                <label for="rejectReason{{ req.id }}" class="form-label fw-semibold">
+                  Reason for Rejection <span class="text-danger">*</span>
+                </label>
+                <textarea name="admin_remarks"
+                          id="rejectReason{{ req.id }}"
+                          class="form-control"
+                          rows="3"
+                          placeholder="Enter the reason for rejection"
+                          required></textarea>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-danger">
+                <i class="bi bi-x-lg me-1"></i>
+                Yes, Reject
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 {% endfor %}
 
 <!-- ========================================================= -->
@@ -999,30 +1053,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   updateSelection();
 });
-</script>
-
-<script>
-
-  function addRejectReason(form, label) {
-
-    const reason = prompt(
-      `Why reject this ${label} request?`
-    );
-
-    if (!reason || !reason.trim()) {
-      return false;
-    }
-
-    form.querySelector(
-      '[name="admin_remarks"]'
-    ).value = reason.trim();
-
-    return confirm(
-      `Reject this ${label} request?`
-    );
-
-  }
-
 </script>
 
 {% endblock %}
