@@ -68,8 +68,7 @@ html.dark-mode .list-group-item.list-group-item-action.notification-unread {
 
 {% if notifications %}
 
-<form method="post"
-      onsubmit="return confirm('Delete the selected notifications? This action cannot be undone.');">
+<form method="post" id="deleteNotificationsForm">
     {% csrf_token %}
     <input type="hidden" name="action" value="delete_selected">
 
@@ -78,9 +77,15 @@ html.dark-mode .list-group-item.list-group-item-action.notification-unread {
             Select the notifications you want to delete.
         </div>
 
-        <button type="submit" class="btn btn-danger btn-sm">
+        <button
+            type="button"
+            id="deleteSelectedBtn"
+            class="btn btn-danger btn-sm"
+            style="display: none;"
+        >
             <i class="bi bi-trash me-1"></i>Delete Selected
         </button>
+
     </div>
 
     <div class="card border-0 shadow-sm">
@@ -138,6 +143,129 @@ html.dark-mode .list-group-item.list-group-item-action.notification-unread {
 </div>
 
 {% endif %}
+
+<!-- Delete Notifications Confirmation Modal -->
+<div class="modal fade" id="deleteNotificationsConfirmModal"
+     tabindex="-1"
+     aria-labelledby="deleteNotificationsConfirmModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"
+                    id="deleteNotificationsConfirmModalLabel">
+                    <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+                    Confirm Deletion
+                </h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                Are you sure you want to delete the selected notifications?
+                <p class="text-muted small mb-0 mt-2">
+                    This action cannot be undone.
+                </p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <button type="button"
+                        class="btn btn-danger"
+                        id="confirmDeleteNotificationsButton">
+                    <i class="bi bi-trash me-1"></i>Yes, Delete
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('deleteNotificationsForm');
+    const checkboxes = document.querySelectorAll(
+        'input[name="notification_ids"]'
+    );
+    const deleteBtn = document.getElementById('deleteSelectedBtn');
+    const confirmBtn = document.getElementById(
+        'confirmDeleteNotificationsButton'
+    );
+    const modalElement = document.getElementById(
+        'deleteNotificationsConfirmModal'
+    );
+
+    // Make sure the required elements and Bootstrap are available.
+    if (!form || !deleteBtn || !confirmBtn || !modalElement) {
+        return;
+    }
+
+    if (typeof bootstrap === 'undefined' || !bootstrap.Modal) {
+        console.error(
+            'Bootstrap Modal is unavailable. Check that Bootstrap JavaScript is loaded.'
+        );
+        return;
+    }
+
+    const deleteModal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    function updateDeleteButton() {
+        const hasSelection = Array.from(checkboxes).some(
+            checkbox => checkbox.checked
+        );
+
+        deleteBtn.style.display = hasSelection ? 'inline-block' : 'none';
+    }
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', updateDeleteButton);
+    });
+
+    // Open the Bootstrap confirmation modal.
+    deleteBtn.addEventListener('click', function () {
+        const hasSelection = Array.from(checkboxes).some(
+            checkbox => checkbox.checked
+        );
+
+        if (hasSelection) {
+            deleteModal.show();
+        }
+    });
+
+    // Submit the form only after the user confirms.
+    confirmBtn.addEventListener('click', function () {
+        const hasSelection = Array.from(checkboxes).some(
+            checkbox => checkbox.checked
+        );
+
+        if (!hasSelection) {
+            deleteModal.hide();
+            updateDeleteButton();
+            return;
+        }
+
+        confirmBtn.disabled = true;
+        form.requestSubmit();
+    });
+
+    // Restore the confirmation button if the modal is opened again.
+    modalElement.addEventListener('hidden.bs.modal', function () {
+        confirmBtn.disabled = false;
+    });
+
+    updateDeleteButton();
+});
+</script>
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
