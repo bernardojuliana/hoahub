@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 {% if request.GET.modal %}
 <style>
     /* MODAL MODE — hide the entire site shell */
@@ -241,6 +243,7 @@
               </label>
 
               {{ form.booking_date }}
+              {{ blocked_date_ranges|json_script:"blocked-date-ranges" }}
 
               {% if form.booking_date.errors %}
               <div class="text-danger small mt-1">
