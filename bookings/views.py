@@ -1320,9 +1320,8 @@ def admin_block_schedule_add(request, amenity_id):
             )
 
     return redirect(
-        reverse('bookings:admin_amenity_edit', args=[amenity.id])
+        f"{reverse('bookings:admin_amenity_edit', args=[amenity.id])}?modal=1"
     )
-
 
 # ------------------------------------------------------------
 # ADMIN — DELETE BLOCKED SCHEDULE
@@ -1346,9 +1345,8 @@ def admin_block_schedule_delete(request, amenity_id, block_id):
         )
 
     return redirect(
-        reverse('bookings:admin_amenity_edit', args=[amenity.id])
+        f"{reverse('bookings:admin_amenity_edit', args=[amenity.id])}?modal=1"
     )
-
 # ------------------------------------------------------------
 # ADMIN — DELETE AMENITY
 # ------------------------------------------------------------
