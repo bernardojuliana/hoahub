@@ -336,6 +336,113 @@
           </div>
 
         </form>
+        
+        {% if amenity %}
+        <!-- BLOCKED SCHEDULES -->
+        <hr class="my-4">
+
+        <div class="mt-4">
+          <h5 class="fw-bold mb-2">
+            <i class="bi bi-calendar-x me-2 text-danger"></i>
+            Blocked Schedules
+          </h5>
+
+          <p class="text-muted small">
+            Block specific dates or times when this facility cannot be booked.
+            Leave both time fields blank to block the entire day.
+          </p>
+
+          <form method="post"
+                action="{% url 'bookings:admin_block_schedule_add' amenity.id %}"
+                class="border rounded p-3 mb-4">
+            {% csrf_token %}
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Start Date</label>
+                {{ blocked_form.start_date }}
+                {% if blocked_form.start_date.errors %}
+                  <div class="text-danger small">
+                    {{ blocked_form.start_date.errors }}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">End Date</label>
+                {{ blocked_form.end_date }}
+                {% if blocked_form.end_date.errors %}
+                  <div class="text-danger small">
+                    {{ blocked_form.end_date.errors }}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Start Time (Optional)</label>
+                {{ blocked_form.start_time }}
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">End Time (Optional)</label>
+                {{ blocked_form.end_time }}
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold">Reason</label>
+                {{ blocked_form.reason }}
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-danger mt-3">
+              <i class="bi bi-calendar-x me-1"></i>
+              Add Blocked Schedule
+            </button>
+          </form>
+
+          <h6 class="fw-bold mb-3">Existing Blocked Schedules</h6>
+
+          {% for block in blocked_schedules %}
+            <div class="border rounded p-3 mb-2">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold">
+                    {{ block.start_date|date:"M d, Y" }}
+                    {% if block.end_date != block.start_date %}
+                      – {{ block.end_date|date:"M d, Y" }}
+                    {% endif %}
+                  </div>
+
+                  <div class="small text-muted">
+                    {% if block.is_all_day %}
+                      Whole day
+                    {% else %}
+                      {{ block.start_time|time:"g:i A" }}
+                      – {{ block.end_time|time:"g:i A" }}
+                    {% endif %}
+                  </div>
+
+                  {% if block.reason %}
+                    <div class="small mt-1">{{ block.reason }}</div>
+                  {% endif %}
+                </div>
+
+                <form method="post"
+                      action="{% url 'bookings:admin_block_schedule_delete' amenity.id block.id %}"
+                      onsubmit="return confirm('Are you sure you want to delete this blocked schedule?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% empty %}
+            <p class="text-muted small">No blocked schedules yet.</p>
+          {% endfor %}
+        </div>
+        {% endif %}
+
 
       </div>
     </div>

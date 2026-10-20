@@ -13,7 +13,7 @@ from django import forms
 from datetime import datetime
 from django.utils import timezone
 
-from .models import Amenity, Booking, BookingStatus
+from .models import Amenity, Booking, BookingStatus, BlockedSchedule
 
 import os
 
@@ -439,9 +439,33 @@ class BookingForm(forms.ModelForm):
 
             if conflict:
                 raise forms.ValidationError(
-                    "This amenity is already booked during that time range. "
+                    "This facility is already booked during that time range. "
                     "Please choose a time after the existing booking ends."
                 )
+                
+            # Check for blocked schedules on the selected date.
+            blocked_schedules = BlockedSchedule.objects.filter(
+                amenity=self.amenity,
+                start_date__lte=booking_date,
+                end_date__gte=booking_date,
+            )
+
+            for block in blocked_schedules:
+                # Whole-day block
+                if block.is_all_day:
+                    raise forms.ValidationError(
+                        "This facility is unavailable on the selected date."
+                    )
+
+                # Specific time block
+                if (
+                    block.start_time < end_time
+                    and block.end_time > start_time
+                ):
+                    raise forms.ValidationError(
+                        "The selected time overlaps with a blocked schedule. "
+                        "Please choose another time."
+                    )
 
         return cleaned_data
 
@@ -618,3 +642,60 @@ class DepositReturnForm(forms.ModelForm):
                 )
 
         return proof
+    
+class BlockedScheduleForm(forms.ModelForm):
+    class Meta:
+        model = BlockedSchedule
+        fields = [
+            'start_date',
+            'end_date',
+            'start_time',
+            'end_time',
+            'reason',
+        ]
+        widgets = {
+            'start_date': forms.DateInput(
+                attrs={'class': 'form-control', 'type': 'date'}
+            ),
+            'end_date': forms.DateInput(
+                attrs={'class': 'form-control', 'type': 'date'}
+            ),
+            'start_time': forms.TimeInput(
+                attrs={'class': 'form-control', 'type': 'time'}
+            ),
+            'end_time': forms.TimeInput(
+                attrs={'class': 'form-control', 'type': 'time'}
+            ),
+            'reason': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Reason for blocking the schedule',
+                }
+            ),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+        start_time = cleaned_data.get('start_time')
+        end_time = cleaned_data.get('end_time')
+
+        if start_date and end_date and end_date < start_date:
+            raise forms.ValidationError(
+                'End date must be on or after the start date.'
+            )
+
+        if bool(start_time) != bool(end_time):
+            raise forms.ValidationError(
+                'Provide both start time and end time, or leave both blank '
+                'to block the entire day.'
+            )
+
+        if start_time and end_time and end_time <= start_time:
+            raise forms.ValidationError(
+                'End time must be after start time.'
+            )
+
+        return cleaned_data

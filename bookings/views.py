@@ -44,6 +44,8 @@ from .models import (
     Amenity,
     Booking,
     BookingStatus,
+    BlockedSchedule,
+
 )
 
 from activity.models import Activity
@@ -54,6 +56,7 @@ from .forms import (
     CancellationForm,
     BookingReviewForm,
     BookingRejectForm,
+    BlockedScheduleForm
 )
 
 from accounts.models import UserRole
@@ -1181,25 +1184,19 @@ def admin_amenity_add(request):
         }
     )
     
+
 # ------------------------------------------------------------
 # ADMIN — EDIT AMENITY
 # ------------------------------------------------------------
 
 @xframe_options_sameorigin
 @admin_required
-def admin_amenity_edit(
-    request,
-    amenity_id
-):
-    """Admin edits amenity."""
+def admin_amenity_edit(request, amenity_id):
+    """Admin edits amenity and manages its blocked schedules."""
 
-    amenity = get_object_or_404(
-        Amenity,
-        id=amenity_id
-    )
+    amenity = get_object_or_404(Amenity, id=amenity_id)
 
     if request.method == 'POST':
-
         form = AmenityForm(
             request.POST,
             request.FILES,
@@ -1207,13 +1204,11 @@ def admin_amenity_edit(
         )
 
         if form.is_valid():
-
             form.save()
 
             messages.success(
                 request,
-                f"'{amenity.name}' "
-                f"updated successfully."
+                f"'{amenity.name}' updated successfully."
             )
 
             if request.GET.get('modal') == '1':
@@ -1221,42 +1216,123 @@ def admin_amenity_edit(
                     request,
                     'bookings/admin_amenity_form.html',
                     {
-                        'form': AmenityForm(
-                            instance=amenity
-                        ),
-                        'form_title':
-                            f'Edit Facility: '
-                            f'{amenity.name}',
+                        'form': AmenityForm(instance=amenity),
+                        'form_title': f'Edit Facility: {amenity.name}',
                         'amenity': amenity,
+                        'blocked_form': BlockedScheduleForm(),
+                        'blocked_schedules': BlockedSchedule.objects.filter(
+                            amenity=amenity
+                        ),
                         'modal_success': True,
                     }
                 )
 
-            return redirect(
-                'bookings:admin_amenity_list'
-            )
+            return redirect('bookings:admin_amenity_list')
     else:
-
-        form = AmenityForm(
-            instance=amenity
-        )
+        form = AmenityForm(instance=amenity)
 
     return render(
         request,
         'bookings/admin_amenity_form.html',
         {
-            'form':
-                form,
-
-            'form_title':
-                f'Edit Facility: '
-                f'{amenity.name}',
-
-            'amenity':
-                amenity,
+            'form': form,
+            'form_title': f'Edit Facility: {amenity.name}',
+            'amenity': amenity,
+            'blocked_form': BlockedScheduleForm(),
+            'blocked_schedules': BlockedSchedule.objects.filter(
+                amenity=amenity
+            ),
         }
     )
 
+# ------------------------------------------------------------
+# ADMIN — ADD BLOCKED SCHEDULE
+# ------------------------------------------------------------
+
+@xframe_options_sameorigin
+@admin_required
+def admin_block_schedule_add(request, amenity_id):
+    amenity = get_object_or_404(Amenity, id=amenity_id)
+
+    if request.method == 'POST':
+        form = BlockedScheduleForm(request.POST)
+
+        if form.is_valid():
+            block = form.save(commit=False)
+            block.amenity = amenity
+
+            # Prevent blocking a schedule that conflicts with
+            # an existing approved booking.
+            approved_bookings = Booking.objects.filter(
+                amenity=amenity,
+                booking_date__gte=block.start_date,
+                booking_date__lte=block.end_date,
+                status=BookingStatus.APPROVED,
+                start_time__isnull=False,
+                end_time__isnull=False,
+            )
+
+            conflict = False
+
+            for booking in approved_bookings:
+                if block.is_all_day:
+                    conflict = True
+                    break
+
+                if (
+                    block.start_time < booking.end_time
+                    and block.end_time > booking.start_time
+                ):
+                    conflict = True
+                    break
+
+            if conflict:
+                messages.error(
+                    request,
+                    'Cannot block this schedule because it conflicts '
+                    'with an existing approved booking.'
+                )
+            else:
+                block.save()
+                messages.success(
+                    request,
+                    'Blocked schedule added successfully.'
+                )
+        else:
+            messages.error(
+                request,
+                'Please check the blocked schedule details.'
+            )
+
+    return redirect(
+        reverse('bookings:admin_amenity_edit', args=[amenity.id])
+    )
+
+
+# ------------------------------------------------------------
+# ADMIN — DELETE BLOCKED SCHEDULE
+# ------------------------------------------------------------
+
+@xframe_options_sameorigin
+@admin_required
+def admin_block_schedule_delete(request, amenity_id, block_id):
+    amenity = get_object_or_404(Amenity, id=amenity_id)
+    block = get_object_or_404(
+        BlockedSchedule,
+        id=block_id,
+        amenity=amenity,
+    )
+
+    if request.method == 'POST':
+        block.delete()
+        messages.success(
+            request,
+            'Blocked schedule deleted successfully.'
+        )
+
+    return redirect(
+        reverse('bookings:admin_amenity_edit', args=[amenity.id])
+    )
 
 # ------------------------------------------------------------
 # ADMIN — DELETE AMENITY
@@ -1510,6 +1586,25 @@ def admin_approve_booking(
                     'bookings:admin_bookings_list'
                 )
 
+            
+            # CHECK BLOCKED SCHEDULE BEFORE APPROVAL
+            blocked_schedules = BlockedSchedule.objects.filter(
+                amenity=booking.amenity,
+                start_date__lte=booking.booking_date,
+                end_date__gte=booking.booking_date,
+            )
+
+            for block in blocked_schedules:
+                if block.is_all_day or (
+                    block.start_time < booking.end_time
+                    and block.end_time > booking.start_time
+                ):
+                    messages.error(
+                        request,
+                        "Cannot approve this booking because "
+                        "the selected date or time is blocked."
+                    )
+                    return redirect('bookings:admin_bookings_list')
 
             # =================================================
             # APPROVE

@@ -467,3 +467,26 @@ class Booking(models.Model):
             f"on {self.booking_date} "
             f"({self.time_slot})"
         )
+
+class BlockedSchedule(models.Model):
+    amenity = models.ForeignKey(
+        Amenity,
+        on_delete=models.CASCADE,
+        related_name='blocked_schedules'
+    )
+    start_date = models.DateField()
+    end_date = models.DateField()
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
+    reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def is_all_day(self):
+        return self.start_time is None and self.end_time is None
+
+    class Meta:
+        ordering = ['start_date', 'start_time']
+
+    def __str__(self):
+        return f"{self.amenity.name} — {self.start_date}"
