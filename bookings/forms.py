@@ -306,6 +306,8 @@ class BookingForm(forms.ModelForm):
     def __init__(self, *args, amenity=None, **kwargs):
         self.amenity = amenity
         super().__init__(*args, **kwargs)
+        today = timezone.localdate().isoformat()
+        self.fields['booking_date'].widget.attrs['min'] = today
 
         choices = [('', 'Select time')]
 
@@ -644,6 +646,13 @@ class DepositReturnForm(forms.ModelForm):
         return proof
     
 class BlockedScheduleForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        today = timezone.localdate().isoformat()
+
+        self.fields['start_date'].widget.attrs['min'] = today
+        self.fields['end_date'].widget.attrs['min'] = today
+        
     class Meta:
         model = BlockedSchedule
         fields = [
@@ -676,6 +685,22 @@ class BlockedScheduleForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+        today = timezone.localdate()
+
+        if start_date and start_date < today:
+            self.add_error(
+                'start_date',
+                'Start date cannot be in the past.'
+            )
+
+        if end_date and end_date < today:
+            self.add_error(
+                'end_date',
+                'End date cannot be in the past.'
+            )
 
         start_date = cleaned_data.get('start_date')
         end_date = cleaned_data.get('end_date')

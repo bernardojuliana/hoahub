@@ -1226,11 +1226,34 @@ return true;
      * from selecting yesterday or earlier.
      */
 
-    const today =
-      localDateString(new Date());
+    const today = localDateString(new Date());
 
-    dateInput.min = today;
+    const blockedDatesElement =
+        document.getElementById('blocked-date-ranges');
 
+    const blockedDateRanges = blockedDatesElement
+        ? JSON.parse(blockedDatesElement.textContent)
+        : [];
+
+    if (typeof flatpickr !== 'undefined') {
+        flatpickr(dateInput, {
+            dateFormat: 'Y-m-d',
+            minDate: today,
+            disable: blockedDateRanges.map(function (range) {
+                return {
+                    from: range.from,
+                    to: range.to
+                };
+            }),
+            allowInput: false,
+            onChange: function () {
+                validateTimes();
+                loadBookedSlots();
+            }
+        });
+    } else {
+        dateInput.min = today;
+    }
 
     /*
      * Date changed.

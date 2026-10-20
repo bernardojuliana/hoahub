@@ -670,12 +670,27 @@ def booking_submit(request, amenity_id):
             amenity=amenity
         )
 
+    # ADD THIS HERE
+    blocked_date_ranges = [
+        {
+            'from': block.start_date.isoformat(),
+            'to': block.end_date.isoformat(),
+        }
+        for block in BlockedSchedule.objects.filter(
+            amenity=amenity,
+            end_date__gte=timezone.localdate(),
+        )
+        if block.is_all_day
+    ]
+
+
     return render(
         request,
         'bookings/booking_form.html',
         {
             'form': form,
             'amenity': amenity,
+            'blocked_date_ranges': blocked_date_ranges,
 
             'booked_url':
                 request.build_absolute_uri(
