@@ -38,7 +38,7 @@ from bookings.models import Booking, BookingStatus
 from bookings.views import get_booking_refund_target
 
 from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
-from assets.models import BorrowRequest, FeeStatus
+from assets.models import BorrowRequest,BorrowStatus, FeeStatus
 from .forms import DueForm, PaymentSettingsForm
 from .services import (
     generate_monthly_dues,
@@ -1869,6 +1869,36 @@ def admin_dues_list(request):
     """Admin views all dues with filter options and refund information."""
 
     auto_generate_monthly_dues()
+    
+    # Restore missing dues for previously approved asset borrow requests.
+    # get_or_create prevents duplicate dues for the same request description.
+    approved_borrow_requests = (
+        BorrowRequest.objects
+        .filter(
+            status=BorrowStatus.APPROVED,
+            fee_status=FeeStatus.PENDING,
+            fee_amount__gt=0,
+        )
+        .select_related('member', 'asset')
+    )
+
+    for borrow_request in approved_borrow_requests:
+        description = (
+            f"Asset borrowing payment - "
+            f"{borrow_request.asset.name} - "
+            f"Borrow Request #{borrow_request.id}"
+        )
+
+        Due.objects.get_or_create(
+            member=borrow_request.member,
+            due_type=DueType.BORROW,
+            description=description,
+            defaults={
+                'amount': borrow_request.fee_amount,
+                'due_date': borrow_request.borrow_date,
+                'is_paid': False,
+            },
+        )
 
     member_filter = request.GET.get('member', '')
     status_filter = request.GET.get('status', '')
@@ -1890,11 +1920,19 @@ def admin_dues_list(request):
     if member_filter:
         dues_qs = dues_qs.filter(member__id=member_filter)
 
+    today = timezone.localdate()
+
     if status_filter == 'paid':
         dues_qs = dues_qs.filter(is_paid=True)
+
     elif status_filter == 'unpaid':
         dues_qs = dues_qs.filter(is_paid=False)
 
+    elif status_filter == 'overdue':
+        dues_qs = dues_qs.filter(
+            is_paid=False,
+            due_date__lt=today,
+        )
     paginator = Paginator(dues_qs, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
 
