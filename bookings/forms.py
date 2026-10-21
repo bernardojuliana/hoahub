@@ -209,7 +209,14 @@ class AmenityForm(forms.ModelForm):
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
-        if not photo or not hasattr(photo, 'name'):
+        # Keep the existing photo if no new file was uploaded.
+        if not photo:
+            if self.instance and self.instance.pk:
+                return self.instance.photo
+            return photo
+
+        # Validate only newly uploaded files.
+        if not hasattr(photo, 'chunks'):
             return photo
 
         extension = os.path.splitext(photo.name)[1].lower()
