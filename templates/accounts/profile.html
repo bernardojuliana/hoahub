@@ -3,6 +3,176 @@
 {% block title %}My Profile{% endblock %}
 
 {% block content %}
+
+<style>
+html[data-theme="dark"] .card,
+body[data-theme="dark"] .card,
+html.dark-mode .card,
+body.dark-mode .card,
+body.dark .card {
+    color: #e8edf5 !important;
+    background-color: #182235 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .card .form-label,
+body[data-theme="dark"] .card .form-label,
+html.dark-mode .card .form-label,
+body.dark-mode .card .form-label,
+body.dark .card .form-label,
+html[data-theme="dark"] .card h5,
+body[data-theme="dark"] .card h5,
+html.dark-mode .card h5,
+body.dark-mode .card h5,
+body.dark .card h5,
+html[data-theme="dark"] .card h6,
+body[data-theme="dark"] .card h6,
+html.dark-mode .card h6,
+body.dark-mode .card h6,
+body.dark .card h6,
+html[data-theme="dark"] .card .fw-semibold,
+body[data-theme="dark"] .card .fw-semibold,
+html.dark-mode .card .fw-semibold,
+body.dark-mode .card .fw-semibold,
+body.dark .card .fw-semibold {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .card .text-muted,
+body[data-theme="dark"] .card .text-muted,
+html.dark-mode .card .text-muted,
+body.dark-mode .card .text-muted,
+body.dark .card .text-muted,
+html[data-theme="dark"] .card .form-text,
+body[data-theme="dark"] .card .form-text,
+html.dark-mode .card .form-text,
+body.dark-mode .card .form-text,
+body.dark .card .form-text {
+    color: #bdc9da !important;
+}
+
+html[data-theme="dark"] .card .form-control,
+html[data-theme="dark"] .card .form-select,
+body[data-theme="dark"] .card .form-control,
+body[data-theme="dark"] .card .form-select,
+html.dark-mode .card .form-control,
+html.dark-mode .card .form-select,
+body.dark-mode .card .form-control,
+body.dark-mode .card .form-select,
+body.dark .card .form-control,
+body.dark .card .form-select {
+    color: #f1f5f9 !important;
+    background-color: #202d42 !important;
+    border-color: #52627a !important;
+}
+
+html[data-theme="dark"] .card .form-control::placeholder,
+body[data-theme="dark"] .card .form-control::placeholder,
+html.dark-mode .card .form-control::placeholder,
+body.dark-mode .card .form-control::placeholder,
+body.dark .card .form-control::placeholder {
+    color: #a8b7cc !important;
+    opacity: 1 !important;
+}
+
+html[data-theme="dark"] .card .form-check-label,
+body[data-theme="dark"] .card .form-check-label,
+html.dark-mode .card .form-check-label,
+body.dark-mode .card .form-check-label,
+body.dark .card .form-check-label {
+    color: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] .card .bg-light,
+body[data-theme="dark"] .card .bg-light,
+html.dark-mode .card .bg-light,
+body.dark-mode .card .bg-light,
+body.dark .card .bg-light {
+    background-color: #202d42 !important;
+    color: #e8edf5 !important;
+}
+
+html[data-theme="dark"] .card hr,
+body[data-theme="dark"] .card hr,
+html.dark-mode .card hr,
+body.dark-mode .card hr,
+body.dark .card hr {
+    border-color: #52627a !important;
+    opacity: 1;
+}
+
+html[data-theme="dark"] .modal-content,
+body[data-theme="dark"] .modal-content,
+html.dark-mode .modal-content,
+body.dark-mode .modal-content,
+body.dark .modal-content {
+    color: #e8edf5 !important;
+    background-color: #182235 !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .modal-content .text-muted,
+body[data-theme="dark"] .modal-content .text-muted,
+html.dark-mode .modal-content .text-muted,
+body.dark-mode .modal-content .text-muted,
+body.dark .modal-content .text-muted {
+    color: #bdc9da !important;
+}
+
+html[data-theme="dark"] .modal-header,
+body[data-theme="dark"] .modal-header,
+html.dark-mode .modal-header,
+body.dark-mode .modal-header,
+body.dark .modal-header {
+    border-bottom-color: #334155 !important;
+}
+
+html[data-theme="dark"] .modal-footer,
+body[data-theme="dark"] .modal-footer,
+html.dark-mode .modal-footer,
+body.dark-mode .modal-footer,
+body.dark .modal-footer {
+    border-top-color: #334155 !important;
+}
+
+html[data-theme="dark"] .modal-content .form-control,
+body[data-theme="dark"] .modal-content .form-control,
+html.dark-mode .modal-content .form-control,
+body.dark-mode .modal-content .form-control,
+body.dark .modal-content .form-control {
+    color: #f1f5f9 !important;
+    background-color: #202d42 !important;
+    border-color: #52627a !important;
+}
+
+html[data-theme="dark"] .modal-content .form-control::placeholder,
+body[data-theme="dark"] .modal-content .form-control::placeholder,
+html.dark-mode .modal-content .form-control::placeholder,
+body.dark-mode .modal-content .form-control::placeholder,
+body.dark .modal-content .form-control::placeholder {
+    color: #a8b7cc !important;
+    opacity: 1 !important;
+}
+
+html[data-theme="dark"] .modal-content .btn-close,
+body[data-theme="dark"] .modal-content .btn-close,
+html.dark-mode .modal-content .btn-close,
+body.dark-mode .modal-content .btn-close,
+body.dark .modal-content .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+html[data-theme="dark"] #pwd-strength-wrap,
+body[data-theme="dark"] #pwd-strength-wrap,
+html.dark-mode #pwd-strength-wrap,
+body.dark-mode #pwd-strength-wrap,
+body.dark #pwd-strength-wrap {
+    color: #e8edf5 !important;
+    background-color: #202d42 !important;
+    border-color: #52627a !important;
+}
+</style>
+
 <div class="row">
 
   <!-- Left Column: Profile Summary Card -->
