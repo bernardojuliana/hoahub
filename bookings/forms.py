@@ -157,7 +157,6 @@ class AmenityForm(forms.ModelForm):
             ),
         }
         
-    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -170,38 +169,42 @@ class AmenityForm(forms.ModelForm):
 
         time_choices = [('', 'Select time')]
 
-        # Include 6 AM through 11 PM, inclusive.
+        # Standard choices: 6:00 AM through 11:00 PM.
         for hour in range(6, 24):
-            value = f'{hour:02d}:00'
+            value = f'{hour:02d}:00:00'
             display_hour = hour % 12 or 12
             period = 'AM' if hour < 12 else 'PM'
+
             time_choices.append(
                 (value, f'{display_hour}:00 {period}')
             )
 
-        # Include existing saved times, even if outside the standard list.
+        # Preserve saved values, including times with minutes.
         for field_name in time_fields:
             saved_time = getattr(self.instance, field_name, None)
 
             if saved_time:
-                value = saved_time.strftime('%H:%M')
+                value = saved_time.strftime('%H:%M:%S')
 
                 if value not in [choice[0] for choice in time_choices]:
                     display_hour = saved_time.hour % 12 or 12
                     period = 'AM' if saved_time.hour < 12 else 'PM'
+
                     label = (
-                        f'{display_hour}:{saved_time.minute:02d} {period}'
+                        f'{display_hour}:'
+                        f'{saved_time.minute:02d} {period}'
                     )
+
                     time_choices.append((value, label))
 
-            # Use a consistent HH:MM value for the selected option.
+        # Apply the same choices to all four fields.
+        for field_name in time_fields:
             self.fields[field_name].widget.choices = time_choices
 
+            saved_time = getattr(self.instance, field_name, None)
             if saved_time:
-                self.fields[field_name].initial = saved_time.strftime(
-                    '%H:%M'
-                )
-                             
+                self.initial[field_name] = saved_time.strftime('%H:%M:%S')
+                        
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
