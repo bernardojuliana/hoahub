@@ -205,18 +205,12 @@ class AmenityForm(forms.ModelForm):
             if saved_time:
                 self.initial[field_name] = saved_time.strftime('%H:%M:%S')
                         
-    
-
-
     def clean_photo(self):
         from django.core.files.uploadedfile import UploadedFile
-
         photo = self.cleaned_data.get('photo')
-
         # Preserve the existing photo when no replacement is uploaded.
         if not isinstance(photo, UploadedFile):
             return photo
-
         # Validate only a newly uploaded image.
         extension = os.path.splitext(photo.name)[1].lower()
 

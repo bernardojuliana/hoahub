@@ -1,9 +1,3 @@
-<!--
-  FILE: templates/bookings/admin_amenity_form.html
-  WHAT IT IS: Shared Add/Edit amenity form (admin only)
-  WHAT IT DOES: Admin creates or updates an amenity's details
-  WHY IT EXISTS: Both add and edit share the same form layout
--->
 {% extends "base.html" %}
 
 {% block title %}{{ form_title }}{% endblock %}
@@ -131,6 +125,137 @@
         .member-content {
             padding: 8px !important;
         }
+    }
+
+    /*
+       Theme-aware colors for the facility form and its confirmation modals.
+       Supports common dark-mode classes/data attributes used by base.html.
+    */
+    html[data-theme="dark"] .amenity-modal-card,
+    body[data-theme="dark"] .amenity-modal-card,
+    html.dark-mode .amenity-modal-card,
+    body.dark-mode .amenity-modal-card,
+    body.dark .amenity-modal-card {
+        color: #e8edf5 !important;
+        background-color: #182235 !important;
+        border-color: #334155 !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .form-label,
+    body[data-theme="dark"] .amenity-modal-card .form-label,
+    html.dark-mode .amenity-modal-card .form-label,
+    body.dark-mode .amenity-modal-card .form-label,
+    body.dark .amenity-modal-card .form-label {
+        color: #f1f5f9 !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .form-text,
+    body[data-theme="dark"] .amenity-modal-card .form-text,
+    html.dark-mode .amenity-modal-card .form-text,
+    body.dark-mode .amenity-modal-card .form-text,
+    body.dark .amenity-modal-card .form-text {
+        color: #bdc9da !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .form-control,
+    html[data-theme="dark"] .amenity-modal-card .form-select,
+    body[data-theme="dark"] .amenity-modal-card .form-control,
+    body[data-theme="dark"] .amenity-modal-card .form-select,
+    html.dark-mode .amenity-modal-card .form-control,
+    html.dark-mode .amenity-modal-card .form-select,
+    body.dark-mode .amenity-modal-card .form-control,
+    body.dark-mode .amenity-modal-card .form-select,
+    body.dark .amenity-modal-card .form-control,
+    body.dark .amenity-modal-card .form-select {
+        color: #f1f5f9 !important;
+        background-color: #202d42 !important;
+        border-color: #52627a !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .form-control::placeholder,
+    body[data-theme="dark"] .amenity-modal-card .form-control::placeholder,
+    html.dark-mode .amenity-modal-card .form-control::placeholder,
+    body.dark-mode .amenity-modal-card .form-control::placeholder,
+    body.dark .amenity-modal-card .form-control::placeholder {
+        color: #a8b7cc !important;
+        opacity: 1 !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .form-check-label,
+    body[data-theme="dark"] .amenity-modal-card .form-check-label,
+    html.dark-mode .amenity-modal-card .form-check-label,
+    body.dark-mode .amenity-modal-card .form-check-label,
+    body.dark .amenity-modal-card .form-check-label {
+        color: #f1f5f9 !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .text-muted,
+    body[data-theme="dark"] .amenity-modal-card .text-muted,
+    html.dark-mode .amenity-modal-card .text-muted,
+    body.dark-mode .amenity-modal-card .text-muted,
+    body.dark .amenity-modal-card .text-muted {
+        color: #bdc9da !important;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card hr,
+    body[data-theme="dark"] .amenity-modal-card hr,
+    html.dark-mode .amenity-modal-card hr,
+    body.dark-mode .amenity-modal-card hr,
+    body.dark .amenity-modal-card hr {
+        border-color: #52627a !important;
+        opacity: 1;
+    }
+
+    html[data-theme="dark"] .amenity-modal-card .border,
+    body[data-theme="dark"] .amenity-modal-card .border,
+    html.dark-mode .amenity-modal-card .border,
+    body.dark-mode .amenity-modal-card .border,
+    body.dark .amenity-modal-card .border {
+        border-color: #52627a !important;
+    }
+
+    html[data-theme="dark"] .modal-content,
+    body[data-theme="dark"] .modal-content,
+    html.dark-mode .modal-content,
+    body.dark-mode .modal-content,
+    body.dark .modal-content {
+        color: #e8edf5;
+        background-color: #182235;
+        border-color: #334155;
+    }
+
+    html[data-theme="dark"] .modal-header,
+    body[data-theme="dark"] .modal-header,
+    html.dark-mode .modal-header,
+    body.dark-mode .modal-header,
+    body.dark .modal-header {
+        border-bottom-color: #334155;
+    }
+
+    html[data-theme="dark"] .modal-footer,
+    body[data-theme="dark"] .modal-footer,
+    html.dark-mode .modal-footer,
+    body.dark-mode .modal-footer,
+    body.dark .modal-footer {
+        border-top-color: #334155;
+    }
+
+    html[data-theme="dark"] .modal-content .btn-close,
+    body[data-theme="dark"] .modal-content .btn-close,
+    html.dark-mode .modal-content .btn-close,
+    body.dark-mode .modal-content .btn-close,
+    body.dark .modal-content .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+
+    /* The standalone modal page should inherit the site's active theme. */
+    html[data-theme="dark"] body,
+    body[data-theme="dark"],
+    html.dark-mode body,
+    body.dark-mode,
+    body.dark {
+        color: #e8edf5;
+        background-color: #111827 !important;
     }
 </style>
 {% endif %}
