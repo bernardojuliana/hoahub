@@ -322,69 +322,54 @@
 </div>
 
 {% endif %}
+
 <script>
-window.addEventListener("message", function (event) {
+document.addEventListener("DOMContentLoaded", function () {
+    window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (!event.data || !event.data.type) return;
 
-    if (event.origin !== window.location.origin) {
-        return;
-    }
+        const type = event.data.type;
 
-    if (!event.data || !event.data.type) {
-        return;
-    }
+        if (type !== "amenity-cancel" && type !== "amenity-success") {
+            return;
+        }
 
-    const type = event.data.type;
+        const modalIds = ["addAmenityModal", "editAmenityModal"];
+        let modalElement = null;
 
-    if (
-        type !== "amenity-cancel" &&
-        type !== "amenity-success"
-    ) {
-        return;
-    }
+        for (const id of modalIds) {
+            const candidate = document.getElementById(id);
+            if (!candidate || !event.source) continue;
 
-    const addModalElement =
-        document.getElementById("addAmenityModal");
+            const iframe = candidate.querySelector("iframe");
 
-    const editModalElement =
-        document.getElementById("editAmenityModal");
+            if (iframe && iframe.contentWindow === event.source) {
+                modalElement = candidate;
+                break;
+            }
+        }
 
-    /*
-     * Close whichever modal contains the iframe
-     * that sent the message.
-     */
-    let modalElement = null;
+        if (!modalElement || !window.bootstrap) return;
 
-    if (
-        event.source &&
-        addModalElement &&
-        addModalElement.querySelector("iframe") &&
-        addModalElement.querySelector("iframe").contentWindow === event.source
-    ) {
-        modalElement = addModalElement;
-    }
+        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
 
-    if (
-        event.source &&
-        editModalElement &&
-        editModalElement.querySelector("iframe") &&
-        editModalElement.querySelector("iframe").contentWindow === event.source
-    ) {
-        modalElement = editModalElement;
-    }
+        if (type === "amenity-success") {
+            modalElement.addEventListener(
+                "hidden.bs.modal",
+                function reloadFacilities() {
+                    modalElement.removeEventListener(
+                        "hidden.bs.modal",
+                        reloadFacilities
+                    );
+                    window.location.reload();
+                },
+                { once: true }
+            );
+        }
 
-    if (!modalElement) {
-        return;
-    }
-
-    bootstrap.Modal
-        .getOrCreateInstance(modalElement)
-        .hide();
-
-    if (type === "amenity-success") {
-        setTimeout(function () {
-            window.location.reload();
-        }, 300);
-    }
+        modal.hide();
+    });
 });
 </script>
 
