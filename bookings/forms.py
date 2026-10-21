@@ -163,8 +163,7 @@ class AmenityForm(forms.ModelForm):
         time_choices = [('', 'Select time')]
 
         for hour in range(6, 24):
-            value = f'{hour:02d}:00:00'
-            
+            value = f'{hour:02d}:00'            
             if hour < 12:
                 display_hour = hour
                 period = 'AM'
@@ -198,7 +197,7 @@ class AmenityForm(forms.ModelForm):
                     time_choices.append(
                         (
                             value,
-                            f'{display_hour}:00 {period}'
+                            f'{display_hour}:{saved_time.minute:02d} {period}'
                         )
                     )
 
