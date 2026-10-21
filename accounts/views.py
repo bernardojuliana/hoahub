@@ -1425,6 +1425,43 @@ def unsuspend_user_view(request, user_id):
     return redirect(
         'accounts:pending_approvals'
     )
+# --- SECTION: Admin — Delete User ---
+# Purpose: Allow admins to soft-delete an approved non-admin account.
+# Keeps booking and transaction history intact.
+
+@admin_required
+def delete_user_view(request, user_id):
+    if request.method != 'POST':
+        return redirect('accounts:pending_approvals')
+
+    user_to_delete = get_object_or_404(CustomUser, id=user_id)
+    username = user_to_delete.get_full_name() or user_to_delete.username
+
+    # Never allow an admin account to be deleted through this action.
+    if user_to_delete.role == UserRole.ADMIN:
+        messages.error(request, "Admin accounts cannot be deleted here.")
+        return redirect('accounts:pending_approvals')
+
+    # Already deleted accounts should not be processed again.
+    if user_to_delete.is_deleted:
+        messages.info(request, f"{username}'s account is already deleted.")
+        return redirect('accounts:pending_approvals')
+
+    # Soft-delete to preserve related booking and transaction history.
+    user_to_delete.is_deleted = True
+    user_to_delete.deleted_at = timezone.now()
+    user_to_delete.is_active = False
+    user_to_delete.save(
+        update_fields=['is_deleted', 'deleted_at', 'is_active']
+    )
+
+    messages.success(
+        request,
+        f"{username}'s account has been deleted. Related history has been retained."
+    )
+    return redirect('accounts:pending_approvals')
+
+
 # --- SECTION: Admin — User Detail ---
 # Purpose: Show admin a read-only profile page for any approved user.
 
