@@ -993,3 +993,110 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 {% endblock %}
+<style>
+/* FIX: base.html toggles dark mode with html.dark-mode (not body.dark-mode
+   and not data-bs-theme="dark"). Match the actual theme switch used by HOA Hub. */
+html.dark-mode #postAnnouncementModal .modal-content,
+html.dark-mode .edit-announcement-modal .modal-content,
+html.dark-mode [id^="deleteAnnouncementModal"] .modal-content,
+html.dark-mode #confirmSaveAnnouncementModal .modal-content,
+html.dark-mode #confirmCancelAnnouncementModal .modal-content {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html.dark-mode #postAnnouncementModal .modal-header,
+html.dark-mode #postAnnouncementModal .modal-body,
+html.dark-mode #postAnnouncementModal .modal-footer,
+html.dark-mode .edit-announcement-modal .modal-header,
+html.dark-mode .edit-announcement-modal .modal-body,
+html.dark-mode .edit-announcement-modal .modal-footer,
+html.dark-mode [id^="deleteAnnouncementModal"] .modal-header,
+html.dark-mode [id^="deleteAnnouncementModal"] .modal-body,
+html.dark-mode [id^="deleteAnnouncementModal"] .modal-footer,
+html.dark-mode #confirmSaveAnnouncementModal .modal-header,
+html.dark-mode #confirmSaveAnnouncementModal .modal-body,
+html.dark-mode #confirmSaveAnnouncementModal .modal-footer,
+html.dark-mode #confirmCancelAnnouncementModal .modal-header,
+html.dark-mode #confirmCancelAnnouncementModal .modal-body,
+html.dark-mode #confirmCancelAnnouncementModal .modal-footer {
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+html.dark-mode #postAnnouncementModal label,
+html.dark-mode .edit-announcement-modal label,
+html.dark-mode #postAnnouncementModal .modal-title,
+html.dark-mode .edit-announcement-modal .modal-title,
+html.dark-mode [id^="deleteAnnouncementModal"] .modal-title,
+html.dark-mode #confirmSaveAnnouncementModal .modal-title,
+html.dark-mode #confirmCancelAnnouncementModal .modal-title {
+  color: #f8fafc !important;
+  opacity: 1 !important;
+}
+html.dark-mode #postAnnouncementModal .form-text,
+html.dark-mode .edit-announcement-modal .form-text,
+html.dark-mode #postAnnouncementModal .text-muted,
+html.dark-mode .edit-announcement-modal .text-muted,
+html.dark-mode [id^="deleteAnnouncementModal"] .text-muted,
+html.dark-mode #confirmSaveAnnouncementModal .text-muted,
+html.dark-mode #confirmCancelAnnouncementModal .text-muted {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #postAnnouncementModal .form-control,
+html.dark-mode #postAnnouncementModal .form-select,
+html.dark-mode .edit-announcement-modal .form-control,
+html.dark-mode .edit-announcement-modal .form-select {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #64748b !important;
+  color-scheme: dark;
+}
+html.dark-mode #postAnnouncementModal .form-control::placeholder,
+html.dark-mode .edit-announcement-modal .form-control::placeholder {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+/* Keep the rich-text writing canvas white with dark, readable text in both themes. */
+html.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-container.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-container.ql-snow {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor,
+html.dark-mode .edit-announcement-modal .ql-editor {
+  background: #ffffff !important;
+  color: #111827 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor.ql-blank::before,
+html.dark-mode .edit-announcement-modal .ql-editor.ql-blank::before {
+  color: #6b7280 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke {
+  stroke: #1f2937 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-fill {
+  fill: #1f2937 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-label,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-label,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-item {
+  color: #1f2937 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+</style>
