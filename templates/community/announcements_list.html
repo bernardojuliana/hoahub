@@ -1,6 +1,70 @@
 {% extends "base.html" %}
 
-{% block title %}Announcements{% endblock %}
+{% block title %}Announcements
+<!-- Final override: the site's dark mode is toggled on html.dark-mode.
+     Keep Quill toolbar, canvas, icons, and dropdowns readable in both create/edit modals. -->
+<style>
+html.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow {
+  background: #273449 !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-container.ql-snow,
+html.dark-mode #postAnnouncementModal .ql-editor,
+html.dark-mode .edit-announcement-modal .ql-container.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-editor {
+  background: #0f172a !important;
+  border-color: #64748b !important;
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor *,
+html.dark-mode #postAnnouncementModal .ql-editor p,
+html.dark-mode #postAnnouncementModal .ql-editor li,
+html.dark-mode .edit-announcement-modal .ql-editor *,
+html.dark-mode .edit-announcement-modal .ql-editor p,
+html.dark-mode .edit-announcement-modal .ql-editor li {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor.ql-blank::before,
+html.dark-mode .edit-announcement-modal .ql-editor.ql-blank::before {
+  color: #94a3b8 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke {
+  stroke: #e2e8f0 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-fill,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke.ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke.ql-fill {
+  fill: #e2e8f0 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-label,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-label,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-item {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options {
+  background: #1e293b !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options .ql-picker-item {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .form-text,
+html.dark-mode #postAnnouncementModal .text-muted,
+html.dark-mode .edit-announcement-modal .form-text,
+html.dark-mode .edit-announcement-modal .text-muted {
+  color: #cbd5e1 !important;
+}
+</style>
+
+{% endblock %}
 
 {% block content %}
 
@@ -1181,5 +1245,69 @@ body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-options 
 <!-- PAGINATION -->
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
+
+
+<!-- Final override: the site's dark mode is toggled on html.dark-mode.
+     Keep Quill toolbar, canvas, icons, and dropdowns readable in both create/edit modals. -->
+<style>
+html.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow {
+  background: #273449 !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-container.ql-snow,
+html.dark-mode #postAnnouncementModal .ql-editor,
+html.dark-mode .edit-announcement-modal .ql-container.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-editor {
+  background: #0f172a !important;
+  border-color: #64748b !important;
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor *,
+html.dark-mode #postAnnouncementModal .ql-editor p,
+html.dark-mode #postAnnouncementModal .ql-editor li,
+html.dark-mode .edit-announcement-modal .ql-editor *,
+html.dark-mode .edit-announcement-modal .ql-editor p,
+html.dark-mode .edit-announcement-modal .ql-editor li {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor.ql-blank::before,
+html.dark-mode .edit-announcement-modal .ql-editor.ql-blank::before {
+  color: #94a3b8 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke {
+  stroke: #e2e8f0 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-fill,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke.ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke.ql-fill {
+  fill: #e2e8f0 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-label,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-label,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-item {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options {
+  background: #1e293b !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options .ql-picker-item {
+  color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .form-text,
+html.dark-mode #postAnnouncementModal .text-muted,
+html.dark-mode .edit-announcement-modal .form-text,
+html.dark-mode .edit-announcement-modal .text-muted {
+  color: #cbd5e1 !important;
+}
+</style>
 
 {% endblock %}
