@@ -209,26 +209,22 @@ class AmenityForm(forms.ModelForm):
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
-        # Keep the existing photo if no new file was uploaded.
-        if not photo:
-            return self.instance.photo
+        if not photo or not hasattr(photo, 'name'):
+            return photo
 
-        # Validate only newly uploaded files.
-        if hasattr(photo, 'name'):
-            ext = os.path.splitext(photo.name)[1].lower()
+        extension = os.path.splitext(photo.name)[1].lower()
 
-            if ext not in ALLOWED_IMAGE_EXTENSIONS:
-                raise forms.ValidationError(
-                    "Only JPG and PNG images are allowed."
-                )
+        if extension not in ['.jpg', '.jpeg', '.png']:
+            raise forms.ValidationError(
+                'Only JPG and PNG images are allowed.'
+            )
 
-            if photo.size > MAX_UPLOAD_SIZE_BYTES:
-                raise forms.ValidationError(
-                    "Image must be under 5MB."
-                )
+        if photo.size > MAX_UPLOAD_SIZE_BYTES:
+            raise forms.ValidationError(
+                'Image size must not exceed 5MB.'
+            )
 
         return photo
-
 # ============================================================
 # BOOKING FORM
 # ============================================================
