@@ -178,18 +178,6 @@
     .member-booking-name {
         font-size: 0.63rem;
     }
-    /* Make Pay Now link readable in dark mode */
-    html.dark-mode .alert-danger a,
-    html.dark-mode .alert-danger a:visited {
-        color: #fca5a5 !important;
-        text-decoration: underline;
-        font-weight: 600;
-    }
-
-    html.dark-mode .alert-danger a:hover {
-        color: #ffffff !important;
-    }
-    
     /* Make calendar List view readable on hover */
     #memberCalendar .fc-list {
         background: var(--bs-body-bg, #fff);
@@ -222,6 +210,23 @@
     }
 
 
+}
+
+
+/* Overdue warning: keep the Pay now link readable at every screen size.
+   This rule must stay OUTSIDE the mobile-only media query. */
+html.dark-mode .alert.alert-danger a.alert-link,
+html.dark-mode .alert.alert-danger a.alert-link:visited {
+    color: #ffffff !important;
+    text-decoration: underline !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+}
+
+html.dark-mode .alert.alert-danger a.alert-link:hover,
+html.dark-mode .alert.alert-danger a.alert-link:focus {
+    color: #ffe4e6 !important;
+    text-decoration-thickness: 2px;
 }
 
 
