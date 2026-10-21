@@ -479,7 +479,6 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
                       <h5 class="modal-title fw-bold" id="deleteAnnouncementModalLabel{{ announcement.id }}">
                         <i class="bi bi-question-circle-fill text-danger me-2"></i>Are you sure?
                       </h5>
-                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body text-center py-4">
                       <i class="bi bi-trash3 text-danger" style="font-size: 2.5rem;"></i>
@@ -505,7 +504,6 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
                       <h5 class="modal-title fw-bold" id="editAnnouncementModalLabel{{ announcement.id }}">
                         <i class="bi bi-pencil-square me-2 text-primary"></i>Update Announcement
                       </h5>
-                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <form method="post" action="{% url 'community:admin_announcement_edit' announcement.id %}" class="edit-announcement-form" data-announcement-id="{{ announcement.id }}">
                       {% csrf_token %}
@@ -637,7 +635,6 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
         <h5 class="modal-title fw-bold" id="postAnnouncementModalLabel">
           <i class="bi bi-megaphone me-2 text-primary"></i>Post Announcement
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <form method="post" action="{% url 'community:admin_announcement_create' %}" id="announcementModalForm">
         {% csrf_token %}
@@ -685,7 +682,6 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
         <h5 class="modal-title fw-bold" id="confirmSaveAnnouncementLabel">
           <i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body text-center py-4">
         <i class="bi bi-megaphone text-primary" style="font-size: 2.5rem;"></i>
@@ -709,7 +705,6 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
         <h5 class="modal-title fw-bold" id="confirmCancelAnnouncementLabel">
           <i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body text-center py-4">
         <i class="bi bi-exclamation-circle text-warning" style="font-size: 2.5rem;"></i>

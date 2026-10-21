@@ -8,80 +8,88 @@ Announcements / {{ form_title }}
 
 {% block content %}
 
-<!-- Dark-mode readable announcement form -->
+<!-- Announcement form dark-mode contrast fix -->
 <style>
-  .announcement-form-card,
-  .announcement-form-card .card-body {
-    color: var(--bs-body-color, #212529);
+  /* Use the site's common dark-mode selectors and force sufficient contrast. */
+  body.dark-mode .announcement-form-card,
+  body.dark-mode .announcement-form-card .card-body,
+  [data-bs-theme="dark"] .announcement-form-card,
+  [data-bs-theme="dark"] .announcement-form-card .card-body {
+    background-color: #1e293b !important;
+    color: #f1f5f9 !important;
   }
 
-  .announcement-form-card .form-label {
-    color: var(--bs-body-color, #212529);
+  body.dark-mode .announcement-form-card .form-label,
+  [data-bs-theme="dark"] .announcement-form-card .form-label {
+    color: #f1f5f9 !important;
+    opacity: 1 !important;
   }
 
-  .announcement-form-card .form-text {
-    color: var(--bs-secondary-color, #6c757d);
+  body.dark-mode .announcement-form-card .form-text,
+  body.dark-mode .announcement-form-card .text-muted,
+  [data-bs-theme="dark"] .announcement-form-card .form-text,
+  [data-bs-theme="dark"] .announcement-form-card .text-muted {
+    color: #cbd5e1 !important;
+    opacity: 1 !important;
   }
 
-  .announcement-form-card input,
-  .announcement-form-card select,
-  .announcement-form-card textarea {
-    color: var(--bs-body-color, #212529);
-    background-color: var(--bs-tertiary-bg, #fff);
-    border-color: var(--bs-border-color, #ced4da);
+  body.dark-mode .announcement-form-card input,
+  body.dark-mode .announcement-form-card select,
+  body.dark-mode .announcement-form-card textarea,
+  [data-bs-theme="dark"] .announcement-form-card input,
+  [data-bs-theme="dark"] .announcement-form-card select,
+  [data-bs-theme="dark"] .announcement-form-card textarea {
+    color: #f8fafc !important;
+    background-color: #0f172a !important;
+    border-color: #64748b !important;
   }
 
-  .announcement-form-card input::placeholder,
-  .announcement-form-card textarea::placeholder {
-    color: var(--bs-secondary-color, #6c757d);
-    opacity: 1;
+  body.dark-mode .announcement-form-card input::placeholder,
+  body.dark-mode .announcement-form-card textarea::placeholder,
+  [data-bs-theme="dark"] .announcement-form-card input::placeholder,
+  [data-bs-theme="dark"] .announcement-form-card textarea::placeholder {
+    color: #cbd5e1 !important;
+    opacity: 1 !important;
   }
 
-  /* Quill editor: explicit colors so text remains visible in dark mode */
+  /* Rich text editor: white writing canvas, dark readable text and icons. */
   .announcement-form-card .ql-toolbar.ql-snow {
-    background: var(--bs-tertiary-bg, #fff);
-    border-color: var(--bs-border-color, #ced4da);
+    background-color: #f8fafc !important;
+    border-color: #cbd5e1 !important;
   }
 
   .announcement-form-card .ql-container.ql-snow {
-    border-color: var(--bs-border-color, #ced4da);
+    border-color: #cbd5e1 !important;
   }
 
   .announcement-form-card .ql-editor {
-    color: var(--bs-body-color, #212529);
-    background-color: var(--bs-body-bg, #fff);
+    color: #111827 !important;
+    background-color: #ffffff !important;
     min-height: 250px;
   }
 
   .announcement-form-card .ql-editor.ql-blank::before {
-    color: var(--bs-secondary-color, #6c757d);
+    color: #6b7280 !important;
   }
 
   .announcement-form-card .ql-snow .ql-stroke {
-    stroke: var(--bs-body-color, #212529);
+    stroke: #1f2937 !important;
   }
 
   .announcement-form-card .ql-snow .ql-fill,
   .announcement-form-card .ql-snow .ql-stroke.ql-fill {
-    fill: var(--bs-body-color, #212529);
+    fill: #1f2937 !important;
   }
 
-  .announcement-form-card .ql-snow .ql-picker {
-    color: var(--bs-body-color, #212529);
+  .announcement-form-card .ql-snow .ql-picker,
+  .announcement-form-card .ql-snow .ql-picker-label,
+  .announcement-form-card .ql-snow .ql-picker-item {
+    color: #1f2937 !important;
   }
 
   .announcement-form-card .ql-snow .ql-picker-options {
-    background-color: var(--bs-body-bg, #fff);
-    border-color: var(--bs-border-color, #ced4da);
-  }
-
-  .announcement-form-card .ql-snow .ql-picker-item {
-    color: var(--bs-body-color, #212529);
-  }
-
-  .announcement-form-card .ql-snow .ql-picker-label:hover,
-  .announcement-form-card .ql-snow .ql-picker-item:hover {
-    color: var(--bs-primary, #0d6efd);
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
   }
 </style>
 
