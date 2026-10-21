@@ -86,7 +86,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        Are you sure you want to cancel? Your unsaved complaint or request will be discarded.
+        Are you sure you want to cancel? <strong>All changes will be lost</strong> and your unsaved complaint or request will be discarded.
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Stay</button>
@@ -111,6 +111,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   openCancelButton.addEventListener('click', function () {
     bootstrap.Modal.getOrCreateInstance(cancelModalElement).show();
+  });
+
+  // Force required validation for all user-editable fields.
+  form.querySelectorAll('input, select, textarea').forEach(function (field) {
+    if (field.name && field.type !== 'hidden' && field.type !== 'submit' && field.type !== 'button') {
+      field.required = true;
+      field.setAttribute('aria-required', 'true');
+    }
   });
 
   // Validate every field before showing the confirmation modal.

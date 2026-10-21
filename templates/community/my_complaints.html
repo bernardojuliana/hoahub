@@ -145,13 +145,32 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="button" class="btn btn-primary"
-                  data-bs-toggle="modal" data-bs-target="#confirmSubmitModal">
+          <button type="button" class="btn btn-outline-secondary" id="openComplaintCancelConfirm">Cancel</button>
+          <button type="button" class="btn btn-primary" id="openComplaintSubmitConfirm">
             <i class="bi bi-send me-1"></i>Submit Complaint
           </button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm leaving the form without saving -->
+<div class="modal fade" id="confirmComplaintCancelModal" tabindex="-1"
+     aria-labelledby="confirmComplaintCancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="confirmComplaintCancelModalLabel">
+          <i class="bi bi-exclamation-triangle text-warning me-2"></i>Discard Changes?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">Are you sure you want to cancel? <strong>All changes will be lost</strong> if you leave this form.</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep Editing</button>
+        <button type="button" class="btn btn-danger" id="confirmComplaintCancel"><i class="bi bi-trash me-1"></i>Discard Changes</button>
+      </div>
     </div>
   </div>
 </div>
@@ -183,12 +202,47 @@ document.addEventListener('DOMContentLoaded', function () {
   const form = document.getElementById('complaintForm');
   const confirmButton = document.getElementById('confirmSubmitButton');
   const confirmModalElement = document.getElementById('confirmSubmitModal');
+  const complaintModalElement = document.getElementById('complaintModal');
+  const openSubmitConfirm = document.getElementById('openComplaintSubmitConfirm');
+  const openCancelConfirm = document.getElementById('openComplaintCancelConfirm');
+  const cancelConfirmModalElement = document.getElementById('confirmComplaintCancelModal');
+  const confirmCancelButton = document.getElementById('confirmComplaintCancel');
 
-  if (!form || !confirmButton || !confirmModalElement || !window.bootstrap) return;
+  if (!form || !confirmButton || !confirmModalElement || !complaintModalElement ||
+      !openSubmitConfirm || !openCancelConfirm || !cancelConfirmModalElement ||
+      !confirmCancelButton || !window.bootstrap) return;
+
+  form.querySelectorAll('input, select, textarea').forEach(function (field) {
+    if (field.name && field.type !== 'hidden' && field.type !== 'submit' && field.type !== 'button') {
+      field.required = true;
+      field.setAttribute('aria-required', 'true');
+    }
+  });
+
+  openSubmitConfirm.addEventListener('click', function () {
+    if (!form.reportValidity()) return;
+    complaintModalElement.addEventListener('hidden.bs.modal', function showSubmitConfirmation() {
+      complaintModalElement.removeEventListener('hidden.bs.modal', showSubmitConfirmation);
+      bootstrap.Modal.getOrCreateInstance(confirmModalElement).show();
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(complaintModalElement).hide();
+  });
+
+  openCancelConfirm.addEventListener('click', function () {
+    complaintModalElement.addEventListener('hidden.bs.modal', function showCancelConfirmation() {
+      complaintModalElement.removeEventListener('hidden.bs.modal', showCancelConfirmation);
+      bootstrap.Modal.getOrCreateInstance(cancelConfirmModalElement).show();
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(complaintModalElement).hide();
+  });
+
+  confirmCancelButton.addEventListener('click', function () {
+    bootstrap.Modal.getOrCreateInstance(cancelConfirmModalElement).hide();
+    form.reset();
+  });
 
   confirmButton.addEventListener('click', function () {
-    // Submit the form to the existing complaint_submit view.
-    form.requestSubmit();
+    if (form.reportValidity()) form.requestSubmit();
   });
 });
 </script>
