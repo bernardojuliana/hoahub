@@ -71,15 +71,70 @@
 
       padding: 2rem 1.5rem;
 
-      background: rgba(255, 255, 255, 0.94);
+      /* Match the dark glass effect used on the login page */
+      background: rgba(20, 24, 38, 0.58);
 
-      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 22px;
 
       box-shadow:
-        0 15px 35px rgba(0, 0, 0, 0.18);
+        0 20px 55px rgba(0, 0, 0, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
 
-      backdrop-filter: blur(7px);
-      -webkit-backdrop-filter: blur(7px);
+      backdrop-filter: blur(16px) saturate(145%);
+      -webkit-backdrop-filter: blur(16px) saturate(145%);
+
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+
+    /* Keep all OTP instructions readable on the dark translucent glass */
+    .otp-card,
+    .otp-card .form-label,
+    .otp-card .text-muted,
+    .otp-card p,
+    .otp-card a:not(.btn) {
+      color: rgba(255, 255, 255, 0.94) !important;
+    }
+
+    .otp-card .text-muted {
+      color: rgba(255, 255, 255, 0.78) !important;
+    }
+
+    .otp-card .form-control {
+      color: #202938;
+      background-color: rgba(255, 255, 255, 0.96);
+      border-color: rgba(255, 255, 255, 0.72);
+    }
+
+    .otp-card .form-control::placeholder {
+      color: #6b7280;
+      opacity: 1;
+    }
+
+    .otp-card .alert-danger,
+    .otp-card .alert-danger * {
+      color: #7f1d1d !important;
+    }
+
+    .otp-card .alert-danger {
+      background: #fee2e2 !important;
+      border-color: #fca5a5 !important;
+    }
+
+    .otp-card .alert-success,
+    .otp-card .alert-success * {
+      color: #14532d !important;
+    }
+
+    .otp-card .alert-success {
+      background: #dcfce7 !important;
+      border-color: #86efac !important;
+    }
+
+    .otp-card hr {
+      border-color: rgba(255, 255, 255, 0.35);
+      opacity: 1;
     }
 
     .otp-icon {
