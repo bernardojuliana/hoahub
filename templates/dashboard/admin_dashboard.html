@@ -217,7 +217,18 @@
 }
 
 
-/* Keep the collections chart aligned with the four-item announcements card. */
+/* Keep the chart and four-announcement card exactly aligned in the same row. */
+.dashboard-chart-row {
+    align-items: stretch;
+}
+.dashboard-chart-column {
+    display: flex;
+}
+.payment-chart-card,
+.announcements-dashboard-card {
+    width: 100%;
+    height: 100%;
+}
 .payment-chart-card {
     display: flex;
     flex-direction: column;
@@ -238,6 +249,9 @@
 }
 
 @media (max-width: 992px) {
+    .dashboard-chart-column {
+        display: block;
+    }
     .payment-chart-body {
         min-height: 320px;
     }
@@ -562,12 +576,12 @@
      CHART + ANNOUNCEMENTS
 ========================================================== -->
 
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4 dashboard-chart-row">
 
 
     <!-- PAYMENT CHART -->
 
-    <div class="col-lg-8">
+    <div class="col-lg-8 dashboard-chart-column">
 
         <div class="card border-0 shadow-sm h-100 payment-chart-card">
 
@@ -625,9 +639,9 @@
 
     <!-- ANNOUNCEMENTS -->
 
-    <div class="col-lg-4">
+    <div class="col-lg-4 dashboard-chart-column">
 
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card border-0 shadow-sm h-100 announcements-dashboard-card">
 
 
             <div
