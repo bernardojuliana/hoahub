@@ -322,7 +322,6 @@
 </div>
 
 {% endif %}
-
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     window.addEventListener("message", function (event) {
@@ -330,10 +329,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!event.data || !event.data.type) return;
 
         const type = event.data.type;
-
-        if (type !== "amenity-cancel" && type !== "amenity-success") {
-            return;
-        }
+        if (type !== "amenity-cancel" && type !== "amenity-success") return;
 
         const modalIds = ["addAmenityModal", "editAmenityModal"];
         let modalElement = null;
@@ -343,7 +339,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!candidate || !event.source) continue;
 
             const iframe = candidate.querySelector("iframe");
-
             if (iframe && iframe.contentWindow === event.source) {
                 modalElement = candidate;
                 break;
@@ -355,17 +350,10 @@ document.addEventListener("DOMContentLoaded", function () {
         const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
 
         if (type === "amenity-success") {
-            modalElement.addEventListener(
-                "hidden.bs.modal",
-                function reloadFacilities() {
-                    modalElement.removeEventListener(
-                        "hidden.bs.modal",
-                        reloadFacilities
-                    );
-                    window.location.reload();
-                },
-                { once: true }
-            );
+            modalElement.addEventListener("hidden.bs.modal", function reloadFacilities() {
+                modalElement.removeEventListener("hidden.bs.modal", reloadFacilities);
+                window.location.reload();
+            }, { once: true });
         }
 
         modal.hide();
