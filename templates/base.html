@@ -1668,7 +1668,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // MOBILE
         if (!desktop()) {
-            if (typeof window.openMobileSidebar === 'function') {
+            const sidebar = document.querySelector(
+                '.admin-sidebar, .member-sidebar'
+            );
+
+            if (sidebar && sidebar.classList.contains('mobile-open')) {
+                window.closeMobileSidebar();
+            } else {
                 window.openMobileSidebar();
             }
             return;
