@@ -234,6 +234,27 @@ body {
   filter: none;
 }
 
+/* High-contrast login warnings and validation messages */
+.login-form-inner .alert,
+.login-form-inner .alert-danger,
+.login-form-inner .alert-danger *:not(.btn-close) {
+  color: #7f1d1d !important;
+}
+
+.login-form-inner .alert-danger {
+  background-color: #fee2e2 !important;
+  border: 1px solid #fca5a5 !important;
+  font-weight: 600;
+  line-height: 1.45;
+  opacity: 1 !important;
+}
+
+.login-form-inner .alert-danger .btn-close {
+  opacity: 0.85 !important;
+  filter: none !important;
+}
+
+
 /* =========================
    MOBILE
    ========================= */
