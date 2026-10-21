@@ -217,7 +217,30 @@
 }
 
 
+/* Keep the collections chart aligned with the four-item announcements card. */
+.payment-chart-card {
+    display: flex;
+    flex-direction: column;
+}
+.payment-chart-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 390px;
+}
+.payment-chart-body canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Improve chart labels and grid contrast, including in dark mode. */
+#paymentsChart {
+    color: #cbd5e1;
+}
+
 @media (max-width: 992px) {
+    .payment-chart-body {
+        min-height: 320px;
+    }
 
     #adminCalendar .fc-toolbar {
 
@@ -546,7 +569,7 @@
 
     <div class="col-lg-8">
 
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card border-0 shadow-sm h-100 payment-chart-card">
 
 
             <div
@@ -588,12 +611,9 @@
             </div>
 
 
-            <div class="card-body px-4 pt-3 pb-4">
+            <div class="card-body px-4 pt-3 pb-4 payment-chart-body">
 
-                <canvas
-                    id="paymentsChart"
-                    style="max-height:260px;"
-                ></canvas>
+                <canvas id="paymentsChart"></canvas>
 
             </div>
 
@@ -649,7 +669,7 @@
                     <ul class="list-group list-group-flush">
 
 
-                        {% for ann in recent_announcements %}
+                        {% for ann in recent_announcements|slice:":4" %}
 
 
                             <li
@@ -1092,7 +1112,7 @@
 
 
                 maintainAspectRatio:
-                    true,
+                    false,
 
 
                 plugins: {
@@ -1107,7 +1127,11 @@
 
 
                     tooltip: {
-
+                        backgroundColor: '#0f172a',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#f8fafc',
+                        borderColor: 'rgba(203,213,225,0.25)',
+                        borderWidth: 1,
 
                         callbacks: {
 
@@ -1153,7 +1177,8 @@
 
 
                         ticks: {
-
+                            color: '#d1d5db',
+                            font: { size: 12, weight: '500' },
 
                             callback:
                                 function (value) {
@@ -1172,12 +1197,8 @@
 
 
                         grid: {
-
-
-                            color:
-                                'rgba(0,0,0,0.04)'
-
-
+                            color: 'rgba(203,213,225,0.16)',
+                            drawBorder: false
                         }
 
 
@@ -1185,18 +1206,15 @@
 
 
                     x: {
-
-
+                        ticks: {
+                            color: '#d1d5db',
+                            font: { size: 12, weight: '500' },
+                            maxRotation: 0,
+                            autoSkip: false
+                        },
                         grid: {
-
-
-                            display:
-                                false
-
-
+                            display: false
                         }
-
-
                     }
 
 
