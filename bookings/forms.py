@@ -162,7 +162,7 @@ class AmenityForm(forms.ModelForm):
 
         time_choices = [('', 'Select time')]
 
-        for hour in range(6, 23):
+        for hour in range(6, 24):
             value = f'{hour:02d}:00:00'
             
             if hour < 12:
