@@ -178,8 +178,41 @@
     .member-booking-name {
         font-size: 0.63rem;
     }
+    
+    /* Make calendar List view readable on hover */
+    #memberCalendar .fc-list {
+        background: var(--bs-body-bg, #fff);
+    }
+
+    #memberCalendar .fc-list-day-cushion {
+        background: var(--bs-tertiary-bg, #f1f3f5) !important;
+        color: var(--bs-emphasis-color, #212529) !important;
+    }
+
+    #memberCalendar .fc-list-event:hover td {
+        background: #dbeafe !important;
+        color: #172554 !important;
+    }
+
+    #memberCalendar .fc-list-event:hover a,
+    #memberCalendar .fc-list-event:hover .fc-list-event-title,
+    #memberCalendar .fc-list-event:hover .fc-list-event-time {
+        color: #172554 !important;
+        opacity: 1 !important;
+    }
+
+    #memberCalendar .fc-list-event td {
+        transition: background-color 0.15s ease;
+    }
+
+    #memberCalendar .fc-list-event-title a {
+        color: var(--bs-body-color, #212529);
+        font-weight: 600;
+    }
+
 
 }
+
 
 </style>
 

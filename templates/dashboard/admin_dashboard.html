@@ -157,6 +157,29 @@
     text-overflow: ellipsis;
 }
 
+/* Make admin calendar List view readable on hover */
+#adminCalendar .fc-list-day-cushion {
+    background: var(--bs-tertiary-bg, #f1f3f5) !important;
+    color: var(--bs-emphasis-color, #212529) !important;
+}
+
+#adminCalendar .fc-list-event:hover td {
+    background: #dbeafe !important;
+    color: #172554 !important;
+}
+
+#adminCalendar .fc-list-event:hover a,
+#adminCalendar .fc-list-event:hover .fc-list-event-title,
+#adminCalendar .fc-list-event:hover .fc-list-event-time {
+    color: #172554 !important;
+    opacity: 1 !important;
+}
+
+#adminCalendar .fc-list-event-title a {
+    color: var(--bs-body-color, #212529);
+    font-weight: 600;
+}
+
 
 /* ==========================================================
    MORE EVENTS LINK
