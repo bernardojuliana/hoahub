@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ form_title }}
-<!-- Final override: match Quill editor to the global html.dark-mode theme -->
+{% block title %}{{ form_title }} | HOA Hub{% endblock %}
 <style>
 html.dark-mode .announcement-form-card .ql-toolbar.ql-snow {
   background: #273449 !important;
@@ -51,7 +50,6 @@ html.dark-mode .announcement-form-card .text-muted {
 {% block breadcrumb %}
 Announcements / {{ form_title }}
 
-<!-- Final override: match Quill editor to the global html.dark-mode theme -->
 <style>
 html.dark-mode .announcement-form-card .ql-toolbar.ql-snow {
   background: #273449 !important;

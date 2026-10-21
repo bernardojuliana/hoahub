@@ -1,8 +1,6 @@
 {% extends "base.html" %}
 
 {% block title %}Announcements
-<!-- Final override: the site's dark mode is toggled on html.dark-mode.
-     Keep Quill toolbar, canvas, icons, and dropdowns readable in both create/edit modals. -->
 <style>
 html.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
 html.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow {
@@ -522,11 +520,6 @@ html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options {
   </div>
 
 
-  <!--
-    POST ANNOUNCEMENT BUTTON
-
-    Only admins can create announcements.
-  -->
   {% if user.role == 'ADMIN' %}
 
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#postAnnouncementModal">

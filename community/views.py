@@ -191,7 +191,6 @@ def admin_announcement_create(request):
     })
 
 
-# --- SECTION: Admin — Edit Announcement ---
 
 @admin_required
 def admin_announcement_edit(request, announcement_id):
