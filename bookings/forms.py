@@ -206,19 +206,18 @@ class AmenityForm(forms.ModelForm):
                 self.initial[field_name] = saved_time.strftime('%H:%M:%S')
                         
     
+
+
     def clean_photo(self):
+        from django.core.files.uploadedfile import UploadedFile
+
         photo = self.cleaned_data.get('photo')
 
-        # Keep the existing photo if no new file was uploaded.
-        if not photo:
-            if self.instance and self.instance.pk:
-                return self.instance.photo
+        # Preserve the existing photo when no replacement is uploaded.
+        if not isinstance(photo, UploadedFile):
             return photo
 
-        # Validate only newly uploaded files.
-        if not hasattr(photo, 'chunks'):
-            return photo
-
+        # Validate only a newly uploaded image.
         extension = os.path.splitext(photo.name)[1].lower()
 
         if extension not in ['.jpg', '.jpeg', '.png']:
@@ -232,6 +231,7 @@ class AmenityForm(forms.ModelForm):
             )
 
         return photo
+
 # ============================================================
 # BOOKING FORM
 # ============================================================
