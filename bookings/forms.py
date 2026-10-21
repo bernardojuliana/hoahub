@@ -157,78 +157,51 @@ class AmenityForm(forms.ModelForm):
             ),
         }
         
+    
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        time_fields = [
+            'free_start_time',
+            'free_end_time',
+            'available_from',
+            'available_until',
+        ]
+
         time_choices = [('', 'Select time')]
 
+        # Include 6 AM through 11 PM, inclusive.
         for hour in range(6, 24):
-            value = f'{hour:02d}:00'            
-            if hour < 12:
-                display_hour = hour
-                period = 'AM'
-            elif hour == 12:
-                display_hour = 12
-                period = 'PM'
-            else:
-                display_hour = hour - 12
-                period = 'PM'
-
+            value = f'{hour:02d}:00'
+            display_hour = hour % 12 or 12
+            period = 'AM' if hour < 12 else 'PM'
             time_choices.append(
                 (value, f'{display_hour}:00 {period}')
             )
 
-        # Add saved times if they are not in the normal choices
-        existing_times = [
-            self.instance.free_start_time,
-            self.instance.free_end_time,
-            self.instance.available_from,
-            self.instance.available_until,
-        ]
+        # Include existing saved times, even if outside the standard list.
+        for field_name in time_fields:
+            saved_time = getattr(self.instance, field_name, None)
 
-        for saved_time in existing_times:
             if saved_time:
                 value = saved_time.strftime('%H:%M')
 
                 if value not in [choice[0] for choice in time_choices]:
                     display_hour = saved_time.hour % 12 or 12
                     period = 'AM' if saved_time.hour < 12 else 'PM'
-
-                    time_choices.append(
-                        (
-                            value,
-                            f'{display_hour}:{saved_time.minute:02d} {period}'
-                        )
+                    label = (
+                        f'{display_hour}:{saved_time.minute:02d} {period}'
                     )
+                    time_choices.append((value, label))
 
-        self.fields['free_start_time'].widget.choices = time_choices
-        self.fields['free_end_time'].widget.choices = time_choices
-        self.fields['available_from'].widget.choices = time_choices
-        self.fields['available_until'].widget.choices = time_choices
+            # Use a consistent HH:MM value for the selected option.
+            self.fields[field_name].widget.choices = time_choices
 
-        # Preserve saved values when editing
-        if self.instance and self.instance.pk:
-
-            if self.instance.free_start_time:
-                self.fields['free_start_time'].initial = (
-                    self.instance.free_start_time.strftime('%H:%M')
+            if saved_time:
+                self.fields[field_name].initial = saved_time.strftime(
+                    '%H:%M'
                 )
-
-            if self.instance.free_end_time:
-                self.fields['free_end_time'].initial = (
-                    self.instance.free_end_time.strftime('%H:%M')
-                )
-
-            if self.instance.available_from:
-                self.fields['available_from'].initial = (
-                    self.instance.available_from.strftime('%H:%M')
-                )
-
-            if self.instance.available_until:
-                self.fields['available_until'].initial = (
-                    self.instance.available_until.strftime('%H:%M')
-                )     
-                                 
+                             
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
