@@ -151,6 +151,70 @@
 }
 </style>
 
+<style>
+
+/* Global dark-mode contrast fix for the dynamically loaded complaint form/modal.
+   The site's theme toggle is applied to html.dark-mode. */
+html.dark-mode #updateComplaintModal .modal-content,
+html.dark-mode #complaintSaveConfirmModal .modal-content,
+html.dark-mode #complaintCancelConfirmModal .modal-content {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html.dark-mode #updateComplaintModal .modal-header,
+html.dark-mode #updateComplaintModal .modal-body,
+html.dark-mode #updateComplaintModal .modal-footer,
+html.dark-mode #complaintSaveConfirmModal .modal-header,
+html.dark-mode #complaintSaveConfirmModal .modal-body,
+html.dark-mode #complaintSaveConfirmModal .modal-footer,
+html.dark-mode #complaintCancelConfirmModal .modal-header,
+html.dark-mode #complaintCancelConfirmModal .modal-body,
+html.dark-mode #complaintCancelConfirmModal .modal-footer {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html.dark-mode #updateComplaintModal label,
+html.dark-mode #updateComplaintModal .form-label,
+html.dark-mode #updateComplaintModal .form-text,
+html.dark-mode #updateComplaintModal .text-muted,
+html.dark-mode #updateComplaintModal small,
+html.dark-mode #complaintSaveConfirmModal .text-muted,
+html.dark-mode #complaintCancelConfirmModal .text-muted {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal .form-control,
+html.dark-mode #updateComplaintModal .form-select,
+html.dark-mode #updateComplaintModal input,
+html.dark-mode #updateComplaintModal textarea,
+html.dark-mode #updateComplaintModal select {
+  color: #f8fafc !important;
+  background-color: #0f172a !important;
+  border-color: #64748b !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal input::placeholder,
+html.dark-mode #updateComplaintModal textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal .btn-close,
+html.dark-mode #complaintSaveConfirmModal .btn-close,
+html.dark-mode #complaintCancelConfirmModal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%) !important;
+}
+html.dark-mode #updateComplaintModal .card,
+html.dark-mode #updateComplaintModal .card-body,
+html.dark-mode #updateComplaintModal .border,
+html.dark-mode #updateComplaintModal .bg-light {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+</style>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const modalEl = document.getElementById("updateComplaintModal");
