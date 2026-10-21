@@ -8,13 +8,90 @@ Announcements / {{ form_title }}
 
 {% block content %}
 
+<!-- Dark-mode readable announcement form -->
+<style>
+  .announcement-form-card,
+  .announcement-form-card .card-body {
+    color: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .form-label {
+    color: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .form-text {
+    color: var(--bs-secondary-color, #6c757d);
+  }
+
+  .announcement-form-card input,
+  .announcement-form-card select,
+  .announcement-form-card textarea {
+    color: var(--bs-body-color, #212529);
+    background-color: var(--bs-tertiary-bg, #fff);
+    border-color: var(--bs-border-color, #ced4da);
+  }
+
+  .announcement-form-card input::placeholder,
+  .announcement-form-card textarea::placeholder {
+    color: var(--bs-secondary-color, #6c757d);
+    opacity: 1;
+  }
+
+  /* Quill editor: explicit colors so text remains visible in dark mode */
+  .announcement-form-card .ql-toolbar.ql-snow {
+    background: var(--bs-tertiary-bg, #fff);
+    border-color: var(--bs-border-color, #ced4da);
+  }
+
+  .announcement-form-card .ql-container.ql-snow {
+    border-color: var(--bs-border-color, #ced4da);
+  }
+
+  .announcement-form-card .ql-editor {
+    color: var(--bs-body-color, #212529);
+    background-color: var(--bs-body-bg, #fff);
+    min-height: 250px;
+  }
+
+  .announcement-form-card .ql-editor.ql-blank::before {
+    color: var(--bs-secondary-color, #6c757d);
+  }
+
+  .announcement-form-card .ql-snow .ql-stroke {
+    stroke: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .ql-snow .ql-fill,
+  .announcement-form-card .ql-snow .ql-stroke.ql-fill {
+    fill: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .ql-snow .ql-picker {
+    color: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .ql-snow .ql-picker-options {
+    background-color: var(--bs-body-bg, #fff);
+    border-color: var(--bs-border-color, #ced4da);
+  }
+
+  .announcement-form-card .ql-snow .ql-picker-item {
+    color: var(--bs-body-color, #212529);
+  }
+
+  .announcement-form-card .ql-snow .ql-picker-label:hover,
+  .announcement-form-card .ql-snow .ql-picker-item:hover {
+    color: var(--bs-primary, #0d6efd);
+  }
+</style>
+
 <!-- Quill CSS -->
 <link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
 
 <div class="row justify-content-center">
   <div class="col-md-8">
 
-    <div class="card border-0 shadow-sm">
+    <div class="card border-0 shadow-sm announcement-form-card">
       <div class="card-body p-4">
 
         <h5 class="fw-bold mb-4">
