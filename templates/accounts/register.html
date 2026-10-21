@@ -276,6 +276,27 @@
       line-height: inherit;
     }
 
+
+    /* Fix Street dropdown spacing and keep it aligned with Block and Lot. */
+    .auth-form-inner select.form-select,
+    .auth-form-inner .form-select {
+      width: 100%;
+      min-width: 0;
+      padding-right: 2.5rem !important;
+      background-position: right 0.75rem center !important;
+      background-size: 16px 12px !important;
+      text-overflow: ellipsis;
+    }
+
+    .auth-form-inner .row > [class*="col-"] {
+      min-width: 0;
+    }
+
+    .auth-form-inner select.form-select:focus,
+    .auth-form-inner .form-select:focus {
+      box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.18);
+    }
+
     /* Compact controls to fit the same card footprint as login */
     .auth-form-inner .text-center.mb-4 {
       margin-bottom: 0.75rem !important;

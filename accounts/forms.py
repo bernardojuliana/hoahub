@@ -103,6 +103,8 @@ class RegistrationForm(UserCreationForm):
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'First Name',
+            'pattern': "[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ '\-]*",
+            'title': "Use letters, spaces, hyphens, or apostrophes only.",
         })
     )
 
@@ -112,6 +114,8 @@ class RegistrationForm(UserCreationForm):
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'Last Name',
+            'pattern': "[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ '\-]*",
+            'title': "Use letters, spaces, hyphens, or apostrophes only.",
         })
     )
 
@@ -178,12 +182,13 @@ class RegistrationForm(UserCreationForm):
     lot_size_sqm = forms.DecimalField(
         max_digits=10,
         decimal_places=2,
-        required=False,
+        required=True,
         widget=forms.NumberInput(attrs={
             'class': 'form-control',
             'placeholder': 'Lot size sqm',
-            'min': '0',
+            'min': '0.01',
             'step': '0.01',
+            'required': 'required',
         })
     )
 
@@ -207,7 +212,10 @@ class RegistrationForm(UserCreationForm):
             'class': 'form-control',
             'placeholder': 'e.g. 09171234567',
             'inputmode': 'numeric',
+            'pattern': '09[0-9]{9}',
+            'minlength': '11',
             'maxlength': '11',
+            'oninput': "this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)",
         })
     )
 
@@ -229,8 +237,9 @@ class RegistrationForm(UserCreationForm):
             'placeholder': 'e.g. 09171234567',
             'inputmode': 'numeric',
             'pattern': '09[0-9]{9}',
+            'minlength': '11',
             'maxlength': '11',
-            'oninput': "this.value=this.value.replace(/[^0-9]/g,'')",
+            'oninput': "this.value=this.value.replace(/[^0-9]/g,'').slice(0,11)",
             'onkeydown': "return /[0-9]|Backspace|Delete|ArrowLeft|ArrowRight|Tab|Home|End/.test(event.key)",
         })
     )
@@ -324,6 +333,28 @@ class RegistrationForm(UserCreationForm):
 
         return cleaned_data
 
+    def clean_lot_size_sqm(self):
+        lot_size = self.cleaned_data.get('lot_size_sqm')
+        if lot_size is not None and lot_size <= 0:
+            raise forms.ValidationError("Lot size must be greater than 0 square meters.")
+        return lot_size
+
+    def clean_first_name(self):
+        name = self.cleaned_data.get('first_name', '').strip()
+        if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '\-][A-Za-zÀ-ÖØ-öø-ÿ]+)*", name):
+            raise forms.ValidationError(
+                "Enter a valid first name using letters only (spaces, hyphens, and apostrophes are allowed)."
+            )
+        return name
+
+    def clean_last_name(self):
+        name = self.cleaned_data.get('last_name', '').strip()
+        if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ '\-][A-Za-zÀ-ÖØ-öø-ÿ]+)*", name):
+            raise forms.ValidationError(
+                "Enter a valid last name using letters only (spaces, hyphens, and apostrophes are allowed)."
+            )
+        return name
+
     def clean_password1(self):
         password = self.cleaned_data.get('password1')
         if password:
@@ -371,9 +402,13 @@ class RegistrationForm(UserCreationForm):
         return username
 
     def clean_email(self):
-        """Make sure the email address is not already registered."""
+        """Require a valid .com email and prevent duplicate registration."""
         email = self.cleaned_data.get('email', '').strip().lower()
-        if email and CustomUser.objects.filter(email__iexact=email).exists():
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.com", email, flags=re.IGNORECASE):
+            raise forms.ValidationError(
+                "Enter a valid email address ending in .com (for example, name@example.com)."
+            )
+        if CustomUser.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
                 "This email address is already registered. Please use a different one."
             )
