@@ -379,12 +379,18 @@
 
                   {% if booking.booking_date|date:"Y-m-d" > today_date or booking.booking_date|date:"Y-m-d" == today_date and booking.end_time|time:"H:i" > current_time %}
 
-                    <a
-                      href="{% url 'bookings:booking_cancel' booking.id %}"
+                    <button
+                      type="button"
                       class="btn btn-outline-danger btn-sm"
+                      data-bs-toggle="modal"
+                      data-bs-target="#bookingCancelModal"
+                      data-cancel-url="{% url 'bookings:booking_cancel' booking.id %}"
+                      data-amenity="{{ booking.amenity.name|escape }}"
+                      data-booking-date="{{ booking.booking_date|date:'F d, Y' }}"
+                      data-booking-time="{{ booking.time_range_display|escape }}"
                     >
                       <i class="bi bi-x-lg me-1"></i>Cancel
-                    </a>
+                    </button>
 
                   {% else %}
 
@@ -396,12 +402,18 @@
 
                 {% else %}
 
-                  <a
-                    href="{% url 'bookings:booking_cancel' booking.id %}"
+                  <button
+                    type="button"
                     class="btn btn-outline-danger btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#bookingCancelModal"
+                    data-cancel-url="{% url 'bookings:booking_cancel' booking.id %}"
+                    data-amenity="{{ booking.amenity.name|escape }}"
+                    data-booking-date="{{ booking.booking_date|date:'F d, Y' }}"
+                    data-booking-time="{{ booking.time_range_display|escape }}"
                   >
                     <i class="bi bi-x-lg me-1"></i>Cancel
-                  </a>
+                  </button>
 
                 {% endif %}
 
@@ -457,6 +469,63 @@
 
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
+
+
+<!-- Cancel booking form modal -->
+<div class="modal fade" id="bookingCancelModal" tabindex="-1"
+     aria-labelledby="bookingCancelModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <form method="post" id="bookingCancelModalForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-danger" id="bookingCancelModalTitle">
+            <i class="bi bi-x-circle me-2"></i>Cancel Booking
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-warning">
+            <div class="fw-semibold" id="bookingCancelAmenity"></div>
+            <div class="small" id="bookingCancelDetails"></div>
+          </div>
+          <p class="text-muted small">Are you sure you want to cancel this reservation? Please provide a reason.</p>
+          <label for="bookingCancellationReason" class="form-label fw-semibold">Reason for Cancellation</label>
+          <textarea class="form-control" id="bookingCancellationReason" name="cancellation_reason"
+                    rows="3" maxlength="500" required
+                    placeholder="Enter your reason for cancelling this booking"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Go Back</button>
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-x-lg me-1"></i>Confirm Cancellation
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const cancelModal = document.getElementById('bookingCancelModal');
+  const cancelForm = document.getElementById('bookingCancelModalForm');
+  if (!cancelModal || !cancelForm || !window.bootstrap) return;
+
+  cancelModal.addEventListener('show.bs.modal', function (event) {
+    const trigger = event.relatedTarget;
+    if (!trigger) return;
+
+    cancelForm.action = trigger.dataset.cancelUrl || '';
+    document.getElementById('bookingCancelAmenity').textContent = trigger.dataset.amenity || 'Booking';
+    const date = trigger.dataset.bookingDate || '';
+    const time = trigger.dataset.bookingTime || '';
+    document.getElementById('bookingCancelDetails').textContent = [date, time].filter(Boolean).join(' — ');
+    document.getElementById('bookingCancellationReason').value = '';
+  });
+});
+</script>
+
 
 <!-- Custom archive/restore confirmation modal -->
 <div class="modal fade" id="bookingArchiveConfirmModal" tabindex="-1"
