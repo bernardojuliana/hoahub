@@ -945,6 +945,108 @@
     .sidebar-submenu-link i{width:15px;text-align:center;font-size:.78rem;}
   </style>
   
+
+  <style>
+    /* GLOBAL FORM READABILITY FIX: applies to all pages using base.html */
+    html.dark-mode form label,
+    html.dark-mode .form-label,
+    html.dark-mode .form-text,
+    html.dark-mode .helptext,
+    html.dark-mode .form-check-label,
+    html.dark-mode .form-floating > label,
+    html.dark-mode form small,
+    html.dark-mode form .small,
+    html.dark-mode form p,
+    html.dark-mode .invalid-feedback,
+    html.dark-mode .valid-feedback {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark-mode form .text-muted,
+    html.dark-mode form .text-secondary,
+    html.dark-mode form .form-text,
+    html.dark-mode form .helptext {
+      color: #aebdd0 !important;
+    }
+
+    html.dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+    html.dark-mode textarea,
+    html.dark-mode select,
+    html.dark-mode .form-control,
+    html.dark-mode .form-select,
+    html.dark-mode .input-group-text,
+    html.dark-mode .form-floating > .form-control,
+    html.dark-mode .form-floating > .form-select {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: #475569 !important;
+      caret-color: #f8fafc !important;
+    }
+
+    html.dark-mode input::placeholder,
+    html.dark-mode textarea::placeholder,
+    html.dark-mode .form-control::placeholder {
+      color: #aebdd0 !important;
+      opacity: 1 !important;
+    }
+
+    html.dark-mode select option {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+
+    html.dark-mode input[type="date"],
+    html.dark-mode input[type="time"],
+    html.dark-mode input[type="datetime-local"],
+    html.dark-mode input[type="month"] {
+      color-scheme: dark !important;
+    }
+
+    /* Rich-text editors (including Quill) across all forms */
+    html.dark-mode .ql-toolbar,
+    html.dark-mode .ql-container,
+    html.dark-mode .ql-editor,
+    html.dark-mode [contenteditable="true"] {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: #475569 !important;
+      caret-color: #f8fafc !important;
+    }
+
+    html.dark-mode .ql-editor.ql-blank::before {
+      color: #aebdd0 !important;
+      opacity: 1 !important;
+    }
+
+    html.dark-mode .ql-toolbar button,
+    html.dark-mode .ql-toolbar .ql-picker,
+    html.dark-mode .ql-toolbar .ql-picker-label,
+    html.dark-mode .ql-toolbar .ql-picker-item {
+      color: #e2e8f0 !important;
+    }
+
+    html.dark-mode .ql-toolbar .ql-stroke {
+      stroke: #e2e8f0 !important;
+    }
+
+    html.dark-mode .ql-toolbar .ql-fill {
+      fill: #e2e8f0 !important;
+    }
+
+    html.dark-mode .ql-toolbar .ql-picker-options {
+      background-color: #1e293b !important;
+      border-color: #475569 !important;
+    }
+
+    html.dark-mode .modal-content,
+    html.dark-mode .modal-header,
+    html.dark-mode .modal-body,
+    html.dark-mode .modal-footer {
+      color: #e2e8f0;
+      border-color: #334155 !important;
+    }
+  </style>
+
 </head>
 
 
