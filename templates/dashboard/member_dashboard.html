@@ -178,6 +178,17 @@
     .member-booking-name {
         font-size: 0.63rem;
     }
+    /* Make Pay Now link readable in dark mode */
+    html.dark-mode .alert-danger a,
+    html.dark-mode .alert-danger a:visited {
+        color: #fca5a5 !important;
+        text-decoration: underline;
+        font-weight: 600;
+    }
+
+    html.dark-mode .alert-danger a:hover {
+        color: #ffffff !important;
+    }
     
     /* Make calendar List view readable on hover */
     #memberCalendar .fc-list {
