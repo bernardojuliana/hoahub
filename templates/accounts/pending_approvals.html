@@ -497,38 +497,48 @@
 
                       <!-- Suspend -->
                       <li>
-                        <form method="post"
-                              action="{% url 'accounts:suspend_user' member.id %}">
-                          {% csrf_token %}
-
-                          <button
-                            type="submit"
-                            class="dropdown-item text-warning">
-                            <i class="bi bi-slash-circle me-2"></i>
-                            Suspend Account
-                          </button>
-                        </form>
-                      </li>
+                    <button
+                      type="button"
+                      class="dropdown-item text-warning"
+                      data-bs-toggle="modal"
+                      data-bs-target="#suspendUserModal{{ member.id }}">
+                      <i class="bi bi-slash-circle me-2"></i>
+                      Suspend Account
+                    </button>
+                  </li>
 
                     {% else %}
 
                       <!-- Activate -->
                       <li>
-                        <form method="post"
-                              action="{% url 'accounts:unsuspend_user' member.id %}">
-                          {% csrf_token %}
-
-                          <button
-                            type="submit"
-                            class="dropdown-item text-success">
-                            <i class="bi bi-check-circle me-2"></i>
-                            Activate Account
-                          </button>
-                        </form>
+                        <button
+                          type="button"
+                          class="dropdown-item text-success"
+                          data-bs-toggle="modal"
+                          data-bs-target="#reactivateUserModal{{ member.id }}">
+                          <i class="bi bi-check-circle me-2"></i>
+                          Reactivate Account
+                        </button>
                       </li>
 
                     {% endif %}
 
+                  {% endif %}
+
+                  {% if member.role != 'ADMIN' %}
+                    <li>
+                      <hr class="dropdown-divider">
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        class="dropdown-item text-danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#deleteUserModal{{ member.id }}">
+                        <i class="bi bi-trash3 me-2"></i>
+                        Delete Account
+                      </button>
+                    </li>
                   {% endif %}
 
                 {% endif %}
@@ -552,6 +562,122 @@
 </div>
 
   </div>
+
+  <!-- Bootstrap confirmation modals for account actions -->
+  {% for member in all_users %}
+    {% if member.role != 'ADMIN' %}
+      {% if not member.is_deleted %}
+        {% if member.is_active %}
+          <div class="modal fade" id="suspendUserModal{{ member.id }}" tabindex="-1"
+               aria-labelledby="suspendUserModalLabel{{ member.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                  <h5 class="modal-title fw-bold" id="suspendUserModalLabel{{ member.id }}">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>Confirm Suspension
+                  </h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p>Are you sure you want to suspend this account?</p>
+                  <div class="rounded border p-3">
+                    <div class="text-muted small">Member</div>
+                    <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+                    <div class="text-muted small mt-2">Username</div>
+                    <div class="fw-semibold">{{ member.username }}</div>
+                  </div>
+                  <p class="text-warning small mt-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>This user will no longer be able to access their account until reactivated.
+                  </p>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <form method="post" action="{% url 'accounts:suspend_user' member.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning">
+                      <i class="bi bi-slash-circle me-1"></i>Yes, Suspend
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="modal fade" id="reactivateUserModal{{ member.id }}" tabindex="-1"
+               aria-labelledby="reactivateUserModalLabel{{ member.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 shadow">
+                <div class="modal-header">
+                  <h5 class="modal-title fw-bold" id="reactivateUserModalLabel{{ member.id }}">
+                    <i class="bi bi-check-circle text-success me-2"></i>Confirm Reactivation
+                  </h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p>Are you sure you want to reactivate this account?</p>
+                  <div class="rounded border p-3">
+                    <div class="text-muted small">Member</div>
+                    <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+                    <div class="text-muted small mt-2">Username</div>
+                    <div class="fw-semibold">{{ member.username }}</div>
+                  </div>
+                  <p class="text-success small mt-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i>This user will be able to access their account again.
+                  </p>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                  <form method="post" action="{% url 'accounts:unsuspend_user' member.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                      <i class="bi bi-check-circle me-1"></i>Yes, Reactivate
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endif %}
+
+      {% if not member.is_deleted %}
+        <div class="modal fade" id="deleteUserModal{{ member.id }}" tabindex="-1"
+             aria-labelledby="deleteUserModalLabel{{ member.id }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+              <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="deleteUserModalLabel{{ member.id }}">
+                  <i class="bi bi-trash3 text-danger me-2"></i>Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <p>Are you sure you want to delete this account?</p>
+                <div class="rounded border p-3">
+                  <div class="text-muted small">Member</div>
+                  <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+                  <div class="text-muted small mt-2">Username</div>
+                  <div class="fw-semibold">{{ member.username }}</div>
+                </div>
+                <p class="text-danger small mt-3 mb-0">
+                  <i class="bi bi-exclamation-triangle me-1"></i>This action may be irreversible depending on your account deletion logic.
+                </p>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'accounts:delete_user' member.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash3 me-1"></i>Yes, Delete
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+    {% endif %}
+  {% endfor %}
 
   <!-- Pagination -->
 
