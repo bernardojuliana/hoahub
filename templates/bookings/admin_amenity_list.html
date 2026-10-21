@@ -446,20 +446,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    window.addEventListener("message", function (event) {
-        if (event.origin !== window.location.origin) return;
-        if (!event.data || !event.data.type) return;
 
-        if (event.data.type === "amenity-cancel" || event.data.type === "amenity-success") {
-            if (editModal) {
-                bootstrap.Modal.getOrCreateInstance(editModal).hide();
-            }
-
-            if (event.data.type === "amenity-success") {
-                setTimeout(function () { window.location.reload(); }, 300);
-            }
-        }
-    });
 });
 </script>
 

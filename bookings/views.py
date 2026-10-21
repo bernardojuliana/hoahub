@@ -1204,6 +1204,7 @@ def admin_amenity_add(request):
 # ADMIN — EDIT AMENITY
 # ------------------------------------------------------------
 
+
 @xframe_options_sameorigin
 @admin_required
 def admin_amenity_edit(request, amenity_id):
@@ -1219,7 +1220,7 @@ def admin_amenity_edit(request, amenity_id):
         )
 
         if form.is_valid():
-            form.save()
+            amenity = form.save()
 
             messages.success(
                 request,
@@ -1243,6 +1244,10 @@ def admin_amenity_edit(request, amenity_id):
                 )
 
             return redirect('bookings:admin_amenity_list')
+
+        else:
+            print("AMENITY FORM ERRORS:", form.errors)
+
     else:
         form = AmenityForm(instance=amenity)
 
@@ -1259,6 +1264,7 @@ def admin_amenity_edit(request, amenity_id):
             ),
         }
     )
+
 
 # ------------------------------------------------------------
 # ADMIN — ADD BLOCKED SCHEDULE
