@@ -1020,7 +1020,7 @@ def booking_cancel(request, booking_id):
                         # ------------------------------------------------------------
 
             booking_description = (
-                f"facility booking: "
+                f"Facility booking: "
                 f"{booking.amenity.name} "
                 f"on "
                 f"{booking.booking_date} "

@@ -142,8 +142,26 @@
       border-color: rgba(255, 255, 255, 0.72);
     }
 
-    .auth-form-inner .form-control::placeholder {
-      color: #6b7280;
+    .auth-form-inner .form-control::placeholder,
+    .auth-form-inner .form-select option {
+      color: #596579;
+      opacity: 1;
+    }
+
+    /* Improve contrast for document upload and browser-native file input text. */
+    .auth-form-inner input[type="file"].form-control,
+    .auth-form-inner input[type="file"] {
+      color: #202938 !important;
+      background-color: #fff !important;
+    }
+
+    .auth-form-inner input[type="file"]::file-selector-button {
+      color: #202938;
+      background-color: #e9edf3;
+      border: 0;
+      border-right: 1px solid #cbd5e1;
+      margin: -0.4rem 0.55rem -0.4rem -0.55rem;
+      padding: 0.4rem 0.65rem;
     }
 
     .auth-form-inner .tenant-details,
@@ -157,7 +175,58 @@
     .auth-form-inner .tenant-details .form-text,
     .auth-form-inner #pwd-strength-wrap,
     .auth-form-inner #pwd-strength-wrap span {
-      color: #374151 !important;
+      color: #263244 !important;
+    }
+
+    .auth-form-inner #pwd-strength-wrap .text-danger {
+      color: #b42318 !important;
+    }
+
+    .auth-form-inner #pwd-strength-wrap .text-success {
+      color: #157347 !important;
+    }
+
+    /* Ensure password visibility buttons remain clear on the light input fields. */
+    .auth-form-inner .input-group .btn-outline-secondary {
+      color: #263244 !important;
+      background-color: #eef1f5 !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    .auth-form-inner .input-group .btn-outline-secondary:hover,
+    .auth-form-inner .input-group .btn-outline-secondary:focus {
+      color: #111827 !important;
+      background-color: #dfe5ec !important;
+      border-color: #aab4c2 !important;
+    }
+
+    /* Keep every label and helper text readable inside the light tenant-details card.
+       The general registration styles use white labels for the dark outer card. */
+    .auth-form-inner .tenant-details,
+    .auth-form-inner .tenant-details label,
+    .auth-form-inner .tenant-details .form-label,
+    .auth-form-inner .tenant-details .small,
+    .auth-form-inner .tenant-details .fw-bold,
+    .auth-form-inner .tenant-details .form-text,
+    .auth-form-inner .tenant-details .text-muted {
+      color: #263244 !important;
+    }
+
+    .auth-form-inner .tenant-details .form-label {
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .auth-form-inner .tenant-details .form-control,
+    .auth-form-inner .tenant-details .form-select {
+      color: #202938 !important;
+      background-color: #fff !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    .auth-form-inner .tenant-details .form-control::placeholder {
+      color: #667085 !important;
+      opacity: 1;
     }
 
     .auth-form-inner .form-check-input {
