@@ -239,6 +239,121 @@ body.dark-mode #confirmCancelAnnouncementModal .btn-close {
 }
 </style>
 
+<!-- Strong, explicit contrast rules for the announcement create/edit forms -->
+<style>
+/* Support both theme attributes and the site's body.dark-mode toggle. */
+html[data-bs-theme="dark"] #postAnnouncementModal .modal-content,
+body[data-bs-theme="dark"] #postAnnouncementModal .modal-content,
+body.dark-mode #postAnnouncementModal .modal-content,
+html[data-bs-theme="dark"] .edit-announcement-modal .modal-content,
+body[data-bs-theme="dark"] .edit-announcement-modal .modal-content,
+body.dark-mode .edit-announcement-modal .modal-content {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+}
+
+html[data-bs-theme="dark"] #postAnnouncementModal .modal-title,
+body[data-bs-theme="dark"] #postAnnouncementModal .modal-title,
+body.dark-mode #postAnnouncementModal .modal-title,
+html[data-bs-theme="dark"] #postAnnouncementModal label,
+body[data-bs-theme="dark"] #postAnnouncementModal label,
+body.dark-mode #postAnnouncementModal label,
+html[data-bs-theme="dark"] .edit-announcement-modal .modal-title,
+body[data-bs-theme="dark"] .edit-announcement-modal .modal-title,
+body.dark-mode .edit-announcement-modal .modal-title,
+html[data-bs-theme="dark"] .edit-announcement-modal label,
+body[data-bs-theme="dark"] .edit-announcement-modal label,
+body.dark-mode .edit-announcement-modal label {
+  color: #f8fafc !important;
+  opacity: 1 !important;
+}
+
+html[data-bs-theme="dark"] #postAnnouncementModal .form-text,
+html[data-bs-theme="dark"] #postAnnouncementModal .text-muted,
+body[data-bs-theme="dark"] #postAnnouncementModal .form-text,
+body[data-bs-theme="dark"] #postAnnouncementModal .text-muted,
+body.dark-mode #postAnnouncementModal .form-text,
+body.dark-mode #postAnnouncementModal .text-muted,
+html[data-bs-theme="dark"] .edit-announcement-modal .form-text,
+html[data-bs-theme="dark"] .edit-announcement-modal .text-muted,
+body[data-bs-theme="dark"] .edit-announcement-modal .form-text,
+body[data-bs-theme="dark"] .edit-announcement-modal .text-muted,
+body.dark-mode .edit-announcement-modal .form-text,
+body.dark-mode .edit-announcement-modal .text-muted {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+html[data-bs-theme="dark"] #postAnnouncementModal .form-control,
+html[data-bs-theme="dark"] #postAnnouncementModal .form-select,
+body[data-bs-theme="dark"] #postAnnouncementModal .form-control,
+body[data-bs-theme="dark"] #postAnnouncementModal .form-select,
+body.dark-mode #postAnnouncementModal .form-control,
+body.dark-mode #postAnnouncementModal .form-select,
+html[data-bs-theme="dark"] .edit-announcement-modal .form-control,
+html[data-bs-theme="dark"] .edit-announcement-modal .form-select,
+body[data-bs-theme="dark"] .edit-announcement-modal .form-control,
+body[data-bs-theme="dark"] .edit-announcement-modal .form-select,
+body.dark-mode .edit-announcement-modal .form-control,
+body.dark-mode .edit-announcement-modal .form-select {
+  color: #f8fafc !important;
+  background-color: #0f172a !important;
+  border-color: #64748b !important;
+  opacity: 1 !important;
+}
+
+html[data-bs-theme="dark"] #postAnnouncementModal input::placeholder,
+body[data-bs-theme="dark"] #postAnnouncementModal input::placeholder,
+body.dark-mode #postAnnouncementModal input::placeholder,
+html[data-bs-theme="dark"] .edit-announcement-modal input::placeholder,
+body[data-bs-theme="dark"] .edit-announcement-modal input::placeholder,
+body.dark-mode .edit-announcement-modal input::placeholder {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+
+/* Quill editor intentionally stays white so typed announcement text is clear. */
+#postAnnouncementModal .ql-toolbar.ql-snow,
+.edit-announcement-modal .ql-toolbar.ql-snow {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+#postAnnouncementModal .ql-container.ql-snow,
+.edit-announcement-modal .ql-container.ql-snow {
+  border-color: #cbd5e1 !important;
+}
+#postAnnouncementModal .ql-editor,
+.edit-announcement-modal .ql-editor {
+  color: #111827 !important;
+  background: #ffffff !important;
+}
+#postAnnouncementModal .ql-editor.ql-blank::before,
+.edit-announcement-modal .ql-editor.ql-blank::before {
+  color: #6b7280 !important;
+}
+#postAnnouncementModal .ql-snow .ql-stroke,
+.edit-announcement-modal .ql-snow .ql-stroke {
+  stroke: #1f2937 !important;
+}
+#postAnnouncementModal .ql-snow .ql-fill,
+.edit-announcement-modal .ql-snow .ql-fill {
+  fill: #1f2937 !important;
+}
+#postAnnouncementModal .ql-snow .ql-picker,
+#postAnnouncementModal .ql-snow .ql-picker-label,
+#postAnnouncementModal .ql-snow .ql-picker-item,
+.edit-announcement-modal .ql-snow .ql-picker,
+.edit-announcement-modal .ql-snow .ql-picker-label,
+.edit-announcement-modal .ql-snow .ql-picker-item {
+  color: #1f2937 !important;
+}
+#postAnnouncementModal .ql-snow .ql-picker-options,
+.edit-announcement-modal .ql-snow .ql-picker-options {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+</style>
+
 
 
 <!-- PAGE HEADER -->
