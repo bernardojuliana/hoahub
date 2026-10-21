@@ -1070,6 +1070,114 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 {% endif %}
 
+<!-- Dark-mode Quill editor: match the modal instead of showing a bright white canvas -->
+<style>
+/* Cover the theme class/attribute variants used by Bootstrap and the site. */
+html.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
+body.dark-mode #postAnnouncementModal .ql-toolbar.ql-snow,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-toolbar.ql-snow,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-toolbar.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow,
+body.dark-mode .edit-announcement-modal .ql-toolbar.ql-snow,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-toolbar.ql-snow,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-toolbar.ql-snow {
+  background: #273449 !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-container.ql-snow,
+body.dark-mode #postAnnouncementModal .ql-container.ql-snow,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-container.ql-snow,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-container.ql-snow,
+html.dark-mode .edit-announcement-modal .ql-container.ql-snow,
+body.dark-mode .edit-announcement-modal .ql-container.ql-snow,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-container.ql-snow,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-container.ql-snow {
+  background: #0f172a !important;
+  border-color: #64748b !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor,
+html.dark-mode #postAnnouncementModal .ql-editor p,
+body.dark-mode #postAnnouncementModal .ql-editor,
+body.dark-mode #postAnnouncementModal .ql-editor p,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-editor,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-editor p,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-editor,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-editor p,
+html.dark-mode .edit-announcement-modal .ql-editor,
+html.dark-mode .edit-announcement-modal .ql-editor p,
+body.dark-mode .edit-announcement-modal .ql-editor,
+body.dark-mode .edit-announcement-modal .ql-editor p,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-editor,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-editor p,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-editor,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-editor p {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  caret-color: #f8fafc !important;
+}
+html.dark-mode #postAnnouncementModal .ql-editor.ql-blank::before,
+body.dark-mode #postAnnouncementModal .ql-editor.ql-blank::before,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-editor.ql-blank::before,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-editor.ql-blank::before,
+html.dark-mode .edit-announcement-modal .ql-editor.ql-blank::before,
+body.dark-mode .edit-announcement-modal .ql-editor.ql-blank::before,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-editor.ql-blank::before,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-editor.ql-blank::before {
+  color: #94a3b8 !important;
+}
+html.dark-mode #postAnnouncementModal .ql-snow .ql-stroke,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-stroke,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-stroke,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-stroke,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-stroke,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-stroke,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-stroke,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-stroke { stroke: #e2e8f0 !important; }
+html.dark-mode #postAnnouncementModal .ql-snow .ql-fill,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-fill,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-fill,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-fill,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-fill,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-fill,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-fill,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-fill { fill: #e2e8f0 !important; }
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-label,
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-item,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-picker,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-picker-label,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-picker-item,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-label,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-item,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-label,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-item,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-label,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-item,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-picker,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-picker-label,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-picker-item,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-label,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-item,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-label,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-item { color: #f8fafc !important; }
+html.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options,
+body.dark-mode #postAnnouncementModal .ql-snow .ql-picker-options,
+html[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-options,
+body[data-bs-theme="dark"] #postAnnouncementModal .ql-snow .ql-picker-options,
+html.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options,
+body.dark-mode .edit-announcement-modal .ql-snow .ql-picker-options,
+html[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-options,
+body[data-bs-theme="dark"] .edit-announcement-modal .ql-snow .ql-picker-options {
+  background: #1e293b !important;
+  border-color: #64748b !important;
+}
+</style>
+
 <!-- PAGINATION -->
 {% include "partials/pagination.html" with page_obj=page_obj %}
 
