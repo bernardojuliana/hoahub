@@ -205,10 +205,16 @@ class AmenityForm(forms.ModelForm):
             if saved_time:
                 self.initial[field_name] = saved_time.strftime('%H:%M:%S')
                         
+    
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
 
-        if photo and hasattr(photo, 'name'):
+        # Keep the existing photo if no new file was uploaded.
+        if not photo:
+            return self.instance.photo
+
+        # Validate only newly uploaded files.
+        if hasattr(photo, 'name'):
             ext = os.path.splitext(photo.name)[1].lower()
 
             if ext not in ALLOWED_IMAGE_EXTENSIONS:
@@ -222,7 +228,6 @@ class AmenityForm(forms.ModelForm):
                 )
 
         return photo
-
 
 # ============================================================
 # BOOKING FORM
