@@ -97,4 +97,5 @@ urlpatterns = [
     path('approvals/delete/<int:user_id>/',     views.delete_user_view,       name='delete_user'),
     path('approvals/detail/<int:user_id>/',              views.user_detail_view,          name='user_detail'),
     path('approvals/reset-password/<int:user_id>/',      views.admin_reset_password_view, name='admin_reset_password'),
+    path('send-email-otp/',                     views.send_email_otp_view,    name='send_email_otp'),
 ]

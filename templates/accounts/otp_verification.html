@@ -192,12 +192,17 @@
         </h4>
 
         <p class="text-muted small mb-0">
-          We sent a one-time password to
+          Enter the one-time password sent to
         </p>
 
         <p class="fw-semibold mb-0">
           {{ masked_phone }}
         </p>
+        {% if masked_email %}
+          <p class="small text-muted mb-0 mt-1">
+            Email backup: {{ masked_email }}
+          </p>
+        {% endif %}
 
       </div>
 
@@ -273,7 +278,7 @@
       </form>
 
 
-      <!-- Resend -->
+      <!-- Resend SMS or switch to email OTP -->
 
       <div class="text-center">
 
@@ -281,25 +286,23 @@
           Didn't receive the code?
         </p>
 
-        <form
-          method="post"
-          action="{% url 'accounts:resend_otp' %}"
-        >
-
+        <form method="post" action="{% url 'accounts:resend_otp' %}" class="mb-1">
           {% csrf_token %}
-
-          <button
-            type="submit"
-            class="btn btn-link btn-sm text-decoration-none"
-          >
-
+          <button type="submit" class="btn btn-link btn-sm text-decoration-none">
             <i class="bi bi-arrow-clockwise me-1"></i>
-
-            Resend OTP
-
+            Send OTP via SMS
           </button>
-
         </form>
+
+        {% if masked_email %}
+          <form method="post" action="{% url 'accounts:send_email_otp' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-light btn-sm mt-1">
+              <i class="bi bi-envelope me-1"></i>
+              Send OTP via Email
+            </button>
+          </form>
+        {% endif %}
 
       </div>
 

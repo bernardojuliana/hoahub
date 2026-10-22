@@ -21,6 +21,7 @@ import requests
 import math
 import time
 import hashlib
+import secrets
 import logging
 from django.conf import settings
 from django.shortcuts import render, redirect, get_object_or_404
@@ -525,6 +526,106 @@ def send_login_otp(request, user):
 
         return False, "An unexpected error occurred while sending OTP."
             
+def mask_email(email):
+    """Mask an email address before showing it on the OTP page."""
+    email = (email or "").strip()
+    if "@" not in email:
+        return ""
+    local, domain = email.split("@", 1)
+    if not local:
+        return f"***@{domain}"
+    visible = local[0]
+    return f"{visible}{'*' * min(max(len(local) - 1, 3), 8)}@{domain}"
+
+
+def send_login_email_otp(request, user):
+    """
+    Send a separate 6-digit login OTP to the user's registered email.
+    Only the OTP hash is stored in the session.
+    """
+    if not user.email:
+        return False, "No email address is registered on your account."
+
+    otp_code = f"{secrets.randbelow(1_000_000):06d}"
+    subject = "DNV4 HOA — Login verification code"
+    message = (
+        f"Hello {user.get_full_name() or user.username},\n\n"
+        f"Your DNV4 HOA login verification code is: {otp_code}\n\n"
+        "This code expires in 5 minutes. Do not share this code with anyone.\n\n"
+        "If you did not try to log in, you can ignore this email."
+    )
+
+    try:
+        sent_count = send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+        if sent_count != 1:
+            logger.error("Email OTP was not accepted by the configured email backend.")
+            return False, "We could not send the email OTP. Please try again."
+
+        request.session["login_otp_user_id"] = user.pk
+        request.session["login_otp_hash"] = hashlib.sha256(
+            otp_code.encode("utf-8")
+        ).hexdigest()
+        request.session["login_otp_expires"] = time.time() + 300
+        request.session["login_otp_sent_at"] = time.time()
+        request.session["login_otp_channel"] = "email"
+        request.session.modified = True
+        return True, None
+
+    except Exception:
+        logger.exception("Failed to send login OTP email.")
+        return False, "We could not send the email OTP. Please try again."
+
+
+def send_email_otp_view(request):
+    """Allow the user in the current OTP flow to choose email delivery."""
+    if request.user.is_authenticated:
+        return redirect("dashboard:home")
+
+    if request.method != "POST":
+        return redirect("accounts:verify_otp")
+
+    user_id = request.session.get("login_otp_user_id")
+    if not user_id:
+        messages.error(request, "Your OTP session has expired. Please log in again.")
+        return redirect("accounts:login")
+
+    # Keep the email fallback limited to an account that passed password checks.
+    user = get_object_or_404(
+        CustomUser,
+        pk=user_id,
+        is_approved=True,
+        is_active=True,
+        is_deleted=False,
+    )
+
+    last_sent = request.session.get("login_email_otp_sent_at")
+    if last_sent:
+        elapsed = time.time() - float(last_sent)
+        if elapsed < 60:
+            remaining = int(60 - elapsed)
+            messages.warning(
+                request,
+                f"Please wait {remaining} second(s) before requesting another email OTP.",
+            )
+            return redirect("accounts:verify_otp")
+
+    otp_sent, otp_error = send_login_email_otp(request, user)
+    if not otp_sent:
+        messages.error(request, otp_error or "Unable to send email OTP.")
+        return redirect("accounts:verify_otp")
+
+    request.session["login_email_otp_sent_at"] = time.time()
+    request.session.modified = True
+    messages.success(request, f"An OTP has been sent to your registered email ({mask_email(user.email)}).")
+    return redirect("accounts:verify_otp")
+
+
 def mask_phone(phone):
     """
     Example:
@@ -613,6 +714,7 @@ def verify_otp_view(request):
                     'masked_phone': mask_phone(
                         user.contact_number
                     ),
+                    'masked_email': mask_email(user.email),
                 }
             )
 
@@ -660,6 +762,7 @@ def verify_otp_view(request):
             'masked_phone': mask_phone(
                 user.contact_number
             ),
+            'masked_email': mask_email(user.email),
         }
     )
     
