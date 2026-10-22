@@ -180,7 +180,7 @@ class RegistrationForm(UserCreationForm):
     )
 
     lot_size_sqm = forms.DecimalField(
-        max_digits=10,
+        max_digits=6,
         decimal_places=2,
         required=True,
         widget=forms.NumberInput(attrs={
