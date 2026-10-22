@@ -468,7 +468,7 @@ class ProfileEditForm(forms.ModelForm):
     )
 
     lot_size_sqm = forms.DecimalField(
-        max_digits=10,
+        max_digits=6,
         decimal_places=2,
         required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'})
