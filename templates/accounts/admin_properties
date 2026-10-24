@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Manage Properties | HOA Hub{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h3 mb-1">Manage Properties</h1>
+      <p class="text-muted mb-0">View registered properties and manage ownership transfers.</p>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header"><h2 class="h5 mb-0">Add Property</h2></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'accounts:admin_property_add' %}">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="homeowner" class="form-label">Homeowner <span class="text-danger">*</span></label>
+            <select class="form-select" id="homeowner" name="homeowner" required>
+              <option value="">Select homeowner</option>
+              {% for owner in homeowners %}
+                {% if owner.is_approved and owner.is_active %}
+                  <option value="{{ owner.pk }}">{{ owner.get_full_name|default:owner.username }} ({{ owner.username }})</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="block" class="form-label">Block <span class="text-danger">*</span></label>
+            <input class="form-control" id="block" name="block" maxlength="50" required>
+          </div>
+          <div class="col-md-3">
+            <label for="lot" class="form-label">Lot <span class="text-danger">*</span></label>
+            <input class="form-control" id="lot" name="lot" maxlength="50" required>
+          </div>
+          <div class="col-md-4">
+            <label for="street" class="form-label">Street</label>
+            <input class="form-control" id="street" name="street" maxlength="100">
+          </div>
+          <div class="col-md-4">
+            <label for="lot_size_sqm" class="form-label">Lot Area (sqm) <span class="text-danger">*</span></label>
+            <input class="form-control" type="number" id="lot_size_sqm" name="lot_size_sqm" min="0.01" step="0.01" required>
+          </div>
+          <div class="col-md-4">
+            <label for="address" class="form-label">Address</label>
+            <input class="form-control" id="address" name="address" maxlength="255">
+          </div>
+          <div class="col-12"><button class="btn btn-primary" type="submit">Add Property</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="h5 mb-0">Registered Properties</h2>
+      <span class="badge text-bg-secondary">{{ properties|length }} total</span>
+    </div>
+    <div class="card-body">
+      {% if properties %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Property</th><th>Lot Area</th><th>Current Homeowner</th><th>Status</th><th style="min-width: 290px;">Transfer Ownership</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for property in properties %}
+            <tr>
+              <td>
+                <strong>Block {{ property.block }}, Lot {{ property.lot }}</strong>
+                {% if property.street %}<div class="small text-muted">{{ property.street }}</div>{% endif %}
+                {% if property.address %}<div class="small text-muted">{{ property.address }}</div>{% endif %}
+              </td>
+              <td>{{ property.lot_size_sqm }} sqm</td>
+              <td>
+                {{ property.homeowner.get_full_name|default:property.homeowner.username }}
+                <div class="small text-muted">{{ property.homeowner.username }}</div>
+              </td>
+              <td>
+                {% if property.is_active %}<span class="badge text-bg-success">Approved</span>
+                {% else %}<span class="badge text-bg-warning">Pending approval</span>{% endif %}
+              </td>
+              <td>
+                {% if property.is_active %}
+                <form method="post" action="{% url 'accounts:admin_property_transfer' property.pk %}" class="d-flex flex-column gap-2">
+                  {% csrf_token %}
+                  <select class="form-select form-select-sm" name="new_homeowner" aria-label="New homeowner" required>
+                    <option value="">Select new homeowner</option>
+                    {% for owner in homeowners %}
+                      {% if owner.is_approved and owner.is_active and owner.pk != property.homeowner_id %}
+                        <option value="{{ owner.pk }}">{{ owner.get_full_name|default:owner.username }} ({{ owner.username }})</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                  <input class="form-control form-control-sm" name="notes" maxlength="1000" placeholder="Transfer notes (optional)">
+                  <button class="btn btn-outline-primary btn-sm" type="submit" onclick="return confirm('Transfer this property to the selected homeowner? This action will be recorded in transfer history.');">Transfer Property</button>
+                </form>
+                {% else %}
+                  <span class="text-muted small">Approve the property before transferring it.</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="text-center text-muted py-4">No properties have been registered yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -40,7 +40,7 @@ from django.core import signing
 from django.template.loader import render_to_string
 from django.urls import reverse
 
-from .models import CustomUser, UserRole, PendingRegistration, Property
+from .models import CustomUser, UserRole, PendingRegistration, Property, PropertyTransferRecord
 from decimal import Decimal, InvalidOperation
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 from community.services import notify_admins, notify_user
@@ -1985,3 +1985,65 @@ def admin_property_add_view(request):
     )
     return redirect("accounts:admin_properties")
 
+
+
+@admin_required
+def admin_property_transfer_view(request, property_id):
+    """Transfer an existing property to another approved homeowner and preserve history."""
+    if request.method != "POST":
+        return redirect("accounts:admin_properties")
+
+    with transaction.atomic():
+        property_obj = get_object_or_404(
+            Property.objects.select_for_update().select_related("homeowner"),
+            pk=property_id,
+        )
+        new_homeowner_id = request.POST.get("new_homeowner", "").strip()
+        notes = request.POST.get("notes", "").strip()
+        new_homeowner = get_object_or_404(
+            CustomUser,
+            pk=new_homeowner_id,
+            role=UserRole.HOMEOWNER,
+            is_approved=True,
+            is_active=True,
+            is_deleted=False,
+        )
+
+        previous_homeowner = property_obj.homeowner
+        if previous_homeowner.pk == new_homeowner.pk:
+            messages.error(request, "This property already belongs to the selected homeowner.")
+            return redirect("accounts:admin_properties")
+
+        PropertyTransferRecord.objects.create(
+            property=property_obj,
+            previous_homeowner=previous_homeowner,
+            new_homeowner=new_homeowner,
+            transferred_by=request.user,
+            notes=notes,
+        )
+
+        property_obj.homeowner = new_homeowner
+        property_obj.save(update_fields=["homeowner"])
+
+    try:
+        notify_user(
+            previous_homeowner,
+            "Property ownership transferred",
+            f"Block {property_obj.block}, Lot {property_obj.lot} is no longer assigned to your account. Contact the HOA admin if this is unexpected.",
+            reverse("accounts:profile"),
+        )
+        notify_user(
+            new_homeowner,
+            "Property ownership transferred",
+            f"Block {property_obj.block}, Lot {property_obj.lot} has been assigned to your account by the HOA admin.",
+            reverse("accounts:profile"),
+        )
+    except Exception:
+        logger.exception("Property transfer saved, but a notification could not be sent.")
+
+    messages.success(
+        request,
+        f"Block {property_obj.block}, Lot {property_obj.lot} transferred to "
+        f"{new_homeowner.get_full_name() or new_homeowner.username}.",
+    )
+    return redirect("accounts:admin_properties")

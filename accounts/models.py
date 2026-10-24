@@ -211,6 +211,42 @@ class Property(models.Model):
     def __str__(self):
         return f'Block {self.block}, Lot {self.lot} — {self.homeowner.username}'
     
+
+class PropertyTransferRecord(models.Model):
+    """Audit trail for administrator-approved property ownership transfers."""
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.PROTECT,
+        related_name="transfer_history",
+    )
+    previous_homeowner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_out",
+    )
+    new_homeowner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_in",
+    )
+    transferred_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_processed",
+    )
+    transferred_at = models.DateTimeField(auto_now_add=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-transferred_at"]
+
+    def __str__(self):
+        return (
+            f"Property {self.property_id}: "
+            f"{self.previous_homeowner_id} -> {self.new_homeowner_id}"
+        )
+
+
 class PendingRegistration(models.Model):
     """
     Temporary registration data.
