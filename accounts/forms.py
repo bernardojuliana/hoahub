@@ -12,7 +12,7 @@ Forms defined here:
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, SetPasswordForm
-from .models import CustomUser, UserRole
+from .models import CustomUser, UserRole, PendingRegistration
 
 import os 
 import re
@@ -301,9 +301,33 @@ class RegistrationForm(UserCreationForm):
         lot = cleaned_data.get('lot', '').strip()
         street = cleaned_data.get('street', '').strip()
 
-        if block and lot and street:
-            cleaned_data['address'] = f"Block {block}, Lot {lot}, {street}"
+        if (
+            role == UserRole.HOMEOWNER
+            and block
+            and lot
+            and street
+        ):
+            existing_homeowner = CustomUser.objects.filter(
+                role=UserRole.HOMEOWNER,
+                block__iexact=block,
+                lot__iexact=lot,
+                street__iexact=street,
+                is_deleted=False,
+            ).exists()
 
+            pending_homeowner = PendingRegistration.objects.filter(
+                role=UserRole.HOMEOWNER,
+                block__iexact=block,
+                lot__iexact=lot,
+                street__iexact=street,
+            ).exists()
+
+            if existing_homeowner or pending_homeowner:
+                self.add_error(
+                    'lot',
+                    'A homeowner account already exists or is '
+                    'pending registration for this address.'
+                )
         if role == UserRole.TENANT:
             linked_homeowner = cleaned_data.get('linked_homeowner')
             landlord_name = cleaned_data.get('landlord_name', '').strip()
@@ -433,6 +457,8 @@ class RegistrationForm(UserCreationForm):
             )
 
         return email
+    
+
 
 # --- SECTION: Profile Edit Form ---
 # Purpose: Let members update their own profile information.
