@@ -512,22 +512,36 @@
           {% endif %}
         </div>
 
-        <div class="row mb-3">
-          <div class="col-md-4">
-            <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
-            {{ form.block }}
-            {% if form.block.errors %}<div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>{% endif %}
-          </div>
-          <div class="col-md-4">
-            <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
-            {{ form.lot }}
-            {% if form.lot.errors %}<div class="text-danger small mt-1">{{ form.lot.errors.0 }}</div>{% endif %}
-          </div>
+        
+<div class="row mb-3">
+  <div class="col-md-4">
+    <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
+    {{ form.block }}
+    {% if form.block.errors %}
+      <div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-4">
+    <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+    {{ form.lot }}
+  </div>
+
           <div class="col-md-4">
             <label class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
             {{ form.street }}
-            {% if form.street.errors %}<div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>{% endif %}
+            {% if form.street.errors %}
+              <div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>
+            {% endif %}
           </div>
+
+          {% if form.lot.errors %}
+            <div class="col-12 mt-2">
+              <div class="text-danger small">
+                {{ form.lot.errors.0 }}
+              </div>
+            </div>
+          {% endif %}
         </div>
 
         <div class="tenant-details border rounded p-3 mb-3 bg-light">

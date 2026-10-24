@@ -162,7 +162,7 @@ class RegistrationForm(UserCreationForm):
 
     STREET_CHOICES = [
         ('', 'Select Street'),
-        ('Fuschia St', 'Fuschia St'),
+        ('Fuchsia St', 'Fuchsia St'),
         ('Lobella St', 'Lobella St'),
         ('Aster St', 'Aster St'),
         ('Lupinos St', 'Lupinos St'),
@@ -328,25 +328,39 @@ class RegistrationForm(UserCreationForm):
                     'A homeowner account already exists or is '
                     'pending registration for this address.'
                 )
+        
         if role == UserRole.TENANT:
             linked_homeowner = cleaned_data.get('linked_homeowner')
-            landlord_name = cleaned_data.get('landlord_name', '').strip()
-            landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
-            landlord_address = cleaned_data.get('landlord_address', '').strip()
+
             if not linked_homeowner:
-                missing = []
-                if not landlord_name:
-                    missing.append('landlord/homeowner name')
-                if not landlord_contact:
-                    missing.append('landlord contact number')
-                if not landlord_address:
-                    missing.append('landlord/homeowner address')
-                if missing:
-                    raise forms.ValidationError(
-                        "Tenant registrations must choose an existing homeowner or enter "
-                        + ", ".join(missing)
-                        + "."
+                self.add_error(
+                    'linked_homeowner',
+                    'Please select an existing homeowner.'
+                )
+            else:
+                homeowner_block = (
+                    linked_homeowner.block or ''
+                ).strip().casefold()
+
+                homeowner_lot = (
+                    linked_homeowner.lot or ''
+                ).strip().casefold()
+
+                homeowner_street = (
+                    linked_homeowner.street or ''
+                ).strip().casefold()
+
+                if (
+                    block.casefold() != homeowner_block
+                    or lot.casefold() != homeowner_lot
+                    or street.casefold() != homeowner_street
+                ):
+                    self.add_error(
+                        'lot',
+                        'Your Block, Lot, and Street must match '
+                        'the selected homeowner account.'
                     )
+
 
         landlord_contact = cleaned_data.get('landlord_contact_number', '').strip()
         if landlord_contact and not re.fullmatch(r'09\d{9}', landlord_contact):
