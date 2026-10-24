@@ -470,6 +470,18 @@
                     View Details
                   </a>
                 </li>
+                {% if member.role == 'HOMEOWNER' %}
+                  <!-- Manage homeowner properties -->
+                  <li>
+                    <a
+                      class="dropdown-item dark-mode-dropdown-item"
+                      href="{% url 'accounts:admin_properties' %}?homeowner_id={{ member.id }}">
+                      <i class="bi bi-houses me-2 text-success"></i>
+                      Manage Properties
+                    </a>
+                  </li>
+                {% endif %}
+
 
 
                 {% if not member.is_deleted %}

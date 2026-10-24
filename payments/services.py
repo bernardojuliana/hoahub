@@ -1,32 +1,34 @@
+
 from calendar import monthrange
 from datetime import date
 from decimal import Decimal
 
 from django.utils import timezone
 
-from accounts.models import CustomUser, UserRole
+from accounts.models import CustomUser, UserRole, Property
 from community.services import notify_user
 from .models import Due, DueType, PaymentSettings
 
 
-
 def member_has_debt(member):
     """Return True when the member has unpaid overdue dues."""
-    return Due.objects.filter(member=member, is_paid=False).exclude(
-        due_date__gte=timezone.localdate()
-    ).exists()
+    return Due.objects.filter(
+        member=member,
+        is_paid=False,
+    ).exclude(due_date__gte=timezone.localdate()).exists()
 
 
 def update_member_good_standing(member):
-    """
-    Keep the stored good-standing flag aligned with dues.
-    Tenants inherit risk from their linked homeowner because the account is tied
-    to that household/property.
-    """
+    """Keep good-standing status aligned with the member's overdue dues."""
     if not member or member.role == UserRole.ADMIN:
         return
 
-    in_good_standing = member.is_active and member.is_approved and not member_has_debt(member)
+    in_good_standing = (
+        member.is_active
+        and member.is_approved
+        and not member_has_debt(member)
+    )
+
     if member.role == UserRole.TENANT and member.linked_homeowner_id:
         homeowner = member.linked_homeowner
         in_good_standing = (
@@ -38,199 +40,187 @@ def update_member_good_standing(member):
 
     if member.is_in_good_standing != in_good_standing:
         member.is_in_good_standing = in_good_standing
-        member.save(update_fields=['is_in_good_standing'])
+        member.save(update_fields=["is_in_good_standing"])
 
 
 def refresh_good_standing_for_all_members():
     for member in CustomUser.objects.exclude(role=UserRole.ADMIN):
         update_member_good_standing(member)
 
+
+def _monthly_description(property_obj, period_label):
+    """Build a description that identifies the property and billing period."""
+    return (
+        f"Monthly dues for {period_label} "
+        f"(Block {property_obj.block}, Lot {property_obj.lot})"
+    )
+
+
 def generate_monthly_dues(*, billing_date=None):
-    """
-    Generate this month's household dues for approved homeowners.
-    Billing homeowners avoids charging both an owner and linked tenant
-    for the same property.
-    """
+    """Generate monthly dues for each active property of approved homeowners."""
     billing_date = billing_date or timezone.localdate()
     settings = PaymentSettings.get()
+    rate = settings.monthly_due_rate_per_sqm
 
-    if not settings.monthly_due_rate_per_sqm:
+    if not rate or rate <= 0:
         return 0, "Set the monthly due rate per sqm before generating dues."
 
-    # Use admin-configured due day.
-    # monthly_due_day is limited to 1-28 in the model, so it is always valid.
-    due_day = settings.monthly_due_day
-
+    due_day = min(
+        settings.monthly_due_day,
+        monthrange(billing_date.year, billing_date.month)[1],
+    )
     due_date = billing_date.replace(day=due_day)
-    period_label = billing_date.strftime('%B %Y')
+    period_label = billing_date.strftime("%B %Y")
     created = 0
 
-    members = CustomUser.objects.filter(
+    homeowners = CustomUser.objects.filter(
         role=UserRole.HOMEOWNER,
         is_approved=True,
         is_active=True,
-    )
+    ).prefetch_related("properties")
 
-    for member in members:
-        lot_size = member.lot_size_sqm or Decimal('0.00')
+    for homeowner in homeowners:
+        properties = homeowner.properties.filter(is_active=True)
 
-        if lot_size <= 0:
-            continue
+        for property_obj in properties:
+            lot_size = property_obj.lot_size_sqm or Decimal("0.00")
+            if lot_size <= 0:
+                continue
 
-        amount = lot_size * settings.monthly_due_rate_per_sqm
+            amount = (lot_size * rate).quantize(Decimal("0.01"))
+            description = _monthly_description(property_obj, period_label)
 
-        _, was_created = Due.objects.get_or_create(
-            member=member,
-            due_type=DueType.MONTHLY,
-            description=f"Monthly dues for {period_label}",
-            defaults={
-                'amount': amount,
-                'due_date': due_date,
-            },
-        )
-
-        if was_created:
-            created += 1
-
-            notify_user(
-                member,
-                "Monthly dues generated",
-                (
-                    f"Your monthly dues for {period_label} have been posted. "
-                    f"Amount: PHP {amount:,.2f}. "
-                    f"Due date: {due_date.strftime('%B %d, %Y')}."
-                ),
-                '/payments/',
+            _, was_created = Due.objects.get_or_create(
+                member=homeowner,
+                property=property_obj,
+                due_type=DueType.MONTHLY,
+                description=description,
+                defaults={
+                    "amount": amount,
+                    "due_date": due_date,
+                    "is_paid": False,
+                    "is_archived": False,
+                },
             )
 
-    refresh_good_standing_for_all_members()
+            if was_created:
+                created += 1
+                notify_user(
+                    homeowner,
+                    "Monthly dues generated",
+                    (
+                        f"Monthly dues for {period_label} have been posted.\n"
+                        f"Property: Block {property_obj.block}, "
+                        f"Lot {property_obj.lot}\n"
+                        f"Amount: PHP {amount:,.2f}\n"
+                        f"Due date: {due_date.strftime('%B %d, %Y')}."
+                    ),
+                    "/payments/",
+                )
 
+    refresh_good_standing_for_all_members()
     return created, f"Generated {created} monthly due(s) for {period_label}."
 
 
-
 def generate_future_monthly_dues_for_member(member, *, months=24):
-    """Ensure a homeowner has the next ``months`` monthly dues for advance payment.
-
-    This affects only the requested member and does not send notifications.
-    Existing records (including paid or archived records) are never overwritten.
-    """
+    """Create future monthly dues for each active property without overwriting existing dues."""
     if (
         not member
         or member.role != UserRole.HOMEOWNER
         or not member.is_approved
         or not member.is_active
+        or months <= 0
     ):
         return 0
 
     settings = PaymentSettings.get()
     rate = settings.monthly_due_rate_per_sqm
-    lot_size = member.lot_size_sqm or Decimal('0.00')
-    if not rate or lot_size <= 0 or months <= 0:
+
+    if not rate or rate <= 0:
         return 0
 
-    # Advance payment is limited to a maximum of 24 future monthly periods.
     months = min(int(months), 24)
-
     today = timezone.localdate()
-    periods = []
     year, month = today.year, today.month
-
-    for _ in range(months):
-        month += 1
-        if month > 12:
-            month = 1
-            year += 1
-
-        period_start = date(year, month, 1)
-        period_label = period_start.strftime('%B %Y')
-        due_day = min(settings.monthly_due_day, monthrange(year, month)[1])
-        due_date = date(year, month, due_day)
-        amount = (lot_size * rate).quantize(Decimal('0.01'))
-
-        periods.append({
-            'description': f"Monthly dues for {period_label}",
-            'amount': amount,
-            'due_date': due_date,
-        })
-
-    # Fetch existing periods in one query rather than one get_or_create per month.
-    descriptions = [period['description'] for period in periods]
-    existing_descriptions = set(
-        Due.objects.filter(
-            member=member,
-            due_type=DueType.MONTHLY,
-            description__in=descriptions,
-        ).values_list('description', flat=True)
-    )
-
     created = 0
-    for period in periods:
-        if period['description'] in existing_descriptions:
+
+    properties = member.properties.filter(is_active=True)
+
+    for property_obj in properties:
+        lot_size = property_obj.lot_size_sqm or Decimal("0.00")
+        if lot_size <= 0:
             continue
 
-        # Use create() rather than bulk_create() so normal model save behavior
-        # remains intact, while avoiding get_or_create() checks for every month.
-        Due.objects.create(
-            member=member,
-            due_type=DueType.MONTHLY,
-            description=period['description'],
-            amount=period['amount'],
-            due_date=period['due_date'],
-            is_paid=False,
-            is_archived=False,
-        )
-        created += 1
+        for _ in range(months):
+            month += 1
+            if month > 12:
+                month = 1
+                year += 1
+
+            period_start = date(year, month, 1)
+            period_label = period_start.strftime("%B %Y")
+            due_day = min(
+                settings.monthly_due_day,
+                monthrange(year, month)[1],
+            )
+            due_date = date(year, month, due_day)
+            amount = (lot_size * rate).quantize(Decimal("0.01"))
+            description = _monthly_description(property_obj, period_label)
+
+            _, was_created = Due.objects.get_or_create(
+                member=member,
+                property=property_obj,
+                due_type=DueType.MONTHLY,
+                description=description,
+                defaults={
+                    "amount": amount,
+                    "due_date": due_date,
+                    "is_paid": False,
+                    "is_archived": False,
+                },
+            )
+
+            if was_created:
+                created += 1
+
+        # Reset the calendar for the next property.
+        year, month = today.year, today.month
 
     return created
 
 
 def update_unpaid_monthly_dues():
-    """
-    Update existing unpaid monthly dues after the admin changes
-    the monthly rate or due date.
-
-    IMPORTANT:
-    - Only MONTHLY dues are affected.
-    - Only UNPAID dues are affected.
-    - PAID dues are never changed.
-    """
-
+    """Recalculate only unpaid monthly dues with a confirmed property link."""
     settings = PaymentSettings.get()
+    rate = settings.monthly_due_rate_per_sqm
+
+    if not rate or rate <= 0:
+        return 0
+
     updated_count = 0
 
-    unpaid_monthly_dues = (
-        Due.objects
-        .filter(
+    dues = (
+        Due.objects.filter(
             due_type=DueType.MONTHLY,
             is_paid=False,
+            property__isnull=False,
+            member__role=UserRole.HOMEOWNER,
         )
-        .select_related('member')
+        .select_related("member", "property")
     )
 
-    for due in unpaid_monthly_dues:
-        member = due.member
+    for due in dues:
+        property_obj = due.property
+        lot_size = property_obj.lot_size_sqm or Decimal("0.00")
 
-        # Only homeowner monthly dues should be recalculated.
-        if member.role != UserRole.HOMEOWNER:
+        if lot_size <= 0 or not property_obj.is_active:
             continue
 
-        lot_size = member.lot_size_sqm or Decimal('0.00')
-
-        if lot_size <= 0:
-            continue
-
-        new_amount = lot_size * settings.monthly_due_rate_per_sqm
-
-        # Keep the MONTH and YEAR of the existing monthly due.
-        # Only change the day according to Payment Settings.
-        max_day = monthrange(
-            due.due_date.year,
-            due.due_date.month
-        )[1]
-
-        due_day = min(settings.monthly_due_day, max_day)
-
+        new_amount = (lot_size * rate).quantize(Decimal("0.01"))
+        due_day = min(
+            settings.monthly_due_day,
+            monthrange(due.due_date.year, due.due_date.month)[1],
+        )
         new_due_date = due.due_date.replace(day=due_day)
 
         amount_changed = due.amount != new_amount
@@ -241,28 +231,20 @@ def update_unpaid_monthly_dues():
 
         due.amount = new_amount
         due.due_date = new_due_date
-
-        due.save(
-            update_fields=[
-                'amount',
-                'due_date',
-            ]
-        )
-
+        due.save(update_fields=["amount", "due_date"])
         updated_count += 1
 
         notify_user(
-            member,
+            due.member,
             "Monthly dues updated",
             (
-                f"Your monthly dues have been updated.\n\n"
+                "Your unpaid monthly dues have been updated.\n\n"
+                f"Property: Block {property_obj.block}, Lot {property_obj.lot}\n"
                 f"New amount: PHP {new_amount:,.2f}\n"
-                f"New due date: {new_due_date.strftime('%B %d, %Y')}\n\n"
-                f"This update applies to your unpaid monthly dues."
+                f"New due date: {new_due_date.strftime('%B %d, %Y')}"
             ),
-            '/payments/',
+            "/payments/",
         )
 
     refresh_good_standing_for_all_members()
-
     return updated_count

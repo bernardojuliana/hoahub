@@ -96,6 +96,11 @@ urlpatterns = [
     path('approvals/unsuspend/<int:user_id>/',  views.unsuspend_user_view,    name='unsuspend_user'),
     path('approvals/delete/<int:user_id>/',     views.delete_user_view,       name='delete_user'),
     path('approvals/detail/<int:user_id>/',              views.user_detail_view,          name='user_detail'),
+    path('approvals/properties/<int:property_id>/approve/', views.approve_property_view, name='approve_property'),
+    path('approvals/properties/<int:property_id>/reject/',  views.reject_property_view,  name='reject_property'),
+    path('profile/properties/add/', views.profile_view, name='add_property'),
     path('approvals/reset-password/<int:user_id>/',      views.admin_reset_password_view, name='admin_reset_password'),
     path('send-email-otp/',                     views.send_email_otp_view,    name='send_email_otp'),
+    path("admin/properties/",                   views.admin_properties_view,  name="admin_properties",),
+    path("admin/properties/add/",               views.admin_property_add_view,name="admin_property_add",),
 ]

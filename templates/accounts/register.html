@@ -345,6 +345,13 @@
       padding: 0.4rem 0.55rem !important;
     }
 
+        .property-card {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.28) !important;
+    }
+    .property-card .form-text { color: rgba(255,255,255,.78) !important; }
+    #addPropertyBtn { white-space: nowrap; }
+
     /* Keep terms modal readable and independently scrollable */
     @media (max-width: 400px) {
       body {
@@ -481,13 +488,6 @@
         </div>
 
         <div class="mb-3">
-          <label class="form-label fw-semibold">Lot Size <span class="text-danger">*</span></label>
-          {{ form.lot_size_sqm }}
-          <div class="form-text">Used by admin when computing monthly dues by lot size.</div>
-          {% if form.lot_size_sqm.errors %}<div class="text-danger small mt-1">{{ form.lot_size_sqm.errors.0 }}</div>{% endif %}
-        </div>
-
-        <div class="mb-3">
           <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">
             Email Address <span class="text-danger">*</span>
           </label>
@@ -512,37 +512,121 @@
           {% endif %}
         </div>
 
-        
-<div class="row mb-3">
-  <div class="col-md-4">
-    <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
-    {{ form.block }}
-    {% if form.block.errors %}
-      <div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>
-    {% endif %}
-  </div>
+        <div class="d-flex align-items-center justify-content-between gap-2 mt-3 mb-2">
+          <p class="text-muted text-uppercase small fw-bold mb-0">
+            <i class="bi bi-houses me-1"></i> Property Information
+          </p>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="addPropertyBtn">
+            <i class="bi bi-plus-circle me-1"></i> Add Another Property
+          </button>
+        </div>
+        <p class="small text-muted mb-3" id="propertyHelpText">
+          Homeowners may register multiple properties. Each property will be reviewed by the HOA admin.
+        </p>
 
-  <div class="col-md-4">
-    <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
-    {{ form.lot }}
-  </div>
-
-          <div class="col-md-4">
-            <label class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
-            {{ form.street }}
-            {% if form.street.errors %}
-              <div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>
-            {% endif %}
-          </div>
-
-          {% if form.lot.errors %}
-            <div class="col-12 mt-2">
-              <div class="text-danger small">
-                {{ form.lot.errors.0 }}
+        <div id="propertyCards">
+          <div class="border rounded-3 p-3 mb-3 property-card" data-property-card>
+            <div class="fw-semibold small mb-3">Property 1 <span class="text-danger">*</span></div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label for="{{ form.block.id_for_label }}" class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
+                {{ form.block }}
+                {% if form.block.errors %}<div class="text-danger small mt-1">{{ form.block.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.lot.id_for_label }}" class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+                {{ form.lot }}
+                {% if form.lot.errors %}<div class="text-danger small mt-1">{{ form.lot.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-4">
+                <label for="{{ form.street.id_for_label }}" class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
+                {{ form.street }}
+                {% if form.street.errors %}<div class="text-danger small mt-1">{{ form.street.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-12">
+                <label for="{{ form.lot_size_sqm.id_for_label }}" class="form-label fw-semibold">Lot Size (sqm) <span class="text-danger">*</span></label>
+                {{ form.lot_size_sqm }}
+                <div class="form-text">Used by admin when computing monthly dues by lot size.</div>
+                {% if form.lot_size_sqm.errors %}<div class="text-danger small mt-1">{{ form.lot_size_sqm.errors.0 }}</div>{% endif %}
               </div>
             </div>
-          {% endif %}
+          </div>
+          {% for property in extra_properties %}
+          <div class="border rounded-3 p-3 mb-3 property-card extra-property-card" data-property-card>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fw-semibold small">Property {{ forloop.counter|add:1 }}</span>
+              <button type="button" class="btn btn-outline-danger btn-sm remove-property-btn">Remove</button>
+            </div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
+                <input class="form-control" name="extra_property_block" maxlength="50" required value="{{ property.block|default:'' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+                <input class="form-control" name="extra_property_lot" maxlength="50" required value="{{ property.lot|default:'' }}">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
+                <select class="form-select" name="extra_property_street" required>
+                  <option value="">Select Street</option>
+                  <option value="Fuchsia St" {% if property.street == "Fuchsia St" %}selected{% endif %}>Fuchsia St</option>
+                  <option value="Lobella St" {% if property.street == "Lobella St" %}selected{% endif %}>Lobella St</option>
+                  <option value="Aster St" {% if property.street == "Aster St" %}selected{% endif %}>Aster St</option>
+                  <option value="Lupinos St" {% if property.street == "Lupinos St" %}selected{% endif %}>Lupinos St</option>
+                  <option value="Primulas St" {% if property.street == "Primulas St" %}selected{% endif %}>Primulas St</option>
+                  <option value="Celosia St." {% if property.street == "Celosia St." %}selected{% endif %}>Celosia St.</option>
+                  <option value="Cactus St." {% if property.street == "Cactus St." %}selected{% endif %}>Cactus St.</option>
+                  <option value="Passiflora St." {% if property.street == "Passiflora St." %}selected{% endif %}>Passiflora St.</option>
+                  <option value="Linaria St." {% if property.street == "Linaria St." %}selected{% endif %}>Linaria St.</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Lot Size (sqm) <span class="text-danger">*</span></label>
+                <input class="form-control" type="number" name="extra_property_lot_size_sqm" min="0.01" max="9999.99" step="0.01" required value="{{ property.lot_size_sqm|default:'' }}">
+              </div>
+            </div>
+          </div>
+          {% endfor %}
         </div>
+
+        <template id="extraPropertyTemplate">
+          <div class="border rounded-3 p-3 mb-3 property-card extra-property-card" data-property-card>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="fw-semibold small property-card-title">Additional Property</span>
+              <button type="button" class="btn btn-outline-danger btn-sm remove-property-btn">Remove</button>
+            </div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Block <span class="text-danger">*</span></label>
+                <input class="form-control" name="extra_property_block" maxlength="50" required placeholder="Block">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Lot <span class="text-danger">*</span></label>
+                <input class="form-control" name="extra_property_lot" maxlength="50" required placeholder="Lot">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold">Street <span class="text-danger">*</span></label>
+                <select class="form-select" name="extra_property_street" required>
+                  <option value="">Select Street</option>
+                  <option value="Fuchsia St">Fuchsia St</option>
+                  <option value="Lobella St">Lobella St</option>
+                  <option value="Aster St">Aster St</option>
+                  <option value="Lupinos St">Lupinos St</option>
+                  <option value="Primulas St">Primulas St</option>
+                  <option value="Celosia St.">Celosia St.</option>
+                  <option value="Cactus St.">Cactus St.</option>
+                  <option value="Passiflora St.">Passiflora St.</option>
+                  <option value="Linaria St.">Linaria St.</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Lot Size (sqm) <span class="text-danger">*</span></label>
+                <input class="form-control" type="number" name="extra_property_lot_size_sqm" min="0.01" max="9999.99" step="0.01" required placeholder="Lot size in sqm">
+              </div>
+            </div>
+          </div>
+        </template>
 
         <div class="tenant-details border rounded p-3 mb-3 bg-light">
           <div class="small fw-bold text-muted text-uppercase mb-2">Tenant Landlord/Homeowner Details</div>
@@ -836,5 +920,69 @@
       });
     });
   </script>
+
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const roleSelect = document.getElementById("id_role");
+      const addButton = document.getElementById("addPropertyBtn");
+      const propertyCards = document.getElementById("propertyCards");
+      const propertyTemplate = document.getElementById("extraPropertyTemplate");
+      const helpText = document.getElementById("propertyHelpText");
+
+      if (!roleSelect || !addButton || !propertyCards || !propertyTemplate) return;
+
+      function updatePropertyTitles() {
+        const cards = propertyCards.querySelectorAll("[data-property-card]");
+        cards.forEach((card, index) => {
+          const title = card.querySelector(".property-card-title");
+          if (title) {
+            title.textContent = "Property " + (index + 1);
+          } else {
+            const firstLabel = card.querySelector(".fw-semibold.small");
+            if (firstLabel) firstLabel.textContent = "Property " + (index + 1) + " *";
+          }
+        });
+      }
+
+      function syncRoleFields() {
+        const isHomeowner = roleSelect.value === "HOMEOWNER";
+        addButton.style.display = isHomeowner ? "" : "none";
+        if (helpText) {
+          helpText.textContent = isHomeowner
+            ? "Homeowners may register multiple properties. Each property will be reviewed by the HOA admin."
+            : "Tenants should enter the address of the selected homeowner. Additional property entries are only for homeowners.";
+        }
+        propertyCards.querySelectorAll(".extra-property-card input, .extra-property-card select").forEach((field) => {
+          field.disabled = !isHomeowner;
+          field.required = isHomeowner;
+        });
+        if (!isHomeowner) {
+          propertyCards.querySelectorAll(".extra-property-card").forEach((card) => card.remove());
+          updatePropertyTitles();
+        }
+      }
+
+      addButton.addEventListener("click", function () {
+        const fragment = propertyTemplate.content.cloneNode(true);
+        propertyCards.appendChild(fragment);
+        updatePropertyTitles();
+        syncRoleFields();
+      });
+
+      propertyCards.addEventListener("click", function (event) {
+        const button = event.target.closest(".remove-property-btn");
+        if (!button) return;
+        const card = button.closest(".extra-property-card");
+        if (card) card.remove();
+        updatePropertyTitles();
+      });
+
+      roleSelect.addEventListener("change", syncRoleFields);
+      syncRoleFields();
+      updatePropertyTitles();
+    });
+  </script>
+
 </body>
 </html>

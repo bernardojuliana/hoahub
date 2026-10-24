@@ -8,6 +8,7 @@ WHY IT EXISTS: Django's default User model doesn't have fields for HOA roles
 
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -180,6 +181,35 @@ class CustomUser(AbstractUser):
     def is_tenant(self):
         """Helper method — returns True if this user is a Tenant"""
         return self.role == UserRole.TENANT
+
+class Property(models.Model):
+    homeowner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='properties',
+        limit_choices_to={'role': 'HOMEOWNER'},
+    )
+
+    block = models.CharField(max_length=50)
+    lot = models.CharField(max_length=50)
+    street = models.CharField(max_length=100, blank=True)
+
+    lot_size_sqm = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+    )
+
+    address = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    date_created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['block', 'lot']
+        verbose_name_plural = 'Properties'
+
+    def __str__(self):
+        return f'Block {self.block}, Lot {self.lot} — {self.homeowner.username}'
     
 class PendingRegistration(models.Model):
     """
@@ -213,6 +243,9 @@ class PendingRegistration(models.Model):
         decimal_places=2,
         default=0.00
     )
+    # Stores every property submitted during registration until email verification.
+    # Each item contains block, lot, street, and lot_size_sqm.
+    property_data = models.JSONField(default=list, blank=True)
     address = models.CharField(max_length=255, blank=True)
 
     contact_number = models.CharField(max_length=20, blank=True)

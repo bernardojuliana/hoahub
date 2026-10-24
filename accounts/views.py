@@ -40,7 +40,8 @@ from django.core import signing
 from django.template.loader import render_to_string
 from django.urls import reverse
 
-from .models import CustomUser, UserRole, PendingRegistration
+from .models import CustomUser, UserRole, PendingRegistration, Property
+from decimal import Decimal, InvalidOperation
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 from community.services import notify_admins, notify_user
 
@@ -73,6 +74,119 @@ def admin_required(view_func):
     # Preserve the original function name (needed for Django's URL resolver)
     wrapper.__name__ = view_func.__name__
     return wrapper
+
+
+
+def _extra_property_form_values(request):
+    blocks = request.POST.getlist('extra_property_block')
+    lots = request.POST.getlist('extra_property_lot')
+    streets = request.POST.getlist('extra_property_street')
+    lot_sizes = request.POST.getlist('extra_property_lot_size_sqm')
+    count = max(len(blocks), len(lots), len(streets), len(lot_sizes))
+    return [
+        {
+            'block': blocks[i] if i < len(blocks) else '',
+            'lot': lots[i] if i < len(lots) else '',
+            'street': streets[i] if i < len(streets) else '',
+            'lot_size_sqm': lot_sizes[i] if i < len(lot_sizes) else '',
+        }
+        for i in range(count)
+    ]
+
+
+def _collect_registration_properties(request, cleaned):
+    """
+    Return validated property dictionaries for homeowner registration.
+    The first property uses RegistrationForm fields; additional properties
+    are posted as repeated extra_property_* fields.
+    """
+    if cleaned.get('role') != UserRole.HOMEOWNER:
+        return []
+
+    blocks = request.POST.getlist('extra_property_block')
+    lots = request.POST.getlist('extra_property_lot')
+    streets = request.POST.getlist('extra_property_street')
+    lot_sizes = request.POST.getlist('extra_property_lot_size_sqm')
+
+    # All repeated lists must have the same length.
+    if not (len(blocks) == len(lots) == len(streets) == len(lot_sizes)):
+        raise ValueError("Please check the additional property fields and try again.")
+
+    properties = [{
+        'block': str(cleaned['block']).strip(),
+        'lot': str(cleaned['lot']).strip(),
+        'street': str(cleaned['street']).strip(),
+        'lot_size_sqm': str(cleaned['lot_size_sqm']),
+    }]
+
+    for index, values in enumerate(zip(blocks, lots, streets, lot_sizes), start=2):
+        block, lot, street, lot_size_raw = [value.strip() for value in values]
+        if not any((block, lot, street, lot_size_raw)):
+            continue
+        if not all((block, lot, street, lot_size_raw)):
+            raise ValueError(f"Please complete all required fields for Property {index}.")
+        allowed_streets = {
+            value for value, _label in RegistrationForm.STREET_CHOICES if value
+        }
+        if street not in allowed_streets:
+            raise ValueError(f"Please select a valid street for Property {index}.")
+
+        try:
+            lot_size = Decimal(lot_size_raw)
+        except (InvalidOperation, TypeError):
+            raise ValueError(f"Enter a valid lot size for Property {index}.")
+        if not lot_size.is_finite() or lot_size <= 0:
+            raise ValueError(f"Lot size for Property {index} must be greater than 0.")
+        if lot_size.as_tuple().exponent < -2 or lot_size > Decimal('9999.99'):
+            raise ValueError(f"Lot size for Property {index} must be up to 9999.99 with 2 decimal places.")
+
+        properties.append({
+            'block': block,
+            'lot': lot,
+            'street': street,
+            'lot_size_sqm': str(lot_size),
+        })
+
+    # Prevent duplicates within this registration and across existing records.
+    seen = set()
+    for index, item in enumerate(properties, start=1):
+        key = (
+            item['block'].strip().casefold(),
+            item['lot'].strip().casefold(),
+            item['street'].strip().casefold(),
+        )
+        if key in seen:
+            raise ValueError(
+                f"Property {index} duplicates another property in this registration."
+            )
+        seen.add(key)
+
+        if (
+            CustomUser.objects.filter(
+                role=UserRole.HOMEOWNER,
+                block__iexact=item['block'],
+                lot__iexact=item['lot'],
+                street__iexact=item['street'],
+                is_deleted=False,
+            ).exists()
+            or PendingRegistration.objects.filter(
+                role=UserRole.HOMEOWNER,
+                block__iexact=item['block'],
+                lot__iexact=item['lot'],
+                street__iexact=item['street'],
+            ).exists()
+            or Property.objects.filter(
+                block__iexact=item['block'],
+                lot__iexact=item['lot'],
+                street__iexact=item['street'],
+            ).exists()
+        ):
+            raise ValueError(
+                f"Property {index} (Block {item['block']}, Lot {item['lot']}) "
+                "already exists or is pending registration."
+            )
+
+    return properties
 
 
 # --- SECTION: Registration View ---
@@ -108,6 +222,21 @@ def register_view(request):
             # Get the validated registration data
             cleaned = form.cleaned_data
 
+            # Collect every property before creating the temporary registration.
+            # Tenants keep the existing single-address registration behavior.
+            try:
+                submitted_properties = _collect_registration_properties(request, cleaned)
+            except ValueError as exc:
+                form.add_error(None, str(exc))
+                return render(
+                    request,
+                    'accounts/register.html',
+                    {
+                        'form': form,
+                        'extra_properties': _extra_property_form_values(request),
+                    }
+                )
+
             # Remove any old/expired pending registration
             # for the same username or email.
             PendingRegistration.objects.filter(
@@ -133,6 +262,7 @@ def register_view(request):
                 lot=cleaned['lot'],
                 street=cleaned['street'],
                 lot_size_sqm=cleaned.get('lot_size_sqm') or 0,
+                property_data=submitted_properties,
                 address=cleaned.get('address', ''),
                 contact_number=cleaned['contact_number'],
                 linked_homeowner=cleaned.get('linked_homeowner'),
@@ -208,7 +338,10 @@ def register_view(request):
                 return render(
                     request,
                     'accounts/register.html',
-                    {'form': form}
+                    {
+                        'form': form,
+                        'extra_properties': _extra_property_form_values(request),
+                    }
                 )
 
             return render(
@@ -225,7 +358,10 @@ def register_view(request):
     return render(
         request,
         'accounts/register.html',
-        {'form': form}
+        {
+            'form': form,
+            'extra_properties': _extra_property_form_values(request) if request.method == 'POST' else [],
+        }
     )
     
 @login_required
@@ -357,6 +493,32 @@ def verify_email_view(request, token):
             user.document.name = document_name
 
         user.save()
+
+        # Create each submitted property as pending admin review.
+        # Keep the first address in CustomUser fields for legacy features.
+        property_items = pending.property_data or []
+        if user.role == UserRole.HOMEOWNER and not property_items:
+            # Backward compatibility for registrations created before this feature.
+            property_items = [{
+                'block': pending.block,
+                'lot': pending.lot,
+                'street': pending.street,
+                'lot_size_sqm': str(pending.lot_size_sqm),
+            }]
+
+        if user.role == UserRole.HOMEOWNER:
+            Property.objects.bulk_create([
+                Property(
+                    homeowner=user,
+                    block=item['block'],
+                    lot=item['lot'],
+                    street=item.get('street', ''),
+                    lot_size_sqm=Decimal(str(item['lot_size_sqm'])),
+                    address=f"Block {item['block']}, Lot {item['lot']}, {item.get('street', '')}",
+                    is_active=False,  # requires admin approval
+                )
+                for item in property_items
+            ])
 
         # Delete the temporary registration.
         # The document itself is NOT deleted because the
@@ -1140,6 +1302,71 @@ def profile_view(request):
 
     if request.method == 'POST':
 
+        # Homeowner adding another property from the Profile page.
+        if request.POST.get('form_type') == 'add_property':
+            if user.role != UserRole.HOMEOWNER:
+                messages.error(request, "Only homeowners can add properties.")
+                return redirect('accounts:profile')
+
+            block = request.POST.get('block', '').strip()
+            lot = request.POST.get('lot', '').strip()
+            street = request.POST.get('street', '').strip()
+            address = request.POST.get('address', '').strip()
+            lot_size_raw = request.POST.get('lot_size_sqm', '').strip()
+
+            if not block or not lot or not lot_size_raw:
+                messages.error(request, "Block, Lot, and Lot Area are required.")
+                return redirect('accounts:profile')
+
+            try:
+                lot_size = Decimal(lot_size_raw)
+                if (
+                    not lot_size.is_finite()
+                    or lot_size <= 0
+                    or lot_size > Decimal("99999999.99")
+                    or lot_size.as_tuple().exponent < -2
+                ):
+                    raise InvalidOperation
+            except (InvalidOperation, ValueError):
+                messages.error(
+                    request,
+                    "Enter a valid lot area greater than zero, with up to 2 decimal places."
+                )
+                return redirect('accounts:profile')
+
+            if Property.objects.filter(
+                homeowner=user, block__iexact=block, lot__iexact=lot
+            ).exists():
+                messages.error(
+                    request,
+                    "You already have a property registered with this Block and Lot."
+                )
+                return redirect('accounts:profile')
+
+            Property.objects.create(
+                homeowner=user,
+                block=block,
+                lot=lot,
+                street=street,
+                address=address,
+                lot_size_sqm=lot_size,
+                # New homeowner-submitted properties await admin approval.
+                is_active=False,
+            )
+            notify_admins(
+                "Property awaiting approval",
+                (
+                    f"{user.get_full_name() or user.username} submitted "
+                    f"Block {block}, Lot {lot} for approval."
+                ),
+                reverse('accounts:pending_approvals') + '?tab=all&role=HOMEOWNER',
+            )
+            messages.success(
+                request,
+                "Property submitted successfully. It will be available for monthly dues after admin approval."
+            )
+            return redirect('accounts:profile')
+
         # Change Password form
         if request.POST.get('form_type') == 'change_password':
             password_form = StrongPasswordChangeForm(
@@ -1211,11 +1438,18 @@ def profile_view(request):
         form = ProfileEditForm(instance=user)
         password_form = StrongPasswordChangeForm(user)
 
+    homeowner_properties = (
+        Property.objects.filter(homeowner=user).order_by('block', 'lot')
+        if user.role == UserRole.HOMEOWNER
+        else Property.objects.none()
+    )
+
     return render(request, 'accounts/profile.html', {
         'form': form,
         'password_form': password_form,
         'user_profile': user,
         'open_password_modal': open_password_modal,
+        'homeowner_properties': homeowner_properties,
     })
 
 # --- SECTION: Change Password (self-service) ---
@@ -1583,7 +1817,71 @@ def user_detail_view(request, user_id):
         id=user_id,
         is_approved=True,
     )
-    return render(request, 'accounts/user_detail.html', {'target_user': target_user})
+    target_properties = (
+        Property.objects.filter(homeowner=target_user).order_by('block', 'lot')
+        if target_user.role == UserRole.HOMEOWNER
+        else Property.objects.none()
+    )
+    return render(
+        request,
+        'accounts/user_detail.html',
+        {
+            'target_user': target_user,
+            'target_properties': target_properties,
+        },
+    )
+
+
+@admin_required
+def approve_property_view(request, property_id):
+    if request.method != 'POST':
+        return redirect('accounts:pending_approvals')
+
+    property_obj = get_object_or_404(
+        Property.objects.select_related('homeowner'),
+        pk=property_id,
+    )
+    if property_obj.is_active:
+        messages.info(request, "This property is already approved.")
+    else:
+        property_obj.is_active = True
+        property_obj.save(update_fields=['is_active'])
+        notify_user(
+            property_obj.homeowner,
+            "Property approved",
+            (
+                f"Your property Block {property_obj.block}, Lot {property_obj.lot} "
+                "has been approved."
+            ),
+            reverse('accounts:profile'),
+        )
+        messages.success(
+            request,
+            f"Block {property_obj.block}, Lot {property_obj.lot} approved successfully.",
+        )
+    return redirect('accounts:user_detail', user_id=property_obj.homeowner_id)
+
+
+@admin_required
+def reject_property_view(request, property_id):
+    if request.method != 'POST':
+        return redirect('accounts:pending_approvals')
+
+    property_obj = get_object_or_404(
+        Property.objects.select_related('homeowner'),
+        pk=property_id,
+        is_active=False,
+    )
+    homeowner_id = property_obj.homeowner_id
+    block, lot = property_obj.block, property_obj.lot
+    # Only pending (inactive) submissions are eligible for rejection.
+    # Approved properties and their linked financial history are not deleted.
+    property_obj.delete()
+    messages.success(
+        request,
+        f"Pending property Block {block}, Lot {lot} was rejected.",
+    )
+    return redirect('accounts:user_detail', user_id=homeowner_id)
 
 
 # --- SECTION: Admin — Reject User ---
@@ -1608,3 +1906,82 @@ def reject_user_view(request, user_id):
             messages.error(request, "Cannot reject an already approved account.")
 
     return redirect('accounts:pending_approvals')
+
+
+@admin_required
+def admin_properties_view(request):
+    properties = Property.objects.select_related("homeowner").order_by(
+        "block", "lot"
+    )
+    homeowners = CustomUser.objects.filter(
+        role=UserRole.HOMEOWNER,
+        is_deleted=False,
+    ).order_by("last_name", "first_name", "username")
+
+    return render(
+        request,
+        "accounts/admin_properties.html",
+        {
+            "properties": properties,
+            "homeowners": homeowners,
+        },
+    )
+
+
+@admin_required
+def admin_property_add_view(request):
+    if request.method != "POST":
+        return redirect("accounts:admin_properties")
+
+    homeowner_id = request.POST.get("homeowner")
+    block = request.POST.get("block", "").strip()
+    lot = request.POST.get("lot", "").strip()
+    street = request.POST.get("street", "").strip()
+    address = request.POST.get("address", "").strip()
+    lot_size_raw = request.POST.get("lot_size_sqm", "").strip()
+
+    if not homeowner_id or not block or not lot or not lot_size_raw:
+        messages.error(
+            request,
+            "Please complete all required property fields.",
+        )
+        return redirect("accounts:admin_properties")
+
+    homeowner = get_object_or_404(
+        CustomUser,
+        pk=homeowner_id,
+        role=UserRole.HOMEOWNER,
+        is_deleted=False,
+    )
+
+    try:
+        lot_size = Decimal(lot_size_raw)
+        if not lot_size.is_finite() or lot_size <= 0:
+            raise InvalidOperation
+        if lot_size > Decimal("99999999.99"):
+            raise InvalidOperation
+        if lot_size.as_tuple().exponent < -2:
+            raise InvalidOperation
+    except (InvalidOperation, ValueError):
+        messages.error(
+            request,
+            "Enter a valid lot size greater than zero, with up to 2 decimal places.",
+        )
+        return redirect("accounts:admin_properties")
+
+    Property.objects.create(
+        homeowner=homeowner,
+        block=block,
+        lot=lot,
+        street=street,
+        address=address,
+        lot_size_sqm=lot_size,
+        is_active=True,
+    )
+
+    messages.success(
+        request,
+        f"Property Block {block}, Lot {lot} added successfully.",
+    )
+    return redirect("accounts:admin_properties")
+

@@ -12,7 +12,7 @@ Forms defined here:
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, SetPasswordForm
-from .models import CustomUser, UserRole, PendingRegistration
+from .models import CustomUser, UserRole, PendingRegistration, Property
 
 import os 
 import re
@@ -322,7 +322,13 @@ class RegistrationForm(UserCreationForm):
                 street__iexact=street,
             ).exists()
 
-            if existing_homeowner or pending_homeowner:
+            existing_property = Property.objects.filter(
+                block__iexact=block,
+                lot__iexact=lot,
+                street__iexact=street,
+            ).exists()
+
+            if existing_homeowner or pending_homeowner or existing_property:
                 self.add_error(
                     'lot',
                     'A homeowner account already exists or is '

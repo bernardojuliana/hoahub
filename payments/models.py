@@ -45,6 +45,14 @@ class Due(models.Model):
         on_delete=models.CASCADE,
         related_name='dues'
     )
+    property = models.ForeignKey(
+        'accounts.Property',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='dues',
+        help_text="Property this due belongs to"
+    )
 
     # What type of fee this is
     due_type = models.CharField(
