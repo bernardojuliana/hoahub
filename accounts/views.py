@@ -1910,23 +1910,30 @@ def reject_user_view(request, user_id):
 
 @admin_required
 def admin_properties_view(request):
-    properties = Property.objects.select_related("homeowner").order_by(
-        "block", "lot"
-    )
-    homeowners = CustomUser.objects.filter(
-        role=UserRole.HOMEOWNER,
-        is_deleted=False,
-    ).order_by("last_name", "first_name", "username")
+    try:
+        properties = Property.objects.select_related(
+            "homeowner"
+        ).order_by("block", "lot")
 
-    return render(
-        request,
-        "accounts/admin_properties.html",
-        {
-            "properties": properties,
-            "homeowners": homeowners,
-        },
-    )
+        homeowners = CustomUser.objects.filter(
+            role=UserRole.HOMEOWNER,
+            is_deleted=False,
+        ).order_by("last_name", "first_name", "username")
 
+        return render(
+            request,
+            "accounts/admin_properties.html",
+            {
+                "properties": properties,
+                "homeowners": homeowners,
+            },
+        )
+
+    except Exception:
+        logger.exception(
+            "MANAGE PROPERTIES ERROR: admin_properties_view failed"
+        )
+        raise
 
 @admin_required
 def admin_property_add_view(request):
