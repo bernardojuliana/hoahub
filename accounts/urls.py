@@ -103,4 +103,5 @@ urlpatterns = [
     path('send-email-otp/',                     views.send_email_otp_view,    name='send_email_otp'),
     path("admin/properties/",                   views.admin_properties_view,  name="admin_properties",),
     path("admin/properties/add/",               views.admin_property_add_view,name="admin_property_add",),
+    path("admin/properties/<int:property_id>/transfer/",views.admin_property_transfer_view, name="admin_property_transfer",),
 ]
