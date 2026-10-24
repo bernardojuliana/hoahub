@@ -8,10 +8,10 @@ WHY IT EXISTS: Django's default User model doesn't have fields for HOA roles
 
 import uuid
 
-from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
+from django.conf import settings
 
 
 # --- SECTION: Role Choices ---
@@ -211,42 +211,6 @@ class Property(models.Model):
     def __str__(self):
         return f'Block {self.block}, Lot {self.lot} — {self.homeowner.username}'
     
-
-class PropertyTransferRecord(models.Model):
-    """Audit trail for administrator-approved property ownership transfers."""
-    property = models.ForeignKey(
-        Property,
-        on_delete=models.PROTECT,
-        related_name="transfer_history",
-    )
-    previous_homeowner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="property_transfers_out",
-    )
-    new_homeowner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="property_transfers_in",
-    )
-    transferred_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
-        related_name="property_transfers_processed",
-    )
-    transferred_at = models.DateTimeField(auto_now_add=True)
-    notes = models.TextField(blank=True)
-
-    class Meta:
-        ordering = ["-transferred_at"]
-
-    def __str__(self):
-        return (
-            f"Property {self.property_id}: "
-            f"{self.previous_homeowner_id} -> {self.new_homeowner_id}"
-        )
-
-
 class PendingRegistration(models.Model):
     """
     Temporary registration data.
@@ -279,10 +243,10 @@ class PendingRegistration(models.Model):
         decimal_places=2,
         default=0.00
     )
-    # Stores every property submitted during registration until email verification.
-    # Each item contains block, lot, street, and lot_size_sqm.
-    property_data = models.JSONField(default=list, blank=True)
     address = models.CharField(max_length=255, blank=True)
+
+    # Stores all properties submitted during homeowner registration.
+    property_data = models.JSONField(default=list, blank=True)
 
     contact_number = models.CharField(max_length=20, blank=True)
 
@@ -317,3 +281,42 @@ class PendingRegistration(models.Model):
 
     def __str__(self):
         return f"{self.username} - Pending Registration"
+
+class PropertyTransferRecord(models.Model):
+    """Audit history for changes in property ownership."""
+
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.PROTECT,
+        related_name="transfer_records",
+    )
+    previous_homeowner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_out",
+        limit_choices_to={"role": UserRole.HOMEOWNER},
+    )
+    new_homeowner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_in",
+        limit_choices_to={"role": UserRole.HOMEOWNER},
+    )
+    transferred_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_transfers_processed",
+    )
+    notes = models.TextField(blank=True)
+    transferred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-transferred_at"]
+        verbose_name = "Property transfer record"
+        verbose_name_plural = "Property transfer records"
+
+    def __str__(self):
+        return (
+            f"Block {self.property.block}, Lot {self.property.lot}: "
+            f"{self.previous_homeowner} → {self.new_homeowner}"
+        )
