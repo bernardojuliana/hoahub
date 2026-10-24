@@ -392,28 +392,47 @@ class RegistrationForm(UserCreationForm):
             )
         return number
 
+ 
     def clean_username(self):
-        """Make sure the username is not already taken (case-insensitive)."""
+        """Prevent duplicate usernames among non-deleted accounts."""
         username = self.cleaned_data.get('username')
-        if username and CustomUser.objects.filter(username__iexact=username).exists():
+
+        if username and CustomUser.objects.filter(
+            username__iexact=username,
+            is_deleted=False,
+        ).exists():
             raise forms.ValidationError(
-                "This username is already taken. Please choose a different one."
+                "This username is already taken. "
+                "Please choose a different one."
             )
+
         return username
 
-    def clean_email(self):
-        """Require a valid .com email and prevent duplicate registration."""
-        email = self.cleaned_data.get('email', '').strip().lower()
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.com", email, flags=re.IGNORECASE):
-            raise forms.ValidationError(
-                "Enter a valid email address ending in .com (for example, name@example.com)."
-            )
-        if CustomUser.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(
-                "This email address is already registered. Please use a different one."
-            )
-        return email
 
+    def clean_email(self):
+        """Prevent duplicate email among non-deleted accounts."""
+        email = self.cleaned_data.get('email', '').strip().lower()
+
+        if not re.fullmatch(
+            r"[^\s@]+@[^\s@]+\.com",
+            email,
+            flags=re.IGNORECASE,
+        ):
+            raise forms.ValidationError(
+                "Enter a valid email address ending in .com "
+                "(for example, name@example.com)."
+            )
+
+        if CustomUser.objects.filter(
+            email__iexact=email,
+            is_deleted=False,
+        ).exists():
+            raise forms.ValidationError(
+                "This email address is already registered. "
+                "Please use a different one."
+            )
+
+        return email
 
 # --- SECTION: Profile Edit Form ---
 # Purpose: Let members update their own profile information.

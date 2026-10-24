@@ -290,7 +290,9 @@ def verify_email_view(request, token):
     # Prevent duplicate accounts if another account was created
     # with the same username or email while this registration was pending.
     if CustomUser.objects.filter(
-        username__iexact=pending.username
+        username__iexact=pending.username,
+        is_deleted=False,
+
     ).exists():
         messages.error(
             request,
@@ -301,7 +303,8 @@ def verify_email_view(request, token):
         return redirect('accounts:register')
 
     if CustomUser.objects.filter(
-        email__iexact=pending.email
+        email__iexact=pending.email,
+        is_deleted=False,
     ).exists():
         messages.error(
             request,
@@ -1556,6 +1559,11 @@ def delete_user_view(request, user_id):
     user_to_delete.is_active = False
     user_to_delete.save(
         update_fields=['is_deleted', 'deleted_at', 'is_active']
+    )
+    notify_admins(
+        "Account deleted",
+        f"{username}'s account has been deleted by an administrator.",
+        reverse("accounts:pending_approvals") + "?tab=all&status=deleted",
     )
 
     messages.success(
