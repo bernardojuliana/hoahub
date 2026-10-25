@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from accounts.models import CustomUser, UserRole, Property
+from accounts.models import CustomUser, UserRole
 from community.services import notify_user
 from .models import Due, DueType, PaymentSettings
 
@@ -71,6 +71,7 @@ def _get_or_create_property_monthly_due(
     Matching by billing month instead of description prevents duplicate dues
     if the wording of the description changes. Existing records are preserved.
     """
+    # First, reuse a due already linked to this property for this billing month.
     existing_due = Due.objects.filter(
         member=member,
         property=property_obj,
@@ -81,6 +82,37 @@ def _get_or_create_property_monthly_due(
 
     if existing_due:
         return existing_due, False
+
+    # Legacy versions created monthly dues without a Property link.
+    # Do not create a second due for the same member/month if one of those
+    # legacy records already exists.
+    legacy_dues = list(
+        Due.objects.filter(
+            member=member,
+            property__isnull=True,
+            due_type=DueType.MONTHLY,
+            due_date__year=period_start.year,
+            due_date__month=period_start.month,
+        ).order_by("id")[:2]
+    )
+
+    if legacy_dues:
+        active_property_count = member.properties.filter(is_active=True).count()
+
+        # It is safe to migrate a legacy record automatically only when the
+        # member has exactly one active property and exactly one legacy due
+        # for this month. Keep its paid state and payment links untouched.
+        if active_property_count == 1 and len(legacy_dues) == 1:
+            legacy_due = legacy_dues[0]
+            legacy_due.property = property_obj
+            legacy_due.description = description
+            legacy_due.save(update_fields=["property", "description"])
+            return legacy_due, False
+
+        # Multiple properties or multiple legacy dues make the mapping
+        # ambiguous. Do not create another charge on top of the old record.
+        # These records need a one-time manual/admin reconciliation.
+        return legacy_dues[0], False
 
     return Due.objects.get_or_create(
         member=member,
