@@ -1811,6 +1811,7 @@ def delete_user_view(request, user_id):
 # --- SECTION: Admin — User Detail ---
 # Purpose: Show admin a read-only profile page for any approved user.
 
+
 @admin_required
 def user_detail_view(request, user_id):
     target_user = get_object_or_404(
@@ -1831,19 +1832,66 @@ def user_detail_view(request, user_id):
         if target_user.role != UserRole.HOMEOWNER:
             messages.error(
                 request,
-                "Classification settings are only for homeowners."
+                "These settings are only available for homeowners."
             )
             return redirect(
                 'accounts:user_detail',
                 user_id=target_user.id
             )
 
+        # Save the effective date for ONE specific property.
+        property_id = request.POST.get('property_id')
+
+        if property_id:
+            property_obj = get_object_or_404(
+                Property,
+                pk=property_id,
+                homeowner=target_user,
+            )
+
+            effective_date_raw = request.POST.get(
+                'monthly_dues_effective_date', ''
+            ).strip()
+
+            if not effective_date_raw:
+                messages.error(
+                    request,
+                    "Please select a monthly dues effective date."
+                )
+            else:
+                try:
+                    effective_date = date.fromisoformat(
+                        effective_date_raw
+                    )
+                except ValueError:
+                    effective_date = None
+
+                if effective_date is None:
+                    messages.error(
+                        request,
+                        "Please enter a valid effective date."
+                    )
+                else:
+                    property_obj.monthly_dues_effective_date = (
+                        effective_date
+                    )
+                    property_obj.save(
+                        update_fields=['monthly_dues_effective_date']
+                    )
+                    messages.success(
+                        request,
+                        f"Effective date saved for Block "
+                        f"{property_obj.block}, Lot {property_obj.lot}."
+                    )
+
+            return redirect(
+                'accounts:user_detail',
+                user_id=target_user.id
+            )
+
+        # Save the homeowner classification separately.
         classification = request.POST.get(
             'homeowner_classification', ''
-        ).strip()
-
-        effective_date_raw = request.POST.get(
-            'monthly_dues_effective_date', ''
         ).strip()
 
         valid_classifications = {
@@ -1858,43 +1906,20 @@ def user_detail_view(request, user_id):
                 request,
                 "Please select a valid homeowner classification."
             )
-        elif not effective_date_raw:
-            messages.error(
-                request,
-                "Please set the Monthly Dues Effective Date."
-            )
         else:
-            try:
-                effective_date = date.fromisoformat(
-                    effective_date_raw
-                )
-            except ValueError:
-                effective_date = None
+            target_user.homeowner_classification = classification
+            target_user.save(
+                update_fields=['homeowner_classification']
+            )
+            messages.success(
+                request,
+                "Homeowner classification saved successfully."
+            )
 
-            if effective_date is None:
-                messages.error(
-                    request,
-                    "Please enter a valid effective date."
-                )
-            else:
-                target_user.homeowner_classification = classification
-                target_user.monthly_dues_effective_date = effective_date
-
-                target_user.save(update_fields=[
-                    'homeowner_classification',
-                    'monthly_dues_effective_date',
-                ])
-
-                messages.success(
-                    request,
-                    "Homeowner classification and monthly dues "
-                    "effective date saved successfully."
-                )
-
-                return redirect(
-                    'accounts:user_detail',
-                    user_id=target_user.id
-                )
+        return redirect(
+            'accounts:user_detail',
+            user_id=target_user.id
+        )
 
     return render(
         request,

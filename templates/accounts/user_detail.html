@@ -12,6 +12,7 @@
     </h3>
     <p class="text-muted small mb-0">View account details and manage homeowner billing settings</p>
   </div>
+
   <!-- Status Badge -->
   {% if target_user.is_deleted %}
     <span class="badge bg-dark fs-6">Deleted</span>
@@ -54,15 +55,11 @@
 
       <!-- Account status actions -->
       <div class="d-grid gap-2">
-
         {% if target_user.is_deleted %}
-
           <span class="btn btn-secondary w-100 disabled">
             <i class="bi bi-trash3 me-1"></i>Account Deleted
           </span>
-
         {% elif target_user.is_active %}
-
           <form method="post" action="{% url 'accounts:suspend_user' target_user.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-warning w-100"
@@ -70,9 +67,7 @@
               <i class="bi bi-slash-circle me-1"></i>Suspend Account
             </button>
           </form>
-
         {% else %}
-
           <form method="post" action="{% url 'accounts:unsuspend_user' target_user.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-success w-100"
@@ -80,7 +75,6 @@
               <i class="bi bi-check-circle me-1"></i>Activate Account
             </button>
           </form>
-
         {% endif %}
 
         {% if not target_user.is_deleted %}
@@ -153,7 +147,7 @@
         {% if target_user.role == 'HOMEOWNER' %}
         <hr>
 
-        <!-- Homeowner Classification and Monthly Dues Settings -->
+        <!-- Homeowner Classification -->
         <h6 class="fw-bold text-muted text-uppercase small mb-3">
           <i class="bi bi-calendar-check me-1"></i>
           Homeowner Classification &amp; Monthly Dues
@@ -183,28 +177,16 @@
                 </option>
               </select>
             </div>
-
-            <div class="col-md-6">
-              <label for="monthly_dues_effective_date" class="form-label">
-                Monthly Dues Effective Date
-              </label>
-              <input type="date"
-                     name="monthly_dues_effective_date"
-                     id="monthly_dues_effective_date"
-                     class="form-control"
-                     value="{{ target_user.monthly_dues_effective_date|date:'Y-m-d' }}"
-                     required>
-            </div>
           </div>
 
           <div class="form-text mt-2">
-            Monthly dues will only be generated when the applicable due date
-            falls on or after this effective date.
+            Set the monthly dues effective date separately for each property
+            in the Homeowner Properties table below.
           </div>
 
           <button type="submit" class="btn btn-primary mt-3">
             <i class="bi bi-save me-1"></i>
-            Save Classification &amp; Date
+            Save Classification
           </button>
         </form>
 
@@ -225,6 +207,7 @@
                   <th>Lot</th>
                   <th>Street</th>
                   <th>Lot Area</th>
+                  <th>Monthly Dues Effective Date</th>
                   <th>Status</th>
                   <th class="text-end">Actions</th>
                 </tr>
@@ -236,6 +219,21 @@
                     <td>{{ property.lot }}</td>
                     <td>{{ property.street|default:"—" }}</td>
                     <td>{{ property.lot_size_sqm }} sqm</td>
+                    <td>
+                      <form method="post"
+                            action="{% url 'accounts:user_detail' target_user.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="property_id" value="{{ property.id }}">
+                        <input type="date"
+                               name="monthly_dues_effective_date"
+                               class="form-control form-control-sm mb-2"
+                               value="{{ property.monthly_dues_effective_date|date:'Y-m-d' }}"
+                               required>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                          <i class="bi bi-save me-1"></i>Save Date
+                        </button>
+                      </form>
+                    </td>
                     <td>
                       {% if property.is_active %}
                         <span class="badge bg-success">Approved</span>
@@ -252,7 +250,8 @@
                               <i class="bi bi-check-lg me-1"></i>Approve
                             </button>
                           </form>
-                          <form method="post" action="{% url 'accounts:reject_property' property.id %}" onsubmit="return confirm('Reject this pending property? This removes the pending submission only.');">
+                          <form method="post" action="{% url 'accounts:reject_property' property.id %}"
+                                onsubmit="return confirm('Reject this pending property? This removes the pending submission only.');">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-outline-danger btn-sm">
                               <i class="bi bi-x-lg me-1"></i>Reject
