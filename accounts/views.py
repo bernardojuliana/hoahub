@@ -44,6 +44,11 @@ from .models import CustomUser, UserRole, PendingRegistration, Property, Propert
 from decimal import Decimal, InvalidOperation
 from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
 from community.services import notify_admins, notify_user
+from payments.services import (
+    reconcile_monthly_dues_for_property,
+    generate_monthly_dues,
+    generate_future_monthly_dues_for_member,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1872,16 +1877,32 @@ def user_detail_view(request, user_id):
                         "Please enter a valid effective date."
                     )
                 else:
-                    property_obj.monthly_dues_effective_date = (
-                        effective_date
-                    )
-                    property_obj.save(
-                        update_fields=['monthly_dues_effective_date']
-                    )
+                    with transaction.atomic():
+                        property_obj.monthly_dues_effective_date = effective_date
+                        property_obj.save(
+                            update_fields=['monthly_dues_effective_date']
+                        )
+
+                        # Remove obsolete unpaid monthly dues for this property
+                        # only when they have no payment/PayMongo references.
+                        removed_dues = reconcile_monthly_dues_for_property(
+                            property_obj
+                        )
+
+                        # Generate any missing dues according to the new date.
+                        generate_monthly_dues()
+                        generate_future_monthly_dues_for_member(
+                            target_user,
+                            months=24,
+                        )
+
                     messages.success(
                         request,
                         f"Effective date saved for Block "
-                        f"{property_obj.block}, Lot {property_obj.lot}."
+                        f"{property_obj.block}, Lot {property_obj.lot}. "
+                        f"Removed {removed_dues} obsolete unpaid monthly due(s) "
+                        "without payment records. Paid or transaction-linked "
+                        "records were preserved."
                     )
 
             return redirect(

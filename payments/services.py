@@ -335,3 +335,40 @@ def update_unpaid_monthly_dues():
 
     refresh_good_standing_for_all_members()
     return updated_count
+
+def reconcile_monthly_dues_for_property(property_obj):
+    """
+    Reconcile unpaid monthly dues after an admin changes this property's
+    effective date. Remove only obsolete unpaid dues that have no payment
+    records or PayMongo transaction references; preserve all financial history.
+    """
+    from django.db import transaction
+    from .models import Payment, PayMongoTransaction
+
+    effective_date = property_obj.monthly_dues_effective_date
+    if not effective_date:
+        return 0
+
+    obsolete_dues = Due.objects.filter(
+        member=property_obj.homeowner,
+        property=property_obj,
+        due_type=DueType.MONTHLY,
+        is_paid=False,
+        due_date__lt=effective_date,
+    ).order_by("id")
+
+    removed = 0
+    with transaction.atomic():
+        for due in obsolete_dues.select_for_update():
+            # Never delete dues connected to any payment/checkout transaction.
+            if Payment.objects.filter(due=due).exists():
+                continue
+            if PayMongoTransaction.objects.filter(due=due).exists():
+                continue
+            if due.covered_paymongo_transactions.exists():
+                continue
+
+            due.delete()
+            removed += 1
+
+    return removed
