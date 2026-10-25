@@ -262,13 +262,14 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
 
 
 def update_unpaid_monthly_dues():
-    """Update only unpaid monthly dues with a confirmed property link to the admin-set fixed amount."""
+    """Update all unpaid monthly dues to the admin-set fixed amount."""
     settings = PaymentSettings.get()
     amount = settings.monthly_due_amount
 
-    if not amount or amount <= 0:
+    if amount is None or amount <= 0:
         return 0
 
+    new_amount = Decimal(amount).quantize(Decimal("0.01"))
     updated_count = 0
 
     dues = (
@@ -276,31 +277,18 @@ def update_unpaid_monthly_dues():
             due_type=DueType.MONTHLY,
             is_paid=False,
             is_archived=False,
-            property__isnull=False,
-            member__role=UserRole.HOMEOWNER,
         )
         .select_related("member", "property")
     )
 
     for due in dues:
-        property_obj = due.property
-        if not property_obj.is_active:
-            continue
+        amount_changed = due.amount != new_amount
 
-        # Do not alter a record whose billing period predates this property's
-        # configured effective date. Paid dues are excluded by the queryset.
-        effective_date = property_obj.monthly_dues_effective_date
-        if effective_date and due.due_date < effective_date:
-            continue
-
-        new_amount = Decimal(amount).quantize(Decimal("0.01"))
         due_day = min(
             settings.monthly_due_day,
             monthrange(due.due_date.year, due.due_date.month)[1],
         )
         new_due_date = due.due_date.replace(day=due_day)
-
-        amount_changed = due.amount != new_amount
         date_changed = due.due_date != new_due_date
 
         if not amount_changed and not date_changed:
@@ -311,12 +299,20 @@ def update_unpaid_monthly_dues():
         due.save(update_fields=["amount", "due_date"])
         updated_count += 1
 
+        property_obj = due.property
+        if property_obj:
+            property_label = (
+                f"Block {property_obj.block}, Lot {property_obj.lot}"
+            )
+        else:
+            property_label = "Property not linked"
+
         notify_user(
             due.member,
             "Monthly dues updated",
             (
                 "Your unpaid monthly dues have been updated.\n\n"
-                f"Property: Block {property_obj.block}, Lot {property_obj.lot}\n"
+                f"Property: {property_label}\n"
                 f"New amount: PHP {new_amount:,.2f}\n"
                 f"New due date: {new_due_date.strftime('%B %d, %Y')}"
             ),
