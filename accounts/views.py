@@ -32,7 +32,7 @@ from django.core.mail import send_mail
 
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from datetime import timedelta
+from datetime import date, timedelta
 from django.db import transaction
 from django.core.cache import cache
 from django.core.paginator import Paginator
@@ -1817,11 +1817,84 @@ def user_detail_view(request, user_id):
         id=user_id,
         is_approved=True,
     )
+
     target_properties = (
-        Property.objects.filter(homeowner=target_user).order_by('block', 'lot')
+        Property.objects.filter(homeowner=target_user).order_by(
+            'block', 'lot'
+        )
         if target_user.role == UserRole.HOMEOWNER
         else Property.objects.none()
     )
+
+    if request.method == 'POST':
+        if target_user.role != UserRole.HOMEOWNER:
+            messages.error(
+                request,
+                "Classification settings are only for homeowners."
+            )
+            return redirect(
+                'accounts:user_detail',
+                user_id=target_user.id
+            )
+
+        classification = request.POST.get(
+            'homeowner_classification', ''
+        ).strip()
+
+        effective_date_raw = request.POST.get(
+            'monthly_dues_effective_date', ''
+        ).strip()
+
+        valid_classifications = {
+            value
+            for value, _label in target_user._meta.get_field(
+                'homeowner_classification'
+            ).choices
+        }
+
+        if classification not in valid_classifications:
+            messages.error(
+                request,
+                "Please select a valid homeowner classification."
+            )
+        elif not effective_date_raw:
+            messages.error(
+                request,
+                "Please set the Monthly Dues Effective Date."
+            )
+        else:
+            try:
+                effective_date = date.fromisoformat(
+                    effective_date_raw
+                )
+            except ValueError:
+                effective_date = None
+
+            if effective_date is None:
+                messages.error(
+                    request,
+                    "Please enter a valid effective date."
+                )
+            else:
+                target_user.homeowner_classification = classification
+                target_user.monthly_dues_effective_date = effective_date
+
+                target_user.save(update_fields=[
+                    'homeowner_classification',
+                    'monthly_dues_effective_date',
+                ])
+
+                messages.success(
+                    request,
+                    "Homeowner classification and monthly dues "
+                    "effective date saved successfully."
+                )
+
+                return redirect(
+                    'accounts:user_detail',
+                    user_id=target_user.id
+                )
+
     return render(
         request,
         'accounts/user_detail.html',
@@ -1830,7 +1903,6 @@ def user_detail_view(request, user_id):
             'target_properties': target_properties,
         },
     )
-
 
 @admin_required
 def approve_property_view(request, property_id):

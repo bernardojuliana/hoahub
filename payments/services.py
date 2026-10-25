@@ -1,4 +1,3 @@
-
 from calendar import monthrange
 from datetime import date
 from decimal import Decimal
@@ -80,6 +79,11 @@ def generate_monthly_dues(*, billing_date=None):
     ).prefetch_related("properties")
 
     for homeowner in homeowners:
+        # Require an admin-set effective date before generating monthly dues.
+        effective_date = homeowner.monthly_dues_effective_date
+        if not effective_date or due_date < effective_date:
+            continue
+
         properties = homeowner.properties.filter(is_active=True)
 
         for property_obj in properties:
@@ -123,7 +127,7 @@ def generate_monthly_dues(*, billing_date=None):
 
 
 def generate_future_monthly_dues_for_member(member, *, months=24):
-    """Create future monthly dues for each active property without overwriting existing dues."""
+    """Create future monthly dues without overwriting existing dues."""
     if (
         not member
         or member.role != UserRole.HOMEOWNER
@@ -131,6 +135,11 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
         or not member.is_active
         or months <= 0
     ):
+        return 0
+
+    # Do not create any dues until the admin has set an effective date.
+    effective_date = member.monthly_dues_effective_date
+    if not effective_date:
         return 0
 
     settings = PaymentSettings.get()
@@ -164,6 +173,11 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
                 monthrange(year, month)[1],
             )
             due_date = date(year, month, due_day)
+
+            # Skip future dues whose due date is before the admin-set date.
+            if due_date < effective_date:
+                continue
+
             amount = (lot_size * rate).quantize(Decimal("0.01"))
             description = _monthly_description(property_obj, period_label)
 

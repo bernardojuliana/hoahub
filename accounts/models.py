@@ -46,6 +46,28 @@ class CustomUser(AbstractUser):
         default=UserRole.HOMEOWNER,
         help_text="User's role in the HOA system"
     )
+    
+    # Admin-assigned homeowner classification
+    class HomeownerClassification(models.TextChoices):
+        NEW = 'NEW', 'New Homeowner'
+        EXISTING_NEW_USER = (
+            'EXISTING_NEW_USER',
+            'Existing Homeowner — New User'
+        )
+
+    homeowner_classification = models.CharField(
+        max_length=30,
+        choices=HomeownerClassification.choices,
+        blank=True,
+        default='',
+        help_text='Classification assigned by the HOA admin'
+    )
+
+    monthly_dues_effective_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text='Date from which monthly dues may be generated'
+    )
 
     # Their house/unit address in the HOA
     address = models.CharField(

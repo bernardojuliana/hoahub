@@ -10,7 +10,7 @@
     <h3 class="fw-bold mb-0">
       <i class="bi bi-person-lines-fill me-2 text-primary"></i>User Detail
     </h3>
-    <p class="text-muted small mb-0">Read-only view of this member's account</p>
+    <p class="text-muted small mb-0">View account details and manage homeowner billing settings</p>
   </div>
   <!-- Status Badge -->
   {% if target_user.is_deleted %}
@@ -151,6 +151,63 @@
         </div>
 
         {% if target_user.role == 'HOMEOWNER' %}
+        <hr>
+
+        <!-- Homeowner Classification and Monthly Dues Settings -->
+        <h6 class="fw-bold text-muted text-uppercase small mb-3">
+          <i class="bi bi-calendar-check me-1"></i>
+          Homeowner Classification &amp; Monthly Dues
+        </h6>
+
+        <form method="post"
+              action="{% url 'accounts:user_detail' target_user.id %}">
+          {% csrf_token %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="homeowner_classification" class="form-label">
+                Homeowner Classification
+              </label>
+              <select name="homeowner_classification"
+                      id="homeowner_classification"
+                      class="form-select"
+                      required>
+                <option value="">Select classification</option>
+                <option value="NEW"
+                  {% if target_user.homeowner_classification == 'NEW' %}selected{% endif %}>
+                  New Homeowner
+                </option>
+                <option value="EXISTING_NEW_USER"
+                  {% if target_user.homeowner_classification == 'EXISTING_NEW_USER' %}selected{% endif %}>
+                  Existing Homeowner — New User
+                </option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label for="monthly_dues_effective_date" class="form-label">
+                Monthly Dues Effective Date
+              </label>
+              <input type="date"
+                     name="monthly_dues_effective_date"
+                     id="monthly_dues_effective_date"
+                     class="form-control"
+                     value="{{ target_user.monthly_dues_effective_date|date:'Y-m-d' }}"
+                     required>
+            </div>
+          </div>
+
+          <div class="form-text mt-2">
+            Monthly dues will only be generated when the applicable due date
+            falls on or after this effective date.
+          </div>
+
+          <button type="submit" class="btn btn-primary mt-3">
+            <i class="bi bi-save me-1"></i>
+            Save Classification &amp; Date
+          </button>
+        </form>
+
         <hr>
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
           <h6 class="fw-bold text-muted text-uppercase small mb-0">
