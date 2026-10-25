@@ -14,6 +14,7 @@ def member_has_debt(member):
     return Due.objects.filter(
         member=member,
         is_paid=False,
+        is_archived=False,
     ).exclude(due_date__gte=timezone.localdate()).exists()
 
 
@@ -52,6 +53,46 @@ def _monthly_description(property_obj, period_label):
     return (
         f"Monthly dues for {period_label} "
         f"(Block {property_obj.block}, Lot {property_obj.lot})"
+    )
+
+
+def _get_or_create_property_monthly_due(
+    *,
+    member,
+    property_obj,
+    period_start,
+    description,
+    amount,
+    due_date,
+):
+    """
+    Reuse a monthly due for the same property and billing month.
+
+    Matching by billing month instead of description prevents duplicate dues
+    if the wording of the description changes. Existing records are preserved.
+    """
+    existing_due = Due.objects.filter(
+        member=member,
+        property=property_obj,
+        due_type=DueType.MONTHLY,
+        due_date__year=period_start.year,
+        due_date__month=period_start.month,
+    ).order_by("id").first()
+
+    if existing_due:
+        return existing_due, False
+
+    return Due.objects.get_or_create(
+        member=member,
+        property=property_obj,
+        due_type=DueType.MONTHLY,
+        due_date=due_date,
+        description=description,
+        defaults={
+            "amount": amount,
+            "is_paid": False,
+            "is_archived": False,
+        },
     )
 
 
@@ -94,17 +135,14 @@ def generate_monthly_dues(*, billing_date=None):
             amount = (lot_size * rate).quantize(Decimal("0.01"))
             description = _monthly_description(property_obj, period_label)
 
-            _, was_created = Due.objects.get_or_create(
+            period_start = date(billing_date.year, billing_date.month, 1)
+            _, was_created = _get_or_create_property_monthly_due(
                 member=homeowner,
-                property=property_obj,
-                due_type=DueType.MONTHLY,
+                property_obj=property_obj,
+                period_start=period_start,
                 description=description,
-                defaults={
-                    "amount": amount,
-                    "due_date": due_date,
-                    "is_paid": False,
-                    "is_archived": False,
-                },
+                amount=amount,
+                due_date=due_date,
             )
 
             if was_created:
@@ -181,17 +219,13 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
             amount = (lot_size * rate).quantize(Decimal("0.01"))
             description = _monthly_description(property_obj, period_label)
 
-            _, was_created = Due.objects.get_or_create(
+            _, was_created = _get_or_create_property_monthly_due(
                 member=member,
-                property=property_obj,
-                due_type=DueType.MONTHLY,
+                property_obj=property_obj,
+                period_start=period_start,
                 description=description,
-                defaults={
-                    "amount": amount,
-                    "due_date": due_date,
-                    "is_paid": False,
-                    "is_archived": False,
-                },
+                amount=amount,
+                due_date=due_date,
             )
 
             if was_created:
@@ -217,6 +251,7 @@ def update_unpaid_monthly_dues():
         Due.objects.filter(
             due_type=DueType.MONTHLY,
             is_paid=False,
+            is_archived=False,
             property__isnull=False,
             member__role=UserRole.HOMEOWNER,
         )
