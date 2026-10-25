@@ -261,65 +261,29 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
     return created
 
 
+
 def update_unpaid_monthly_dues():
-    """Update all unpaid monthly dues to the admin-set fixed amount."""
-    settings = PaymentSettings.get()
-    amount = settings.monthly_due_amount
+    """Bulk-update all active unpaid monthly dues to the fixed amount."""
+    settings_obj = PaymentSettings.get()
+    amount = settings_obj.monthly_due_amount
 
     if amount is None or amount <= 0:
         return 0
 
-    new_amount = Decimal(amount).quantize(Decimal("0.01"))
-    updated_count = 0
+    new_amount = Decimal(str(amount)).quantize(Decimal("0.01"))
 
-    dues = (
-        Due.objects.filter(
-            due_type=DueType.MONTHLY,
-            is_paid=False,
-            is_archived=False,
-        )
-        .select_related("member", "property")
+    unpaid_monthly_dues = Due.objects.filter(
+        due_type=DueType.MONTHLY,
+        is_paid=False,
+        is_archived=False,
     )
 
-    for due in dues:
-        amount_changed = due.amount != new_amount
+    updated_count = unpaid_monthly_dues.exclude(
+        amount=new_amount
+    ).update(
+        amount=new_amount
+    )
 
-        due_day = min(
-            settings.monthly_due_day,
-            monthrange(due.due_date.year, due.due_date.month)[1],
-        )
-        new_due_date = due.due_date.replace(day=due_day)
-        date_changed = due.due_date != new_due_date
-
-        if not amount_changed and not date_changed:
-            continue
-
-        due.amount = new_amount
-        due.due_date = new_due_date
-        due.save(update_fields=["amount", "due_date"])
-        updated_count += 1
-
-        property_obj = due.property
-        if property_obj:
-            property_label = (
-                f"Block {property_obj.block}, Lot {property_obj.lot}"
-            )
-        else:
-            property_label = "Property not linked"
-
-        notify_user(
-            due.member,
-            "Monthly dues updated",
-            (
-                "Your unpaid monthly dues have been updated.\n\n"
-                f"Property: {property_label}\n"
-                f"New amount: PHP {new_amount:,.2f}\n"
-                f"New due date: {new_due_date.strftime('%B %d, %Y')}"
-            ),
-            "/payments/",
-        )
-
-    refresh_good_standing_for_all_members()
     return updated_count
 
 def reconcile_monthly_dues_for_property(property_obj):
