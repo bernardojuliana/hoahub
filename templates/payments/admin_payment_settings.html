@@ -8,11 +8,11 @@
 
     <div class="d-flex align-items-center mb-3">
       <h4 class="fw-bold mb-0">
-        <i class="bi bi-gear me-2 text-primary"></i>Monthly Due Rate Settings
+        <i class="bi bi-gear me-2 text-primary"></i>Monthly Due Settings
       </h4>
     </div>
     <p class="text-muted mb-4">
-      Configure monthly dues rates and instructions for members.
+      Set the fixed monthly dues amount and monthly payment deadline.
     </p>
 
     <form method="post" enctype="multipart/form-data" id="paymentSettingsForm">
@@ -22,13 +22,13 @@
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white border-bottom py-3">
           <h6 class="fw-bold mb-0">
-            <i class="bi bi-info-circle me-2 text-warning"></i>Monthly Due Rate
+            <i class="bi bi-info-circle me-2 text-warning"></i>Fixed Monthly Due
           </h6>
         </div>
         <div class="card-body p-4">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Monthly Due Rate per sqm</label>
-            {{ form.monthly_due_rate_per_sqm }}
+            <label class="form-label fw-semibold">Fixed Monthly Due per sqm</label>
+            {{ form.monthly_due_amount }}
             <div class="mb-3">
                 <label class="form-label fw-semibold">Monthly Due Day</label>
                 {{ form.monthly_due_day }}
@@ -43,9 +43,9 @@
                     </div>
                 {% endif %}
             </div>
-            <div class="form-text">Use this as the basis when computing monthly dues by lot size.</div>
-            {% if form.monthly_due_rate_per_sqm.errors %}
-              <div class="text-danger small mt-1">{{ form.monthly_due_rate_per_sqm.errors.0 }}</div>
+            <div class="form-text">This amount applies to each eligible property, regardless of lot size.</div>
+            {% if form.monthly_due_amount.errors %}
+              <div class="text-danger small mt-1">{{ form.monthly_due_amount.errors.0 }}</div>
             {% endif %}
           </div>
          
@@ -79,7 +79,7 @@
           <i class="bi bi-gear-fill text-primary fs-3"></i>
           <div>
             <p class="mb-1 fw-semibold">Save payment settings?</p>
-            <p class="mb-0 text-muted">Your monthly due rate and due day settings will be updated.</p>
+            <p class="mb-0 text-muted">Your fixed monthly dues amount and due day settings will be updated.</p>
           </div>
         </div>
       </div>

@@ -31,7 +31,7 @@ class DueForm(forms.ModelForm):
         decimal_places=2,
         widget=forms.NumberInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Leave blank to compute monthly dues by lot size',
+            'placeholder': 'Leave blank to use the admin-set fixed monthly dues amount',
             'min': '0.01',
             'step': '0.01',
         })
@@ -68,11 +68,11 @@ class DueForm(forms.ModelForm):
 
         if not amount and due_type == DueType.MONTHLY and member:
             settings = PaymentSettings.get()
-            if settings.monthly_due_rate_per_sqm and member.lot_size_sqm:
-                cleaned_data['amount'] = member.lot_size_sqm * settings.monthly_due_rate_per_sqm
+            if settings.monthly_due_amount and settings.monthly_due_amount > 0:
+                cleaned_data['amount'] = settings.monthly_due_amount
             else:
                 raise forms.ValidationError(
-                    "Enter an amount, or set the member lot size and monthly due rate per sqm first."
+                    "Enter an amount, or set the fixed monthly dues amount in Monthly Due Settings first."
                 )
         elif not amount:
             self.add_error('amount', "Amount is required for this due type.")
@@ -87,15 +87,15 @@ class PaymentSettingsForm(forms.ModelForm):
     class Meta:
         model = PaymentSettings
         fields = [
-            'monthly_due_rate_per_sqm',
+            'monthly_due_amount',
             'monthly_due_day',
         ]
         widgets = {
-            'monthly_due_rate_per_sqm': forms.NumberInput(attrs={
+            'monthly_due_amount': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'min': '0',
+                'min': '0.01',
                 'step': '0.01',
-                'placeholder': 'e.g. 5.00',
+                'placeholder': 'e.g. 500.00',
             }),
             'monthly_due_day': forms.NumberInput(attrs={
                 'class': 'form-control',

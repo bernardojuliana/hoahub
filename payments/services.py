@@ -129,13 +129,13 @@ def _get_or_create_property_monthly_due(
 
 
 def generate_monthly_dues(*, billing_date=None):
-    """Generate monthly dues for each active property of approved homeowners."""
+    """Generate fixed-amount monthly dues for each active property of approved homeowners."""
     billing_date = billing_date or timezone.localdate()
     settings = PaymentSettings.get()
-    rate = settings.monthly_due_rate_per_sqm
+    amount = settings.monthly_due_amount
 
-    if not rate or rate <= 0:
-        return 0, "Set the monthly due rate per sqm before generating dues."
+    if not amount or amount <= 0:
+        return 0, "Set the fixed monthly dues amount before generating dues."
 
     due_day = min(
         settings.monthly_due_day,
@@ -160,11 +160,7 @@ def generate_monthly_dues(*, billing_date=None):
             if not effective_date or due_date < effective_date:
                 continue
 
-            lot_size = property_obj.lot_size_sqm or Decimal("0.00")
-            if lot_size <= 0:
-                continue
-
-            amount = (lot_size * rate).quantize(Decimal("0.01"))
+            amount = Decimal(amount).quantize(Decimal("0.01"))
             description = _monthly_description(property_obj, period_label)
 
             period_start = date(billing_date.year, billing_date.month, 1)
@@ -197,7 +193,7 @@ def generate_monthly_dues(*, billing_date=None):
 
 
 def generate_future_monthly_dues_for_member(member, *, months=24):
-    """Create future monthly dues without overwriting existing dues."""
+    """Create fixed-amount future monthly dues without overwriting existing dues."""
     if (
         not member
         or member.role != UserRole.HOMEOWNER
@@ -208,9 +204,9 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
         return 0
 
     settings = PaymentSettings.get()
-    rate = settings.monthly_due_rate_per_sqm
+    amount = settings.monthly_due_amount
 
-    if not rate or rate <= 0:
+    if not amount or amount <= 0:
         return 0
 
     months = min(int(months), 24)
@@ -224,10 +220,6 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
         # Each property has its own billing start date.
         effective_date = property_obj.monthly_dues_effective_date
         if not effective_date:
-            continue
-
-        lot_size = property_obj.lot_size_sqm or Decimal("0.00")
-        if lot_size <= 0:
             continue
 
         for _ in range(months):
@@ -248,7 +240,7 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
             if due_date < effective_date:
                 continue
 
-            amount = (lot_size * rate).quantize(Decimal("0.01"))
+            amount = Decimal(amount).quantize(Decimal("0.01"))
             description = _monthly_description(property_obj, period_label)
 
             _, was_created = _get_or_create_property_monthly_due(
@@ -270,11 +262,11 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
 
 
 def update_unpaid_monthly_dues():
-    """Recalculate only unpaid monthly dues with a confirmed property link."""
+    """Update only unpaid monthly dues with a confirmed property link to the admin-set fixed amount."""
     settings = PaymentSettings.get()
-    rate = settings.monthly_due_rate_per_sqm
+    amount = settings.monthly_due_amount
 
-    if not rate or rate <= 0:
+    if not amount or amount <= 0:
         return 0
 
     updated_count = 0
@@ -292,9 +284,7 @@ def update_unpaid_monthly_dues():
 
     for due in dues:
         property_obj = due.property
-        lot_size = property_obj.lot_size_sqm or Decimal("0.00")
-
-        if lot_size <= 0 or not property_obj.is_active:
+        if not property_obj.is_active:
             continue
 
         # Do not alter a record whose billing period predates this property's
@@ -303,7 +293,7 @@ def update_unpaid_monthly_dues():
         if effective_date and due.due_date < effective_date:
             continue
 
-        new_amount = (lot_size * rate).quantize(Decimal("0.01"))
+        new_amount = Decimal(amount).quantize(Decimal("0.01"))
         due_day = min(
             settings.monthly_due_day,
             monthrange(due.due_date.year, due.due_date.month)[1],

@@ -305,6 +305,15 @@ class PayMongoTransaction(models.Model):
 # PayMongo checkout handles online payments; legacy GCash/bank settings are removed.
 
 class PaymentSettings(models.Model):
+    # Fixed monthly amount selected by the HOA administrator.
+    monthly_due_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0.00,
+        validators=[MinValueValidator(0)],
+        help_text="Fixed monthly dues amount per property, regardless of lot size"
+    )
+    # Legacy field retained so existing database data is not dropped.
     monthly_due_rate_per_sqm = models.DecimalField(
         max_digits=8,
         decimal_places=2,
