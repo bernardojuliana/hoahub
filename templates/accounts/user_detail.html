@@ -144,6 +144,52 @@
           </div>
         </div>
 
+        {% if target_user.role == 'TENANT' %}
+          <hr>
+          <h6 class="fw-bold text-muted text-uppercase small mb-3">
+            <i class="bi bi-house-door me-1"></i>Landlord / Homeowner Information
+          </h6>
+
+          {% if target_user.linked_homeowner %}
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Full Name</label>
+                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.get_full_name|default:target_user.linked_homeowner.username }}</p>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Username</label>
+                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.username|default:"—" }}</p>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Email</label>
+                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.email|default:"—" }}</p>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Contact Number</label>
+                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.contact_number|default:"—" }}</p>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Address</label>
+                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.address|default:"—" }}</p>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label text-muted small mb-1">Account Status</label>
+                <p class="mb-0">
+                  {% if target_user.linked_homeowner.is_deleted %}
+                    <span class="badge bg-dark">Deleted</span>
+                  {% elif target_user.linked_homeowner.is_active %}
+                    <span class="badge bg-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-danger">Suspended</span>
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">No landlord / homeowner is linked to this tenant account.</p>
+          {% endif %}
+        {% endif %}
+
         {% if target_user.role == 'HOMEOWNER' %}
         <hr>
 
