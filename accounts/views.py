@@ -2018,6 +2018,7 @@ def admin_property_add_view(request):
     street = request.POST.get("street", "").strip()
     address = request.POST.get("address", "").strip()
     lot_size_raw = request.POST.get("lot_size_sqm", "").strip()
+    effective_date_raw = request.POST.get("monthly_dues_effective_date", "").strip()
 
     if not homeowner_id or not block or not lot or not lot_size_raw:
         messages.error(
@@ -2048,6 +2049,10 @@ def admin_property_add_view(request):
         )
         return redirect("accounts:admin_properties")
 
+    effective_date = None
+    if effective_date_raw:
+        effective_date = date.fromisoformat(effective_date_raw)
+
     Property.objects.create(
         homeowner=homeowner,
         block=block,
@@ -2055,6 +2060,7 @@ def admin_property_add_view(request):
         street=street,
         address=address,
         lot_size_sqm=lot_size,
+        monthly_dues_effective_date=effective_date,
         is_active=True,
     )
 

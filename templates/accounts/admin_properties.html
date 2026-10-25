@@ -58,6 +58,11 @@
             <label for="address" class="form-label">Address</label>
             <input class="form-control" id="address" name="address" maxlength="255">
           </div>
+          <div class="col-md-4">
+            <label for="monthly_dues_effective_date" class="form-label">Monthly Dues Effective Date</label>
+            <input class="form-control" type="date" id="monthly_dues_effective_date" name="monthly_dues_effective_date">
+            <div class="form-text">Set the first date from which this property's monthly dues can be generated. Leave blank until confirmed.</div>
+          </div>
           <div class="col-12"><button class="btn btn-primary" type="submit">Add Property</button></div>
         </div>
       </form>
@@ -75,7 +80,7 @@
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th>Property</th><th>Lot Area</th><th>Current Homeowner</th><th>Status</th><th style="min-width: 290px;">Transfer Ownership</th>
+              <th>Property</th><th>Lot Area</th><th>Monthly Dues Effective Date</th><th>Current Homeowner</th><th>Status</th><th style="min-width: 290px;">Transfer Ownership</th>
             </tr>
           </thead>
           <tbody>
@@ -87,6 +92,13 @@
                 {% if property.address %}<div class="small text-muted">{{ property.address }}</div>{% endif %}
               </td>
               <td>{{ property.lot_size_sqm }} sqm</td>
+              <td>
+                {% if property.monthly_dues_effective_date %}
+                  {{ property.monthly_dues_effective_date|date:"M d, Y" }}
+                {% else %}
+                  <span class="text-muted">Not set</span>
+                {% endif %}
+              </td>
               <td>
                 {{ property.homeowner.get_full_name|default:property.homeowner.username }}
                 <div class="small text-muted">{{ property.homeowner.username }}</div>

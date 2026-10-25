@@ -79,14 +79,14 @@ def generate_monthly_dues(*, billing_date=None):
     ).prefetch_related("properties")
 
     for homeowner in homeowners:
-        # Require an admin-set effective date before generating monthly dues.
-        effective_date = homeowner.monthly_dues_effective_date
-        if not effective_date or due_date < effective_date:
-            continue
-
         properties = homeowner.properties.filter(is_active=True)
 
         for property_obj in properties:
+            # Billing start date belongs to each property, not the homeowner.
+            effective_date = property_obj.monthly_dues_effective_date
+            if not effective_date or due_date < effective_date:
+                continue
+
             lot_size = property_obj.lot_size_sqm or Decimal("0.00")
             if lot_size <= 0:
                 continue
@@ -137,11 +137,6 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
     ):
         return 0
 
-    # Do not create any dues until the admin has set an effective date.
-    effective_date = member.monthly_dues_effective_date
-    if not effective_date:
-        return 0
-
     settings = PaymentSettings.get()
     rate = settings.monthly_due_rate_per_sqm
 
@@ -156,6 +151,11 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
     properties = member.properties.filter(is_active=True)
 
     for property_obj in properties:
+        # Each property has its own billing start date.
+        effective_date = property_obj.monthly_dues_effective_date
+        if not effective_date:
+            continue
+
         lot_size = property_obj.lot_size_sqm or Decimal("0.00")
         if lot_size <= 0:
             continue
@@ -228,6 +228,12 @@ def update_unpaid_monthly_dues():
         lot_size = property_obj.lot_size_sqm or Decimal("0.00")
 
         if lot_size <= 0 or not property_obj.is_active:
+            continue
+
+        # Do not alter a record whose billing period predates this property's
+        # configured effective date. Paid dues are excluded by the queryset.
+        effective_date = property_obj.monthly_dues_effective_date
+        if effective_date and due.due_date < effective_date:
             continue
 
         new_amount = (lot_size * rate).quantize(Decimal("0.01"))

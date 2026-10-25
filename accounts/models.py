@@ -223,6 +223,11 @@ class Property(models.Model):
     )
 
     address = models.CharField(max_length=255, blank=True)
+    monthly_dues_effective_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Date from which monthly dues may be generated for this property",
+    )
     is_active = models.BooleanField(default=True)
     date_created = models.DateTimeField(auto_now_add=True)
 
