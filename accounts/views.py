@@ -179,6 +179,7 @@ def _collect_registration_properties(request, cleaned):
                 block__iexact=item['block'],
                 lot__iexact=item['lot'],
                 street__iexact=item['street'],
+                is_active=True,
             ).exists()
         ):
             raise ValueError(
@@ -1962,21 +1963,34 @@ def reject_property_view(request, property_id):
 @admin_required
 def reject_user_view(request, user_id):
     """
-    Admin rejects and permanently deletes a pending user account.
-    This is used when a registration is fraudulent or doesn't belong to the HOA.
+    Reject a pending registration without deleting the user row or related history.
+    Keeping the row preserves foreign-key references; is_deleted allows the
+    same email/username to be used for a later registration where validation permits.
     """
+    if request.method != 'POST':
+        return redirect('accounts:pending_approvals')
 
-    if request.method == 'POST':
-        user_to_reject = get_object_or_404(CustomUser, id=user_id)
-        username = user_to_reject.get_full_name() or user_to_reject.username
+    user_to_reject = get_object_or_404(CustomUser, id=user_id)
+    username = user_to_reject.get_full_name() or user_to_reject.username
 
-        # Only allow rejecting accounts that are still pending
-        if not user_to_reject.is_approved:
-            user_to_reject.delete()
-            messages.warning(request, f"{username}'s registration has been rejected and removed.")
-        else:
-            messages.error(request, "Cannot reject an already approved account.")
+    # Reject only accounts that have not been approved.
+    if user_to_reject.is_approved:
+        messages.error(request, "Cannot reject an already approved account.")
+        return redirect('accounts:pending_approvals')
 
+    # Soft-delete instead of .delete() to avoid cascading/protected related rows.
+    user_to_reject.is_deleted = True
+    user_to_reject.deleted_at = timezone.now()
+    user_to_reject.is_active = False
+    user_to_reject.save(
+        update_fields=['is_deleted', 'deleted_at', 'is_active']
+    )
+
+    messages.warning(
+        request,
+        f"{username}'s registration has been rejected. "
+        "The account and related history have been retained.",
+    )
     return redirect('accounts:pending_approvals')
 
 

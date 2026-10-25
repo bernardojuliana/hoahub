@@ -326,6 +326,7 @@ class RegistrationForm(UserCreationForm):
                 block__iexact=block,
                 lot__iexact=lot,
                 street__iexact=street,
+                is_active=True,
             ).exists()
 
             if existing_homeowner or pending_homeowner or existing_property:
