@@ -944,61 +944,71 @@ def admin_mark_fee_paid(
     )
 
 
+
 # Refund Security Deposit
 @admin_required
-def admin_refund_deposit(
-    request,
-    request_id
-):
+def admin_refund_deposit(request, request_id):
     borrow_request = get_object_or_404(
         BorrowRequest,
         id=request_id,
         fee_type=FeeType.SECURITY_DEPOSIT,
         fee_status=FeeStatus.PAID,
-        status=BorrowStatus.RETURNED
+        status=BorrowStatus.RETURNED,
     )
 
     if request.method != 'POST':
         return redirect('assets:admin_borrow_requests')
 
-    # Hard backend safeguard: a deposit must never be refunded while a
-    # damage report exists, even if someone submits the refund URL directly.
     if getattr(borrow_request, 'damage_report', None) is not None:
         messages.error(
             request,
-            "This deposit cannot be refunded because a damage report is filed."
+            "This deposit cannot be refunded because a damage report is filed.",
         )
         return redirect('assets:admin_borrow_requests')
 
-    # Find the successful PayMongo payment that originally paid
-    # this asset borrowing/security deposit.
     due_description = (
         f"Asset borrowing payment - "
         f"{borrow_request.asset.name} - "
         f"Borrow Request #{borrow_request.id}"
     )
 
-    due = (
-        Due.objects
-        .filter(
-            member=borrow_request.member,
-            description=due_description,
-            amount=borrow_request.fee_amount,
-        )
-        .order_by('-id')
-        .first()
-    )
+    
+        
+    due = Due.objects.filter(
+        member=borrow_request.member,
+        description=due_description,
+        due_type=DueType.BORROW,
+    ).order_by('-id').first()
 
     if not due:
         messages.error(
             request,
-            "The PayMongo payment record for this security deposit could not be found."
+            "No borrowing payment record exists for this request. "
+            "Please verify the payment record before processing a refund.",
         )
         return redirect('assets:admin_borrow_requests')
 
+
+    # Prevent duplicate refunds.
+    if borrow_request.deposit_return_reference:
+        messages.warning(
+            request,
+            "A refund has already been recorded or initiated for this deposit.",
+        )
+        return redirect('assets:admin_borrow_requests')
+
+    # Identify how the original deposit was paid.
+    from payments.models import Payment, PaymentStatus
+
+    cash_payment = Payment.objects.filter(
+        due=due,
+        member=borrow_request.member,
+        payment_method__iexact='CASH',
+        status=PaymentStatus.VERIFIED,
+    ).order_by('-date_reviewed', '-date_submitted').first()
+
     paymongo_transaction = (
-        PayMongoTransaction.objects
-        .filter(
+        PayMongoTransaction.objects.filter(
             due=due,
             member=borrow_request.member,
             amount=borrow_request.fee_amount,
@@ -1010,29 +1020,71 @@ def admin_refund_deposit(
         .first()
     )
 
-    if not paymongo_transaction or not paymongo_transaction.payment_id:
+    # CASH PAYMENT: record a cash refund; do not call PayMongo.
+    if cash_payment:
+        borrow_request.deposit_return_method = 'CASH'
+        borrow_request.deposit_returned_at = timezone.now()
+        borrow_request.fee_status = FeeStatus.REFUNDED
+        borrow_request.deposit_return_remarks = (
+            f"Cash security deposit refund of "
+            f"PHP {borrow_request.fee_amount:,.2f} recorded by admin."
+        )
+        borrow_request.deposit_return_reference = (
+            f"CASH-REFUND-BR-{borrow_request.id}-"
+            f"{timezone.now():%Y%m%d%H%M%S}"
+        )
+        borrow_request.save(
+            update_fields=[
+                'deposit_return_method',
+                'deposit_returned_at',
+                'fee_status',
+                'deposit_return_remarks',
+                'deposit_return_reference',
+            ]
+        )
+
+        Activity.objects.create(
+            user=borrow_request.member,
+            activity_type='REFUND',
+            title='Security Deposit Refunded',
+            description=(
+                f'Your security deposit of PHP '
+                f'{borrow_request.fee_amount:,.2f} for '
+                f'{borrow_request.asset.name} was recorded as refunded in cash.'
+            ),
+            status='Refunded',
+        )
+
+        notify_user(
+            borrow_request.member,
+            "Cash security deposit refunded",
+            f"Your security deposit of PHP "
+            f"{borrow_request.fee_amount:,.2f} for "
+            f"{borrow_request.asset.name} has been recorded as refunded in cash.",
+            '/assets/my-requests/',
+        )
+
+        messages.success(
+            request,
+            "Cash security deposit refund recorded successfully.",
+        )
+        return redirect('assets:admin_borrow_requests')
+
+    # PAYMONGO PAYMENT: continue with the PayMongo refund flow.
+    if not paymongo_transaction:
         messages.error(
             request,
-            "No successful PayMongo payment was found for this security deposit."
+            "No verified cash payment or successful PayMongo payment was found for this deposit.",
         )
         return redirect('assets:admin_borrow_requests')
 
     if not settings.PAYMONGO_SECRET_KEY:
         messages.error(
             request,
-            "PayMongo is not configured. Please contact the administrator."
+            "PayMongo is not configured. Please contact the administrator.",
         )
         return redirect('assets:admin_borrow_requests')
 
-    # Prevent a second refund request for the same deposit.
-    if borrow_request.deposit_return_reference:
-        messages.warning(
-            request,
-            "A PayMongo refund has already been initiated for this deposit."
-        )
-        return redirect('assets:admin_borrow_requests')
-
-    # PayMongo expects the refund amount in centavos.
     refund_amount = int(borrow_request.fee_amount * 100)
 
     refund_payload = {
@@ -1059,77 +1111,71 @@ def admin_refund_deposit(
     except requests.RequestException:
         messages.error(
             request,
-            "Unable to connect to PayMongo. The deposit was not marked as refunded."
+            "Unable to connect to PayMongo. The deposit was not marked as refunded.",
         )
         return redirect('assets:admin_borrow_requests')
     except ValueError:
         messages.error(
             request,
-            "PayMongo returned an invalid response. The deposit was not marked as refunded."
+            "PayMongo returned an invalid response. The deposit was not marked as refunded.",
         )
         return redirect('assets:admin_borrow_requests')
 
     if response.status_code >= 400:
         error_message = (
-            response_data
-            .get("errors", [{}])[0]
-            .get("detail", "PayMongo could not create the refund.")
+            response_data.get("errors", [{}])[0].get(
+                "detail",
+                "PayMongo could not create the refund.",
+            )
         )
         messages.error(request, error_message)
         return redirect('assets:admin_borrow_requests')
 
     refund_data = response_data.get("data", {})
     refund_id = refund_data.get("id")
-    refund_attributes = refund_data.get("attributes", {})
-    refund_status = refund_attributes.get("status")
+    refund_status = refund_data.get("attributes", {}).get("status")
 
     if not refund_id:
         messages.error(
             request,
-            "PayMongo did not return a refund ID. The deposit was not marked as refunded."
+            "PayMongo did not return a refund ID. The deposit was not marked as refunded.",
         )
         return redirect('assets:admin_borrow_requests')
 
-    # Keep the refund ID immediately so the admin cannot accidentally
-    # create another refund. The webhook remains responsible for the
-    # final RETURNED status and notifications.
     borrow_request.deposit_return_reference = refund_id
-    borrow_request.deposit_return_method = "PayMongo"
-    if refund_status == "succeeded":
+    borrow_request.deposit_return_method = 'PayMongo'
+
+    if refund_status == 'succeeded':
         borrow_request.fee_status = FeeStatus.REFUNDED
         borrow_request.deposit_returned_at = timezone.now()
-    else:
-        borrow_request.fee_status = FeeStatus.PENDING_REFUND
-        
-    if refund_status == "succeeded":
         borrow_request.deposit_return_remarks = (
-            f"PayMongo refund completed successfully. "
-            f"Refund ID: {refund_id}."
+            f"PayMongo refund completed successfully. Refund ID: {refund_id}."
         )
     else:
+        borrow_request.fee_status = FeeStatus.PENDING_REFUND
         borrow_request.deposit_return_remarks = (
             f"PayMongo refund initiated. Refund ID: {refund_id}."
-    )
+        )
+
     borrow_request.save(
         update_fields=[
-            "deposit_return_reference",
-            "deposit_return_method",
-            "deposit_return_remarks",
-            "fee_status",
-            "deposit_returned_at",
+            'deposit_return_reference',
+            'deposit_return_method',
+            'deposit_return_remarks',
+            'fee_status',
+            'deposit_returned_at',
         ]
     )
-    
-    if refund_status == "succeeded":
+
+    if refund_status == 'succeeded':
         Activity.objects.create(
             user=borrow_request.member,
             activity_type='REFUND',
             title='Security Deposit Refunded',
             description=(
                 f'Your security deposit of PHP '
-                f'{borrow_request.fee_amount} for '
-                f'{borrow_request.asset.name} '
-                f'was successfully refunded through PayMongo.'
+                f'{borrow_request.fee_amount:,.2f} for '
+                f'{borrow_request.asset.name} was successfully refunded through PayMongo.'
             ),
             status='Refunded',
         )
@@ -1140,9 +1186,10 @@ def admin_refund_deposit(
             title='Security Deposit Refund Initiated',
             description=(
                 f'A security deposit refund of PHP '
-                f'{borrow_request.fee_amount} for '
+                f'{borrow_request.fee_amount:,.2f} for '
                 f'{borrow_request.asset.name} was initiated through PayMongo.'
             ),
             status='Refund Initiated',
         )
+
     return redirect('assets:admin_borrow_requests')

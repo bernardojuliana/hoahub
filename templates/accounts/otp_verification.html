@@ -192,15 +192,18 @@
         </h4>
 
         <p class="text-muted small mb-0">
-          Enter the one-time password sent to
+          Enter the one-time password sent to your email
         </p>
 
-        <p class="fw-semibold mb-0">
-          {{ masked_phone }}
-        </p>
         {% if masked_email %}
+          <p class="fw-semibold mb-0">
+            {{ masked_email }}
+          </p>
+        {% endif %}
+
+        {% if masked_phone %}
           <p class="small text-muted mb-0 mt-1">
-            Email backup: {{ masked_email }}
+            SMS alternative: {{ masked_phone }}
           </p>
         {% endif %}
 
@@ -278,7 +281,7 @@
       </form>
 
 
-      <!-- Resend SMS or switch to email OTP -->
+      <!-- Email OTP is primary; SMS is the alternative -->
 
       <div class="text-center">
 
@@ -286,20 +289,25 @@
           Didn't receive the code?
         </p>
 
-        <form method="post" action="{% url 'accounts:resend_otp' %}" class="mb-1">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-link btn-sm text-decoration-none">
-            <i class="bi bi-arrow-clockwise me-1"></i>
-            Send OTP via SMS
-          </button>
-        </form>
-
         {% if masked_email %}
-          <form method="post" action="{% url 'accounts:send_email_otp' %}">
+          <form method="post"
+                action="{% url 'accounts:send_email_otp' %}"
+                class="mb-2">
             {% csrf_token %}
-            <button type="submit" class="btn btn-outline-light btn-sm mt-1">
+            <button type="submit" class="btn btn-outline-light btn-sm">
               <i class="bi bi-envelope me-1"></i>
-              Send OTP via Email
+              Resend OTP via Email
+            </button>
+          </form>
+        {% endif %}
+
+        {% if masked_phone %}
+          <form method="post"
+                action="{% url 'accounts:resend_otp' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link btn-sm text-decoration-none">
+              <i class="bi bi-phone me-1"></i>
+              Use SMS OTP Instead
             </button>
           </form>
         {% endif %}

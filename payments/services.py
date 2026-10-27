@@ -260,8 +260,6 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
 
     return created
 
-
-
 def update_unpaid_monthly_dues():
     """Bulk-update all active unpaid monthly dues to the fixed amount."""
     settings_obj = PaymentSettings.get()

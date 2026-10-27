@@ -80,6 +80,68 @@ class DueForm(forms.ModelForm):
         return cleaned_data
 
 
+class AdditionalHOAFeeForm(forms.ModelForm):
+    """Admin form for creating an additional, non-monthly HOA fee."""
+
+    class Meta:
+        model = Due
+        fields = [
+            'member', 'fee_name', 'amount', 'due_date', 'description',
+            'is_refundable', 'authorization_basis',
+        ]
+        widgets = {
+            'member': forms.Select(attrs={'class': 'form-select'}),
+            'fee_name': forms.Select(attrs={'class': 'form-select'}),
+            'amount': forms.NumberInput(attrs={
+                'class': 'form-control', 'min': '0.01', 'step': '0.01',
+            }),
+            'due_date': forms.DateInput(attrs={
+                'class': 'form-control', 'type': 'date',
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control', 'rows': 3,
+                'placeholder': 'Purpose/details for this fee',
+            }),
+            'authorization_basis': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    FEE_NAME_CHOICES = [
+        ('SPECIAL_ASSESSMENT', 'Special Assessment'),
+        ('CONSTRUCTION_RENOVATION', 'Construction / Renovation Fee'),
+        ('CONSTRUCTION_BOND', 'Construction Bond / Deposit'),
+        ('PARKING', 'Parking Fee'),
+        ('LATE_PAYMENT', 'Late Payment Charge'),
+        ('OTHER', 'Other Authorized Fee'),
+    ]
+
+    is_refundable = forms.TypedChoiceField(
+        label='Refundable?',
+        choices=(('False', 'No'), ('True', 'Yes')),
+        coerce=lambda value: value == 'True',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        initial=False,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['fee_name'] = forms.ChoiceField(
+            choices=self.FEE_NAME_CHOICES,
+            widget=forms.Select(attrs={'class': 'form-select'}),
+            label='Fee Category',
+        )
+        from accounts.models import CustomUser
+        self.fields['member'].queryset = CustomUser.objects.filter(
+            is_approved=True,
+            is_active=True,
+        ).order_by('last_name', 'first_name')
+
+    def clean_amount(self):
+        amount = self.cleaned_data.get('amount')
+        if amount is None or amount <= 0:
+            raise forms.ValidationError('Amount must be greater than zero.')
+        return amount
+
+
 # --- SECTION: Payment Settings Form (Admin) ---
 # Purpose: Admin configures monthly dues settings.
 

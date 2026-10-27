@@ -617,6 +617,12 @@ def booking_submit(request, amenity_id):
                 booking.amenity = amenity
                 booking.status = BookingStatus.PENDING
 
+                # Preserve the deposit amount at booking time so later facility-rate
+                # edits do not change the amount eligible for refund.
+                booking.security_deposit_amount = (
+                    Decimal(str(amenity.security_deposit or 0)).quantize(Decimal('0.01'))
+                )
+
                 # Set the correct initial deposit status.
                 if amenity.security_deposit and amenity.security_deposit > 0:
                     booking.deposit_status = 'HELD'
@@ -1797,90 +1803,64 @@ def get_paymongo_refunded_amount(payment_id, known_refund_id=None):
         return None
 
 def get_booking_refund_target(booking):
+    """Return the unpaid-refund target based on the booking's paid Due.
+
+    Cancelled + paid bookings: return the recorded amount paid.
+    Approved + paid bookings whose scheduled time has ended: return the
+    deposit snapshot from booking time (legacy rows fall back to current setting).
     """
-    Determines the refundable amount for an amenity booking.
-
-    Refund policy:
-      - CANCELLED + PAID = FULL booking payment
-      - APPROVED + PAID + booking already ended = security deposit only
-      - Otherwise = no refund
-    """
-
-    total_paid = Decimal(
-        str(booking.total_fee or 0)
-    ).quantize(Decimal("0.01"))
-
-    deposit = Decimal(
-        str(booking.amenity.security_deposit or 0)
-    ).quantize(Decimal("0.01"))
-
-    if total_paid <= 0:
-        return Decimal("0.00")
-
-    # ------------------------------------------------------------
-    # CHECK IF THE BOOKING WAS ACTUALLY PAID
-    # ------------------------------------------------------------
-
     booking_description = (
-        f"Facility booking: "
-        f"{booking.amenity.name} "
-        f"on {booking.booking_date} "
-        f"({booking.time_range_display()})"
+        f"Facility booking: {booking.amenity.name} "
+        f"on {booking.booking_date} ({booking.time_range_display()})"
     )
 
-    paid = Due.objects.filter(
-        member=booking.member,
-        due_type=DueType.AMENITY,
-        amount=booking.total_fee,
-        description=booking_description,
-        is_paid=True,
-    ).exists()
+    # Do not compare against booking.total_fee here: that property uses today's
+    # facility rates, which may differ from the amount originally charged.
+    paid_due = (
+        Due.objects.filter(
+            member=booking.member,
+            due_type=DueType.AMENITY,
+            description=booking_description,
+            is_paid=True,
+        )
+        .order_by('-date_created')
+        .first()
+    )
+    if not paid_due:
+        return Decimal('0.00')
 
-    if not paid:
-        return Decimal("0.00")
-
-    # ------------------------------------------------------------
-    # CANCELLED + PAID = FULL REFUND
-    # ------------------------------------------------------------
+    total_paid = Decimal(str(paid_due.amount or 0)).quantize(Decimal('0.01'))
+    if total_paid <= 0:
+        return Decimal('0.00')
 
     if booking.status == BookingStatus.CANCELLED:
         return total_paid
 
-    # ------------------------------------------------------------
-    # APPROVED + PAID
-    # ONLY REFUND AFTER BOOKING HAS ENDED
-    # ------------------------------------------------------------
+    if booking.status != BookingStatus.APPROVED:
+        return Decimal('0.00')
 
-    if booking.status == BookingStatus.APPROVED:
+    if not booking.booking_date or not booking.end_time:
+        return Decimal('0.00')
 
-        if not booking.booking_date or not booking.end_time:
-            return Decimal("0.00")
+    now = timezone.localtime()
+    booking_end = timezone.make_aware(
+        datetime.combine(booking.booking_date, booking.end_time),
+        timezone.get_current_timezone(),
+    )
+    if now < booking_end:
+        return Decimal('0.00')
 
-        now = timezone.localtime()
+    saved_deposit = getattr(booking, 'security_deposit_amount', None)
+    if saved_deposit is None:
+        # Legacy bookings did not store a deposit snapshot.
+        saved_deposit = booking.amenity.security_deposit
 
-        booking_end = timezone.make_aware(
-            datetime.combine(
-                booking.booking_date,
-                booking.end_time,
-            ),
-            timezone.get_current_timezone(),
-        )
+    deposit = Decimal(str(saved_deposit or 0)).quantize(Decimal('0.01'))
+    if deposit <= 0:
+        return Decimal('0.00')
 
-        # Booking has not been consumed yet.
-        if now < booking_end:
-            return Decimal("0.00")
+    return min(deposit, total_paid).quantize(Decimal('0.01'))
 
-        # Booking already ended → deposit only.
-        if deposit <= 0:
-            return Decimal("0.00")
-
-        return min(
-            deposit,
-            total_paid
-        ).quantize(Decimal("0.01"))
-
-    return Decimal("0.00")
-        
 # ============================================================
 # ADMIN — RETURN DEPOSIT
 # ============================================================
@@ -1938,13 +1918,17 @@ def admin_return_deposit(
         f")"
     )
 
+    # Match the paid Due by its booking description, not by booking.total_fee.
+    # booking.total_fee uses the facility's CURRENT rates, which may have
+    # changed since this booking was paid. The refund helper already verifies
+    # that a paid Due exists for this booking.
     due = (
         Due.objects
         .filter(
             member=booking.member,
             due_type=DueType.AMENITY,
-            amount=booking.total_fee,
             description=due_description,
+            is_paid=True,
         )
         .order_by('-date_created')
         .first()
@@ -1954,6 +1938,94 @@ def admin_return_deposit(
         messages.error(
             request,
             "The payment record for this booking could not be found."
+        )
+        return redirect('bookings:admin_bookings_list')
+
+    # ============================================================
+    # CASH PAYMENT: RECORD THE REFUND LOCALLY; DO NOT CALL PAYMONGO
+    # ============================================================
+
+    from payments.models import Payment, PaymentStatus
+
+    cash_payment = (
+        Payment.objects
+        .filter(
+            due=due,
+            member=booking.member,
+            payment_method__iexact='CASH',
+            status=PaymentStatus.VERIFIED,
+        )
+        .order_by('-date_reviewed', '-date_submitted')
+        .first()
+    )
+
+    if cash_payment:
+        # Avoid recording the same refund twice.
+        if booking.deposit_return_reference:
+            messages.warning(
+                request,
+                "A refund has already been recorded or initiated for this booking."
+            )
+            return redirect('bookings:admin_bookings_list')
+
+        refund_amount = refund_target.quantize(Decimal("0.01"))
+        now = timezone.now()
+        booking.deposit_status = "RETURNED"
+        booking.deposit_return_reference = (
+            f"CASH-REFUND-BOOKING-{booking.id}-{now:%Y%m%d%H%M%S}"
+        )
+        booking.deposit_return_method = "CASH"
+        booking.deposit_refunded_amount = refund_amount
+        booking.deposit_returned_at = now
+        booking.deposit_return_remarks = (
+            f"Cash refund of PHP {refund_amount:,.2f} recorded by admin."
+        )
+        booking.save(update_fields=[
+            "deposit_status",
+            "deposit_return_reference",
+            "deposit_return_method",
+            "deposit_refunded_amount",
+            "deposit_returned_at",
+            "deposit_return_remarks",
+        ])
+
+        member_name = (
+            booking.member.get_full_name() or booking.member.username
+        )
+        Activity.objects.create(
+            user=booking.member,
+            activity_type='REFUND',
+            title='Booking Deposit Refunded',
+            description=(
+                f"Your booking deposit of PHP {refund_amount:,.2f} for "
+                f"{booking.amenity.name} on {booking.booking_date} "
+                f"was recorded as refunded in cash."
+            ),
+            status='Refunded',
+        )
+        notify_user(
+            booking.member,
+            "Cash booking deposit refunded",
+            (
+                f"Your booking deposit of PHP {refund_amount:,.2f} for "
+                f"{booking.amenity.name} on {booking.booking_date} "
+                f"has been recorded as refunded in cash."
+            ),
+            "/bookings/my-bookings/",
+        )
+        notify_admins(
+            "Cash booking deposit refund recorded",
+            (
+                f"A cash refund of PHP {refund_amount:,.2f} for "
+                f"{member_name}'s booking of {booking.amenity.name} "
+                f"on {booking.booking_date} was recorded."
+            ),
+            "/bookings/admin/requests/?category=facility&status=APPROVED",
+        )
+        messages.success(
+            request,
+            f"Cash refund recorded successfully for ₱{refund_amount:,.2f}. "
+            "Make sure the cash has actually been returned to the member."
         )
         return redirect('bookings:admin_bookings_list')
 

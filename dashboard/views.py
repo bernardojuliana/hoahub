@@ -19,11 +19,12 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Q, Count
 
 from accounts.models import CustomUser, UserRole
 from payments.models import (
-    Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment,
+    Due, DueType, PayMongoTransaction,
+    PayMongoTransactionStatus, Payment, PaymentStatus,
 )
 from assets.models import Asset, BorrowRequest, BorrowStatus, FeeStatus
 from bookings.models import Booking, BookingStatus
@@ -96,13 +97,69 @@ def dashboard_home(request):
         # STAT CARDS
         # ----------------------------------------------------
 
-        pending_approvals = (
-            CustomUser.objects.filter(
-                is_approved=False,
-                is_active=False,
-                email_verified=True,
+        pending_approvals = CustomUser.objects.filter(
+            is_approved=False,
+            is_active=False,
+            email_verified=True,
+            is_deleted=False,
+        ).exclude(
+            role=UserRole.ADMIN
+        ).count()
+        
+        open_complaints = (
+            Complaint.objects.exclude(
+                status=ComplaintStatus.RESOLVED
             ).count()
         )
+        
+        # ----------------------------------------------------
+        # COMPLAINT ANALYTICS — DATABASE AGGREGATION
+        # ----------------------------------------------------
+
+        complaint_ranking_rows = list(
+            Complaint.objects
+            .values(
+                'submitted_by_id',
+                'submitted_by__first_name',
+                'submitted_by__last_name',
+                'submitted_by__username',
+            )
+            .annotate(total=Count('id'))
+            .order_by('-total', 'submitted_by__username')[:5]
+        )
+
+        total_complaints = Complaint.objects.count()
+
+        complaint_ranking = []
+        complaint_chart_labels = []
+        complaint_chart_data = []
+
+        for row in complaint_ranking_rows:
+            full_name = (
+                f"{row['submitted_by__first_name'] or ''} "
+                f"{row['submitted_by__last_name'] or ''}"
+            ).strip()
+
+            name = full_name or row['submitted_by__username'] or 'Unknown User'
+            count = row['total']
+
+            complaint_ranking.append({
+                'name': name,
+                'count': count,
+            })
+
+            complaint_chart_labels.append(name)
+            complaint_chart_data.append(count)
+
+        top_five_total = sum(
+            item['count'] for item in complaint_ranking
+        )
+
+        others_count = max(0, total_complaints - top_five_total)
+
+        if others_count > 0:
+            complaint_chart_labels.append('Others')
+            complaint_chart_data.append(others_count)
 
         
         # Match the active Payment Submissions > To Refund tab exactly.
@@ -446,6 +503,13 @@ def dashboard_home(request):
 
                 'open_complaints':
                     open_complaints,
+                
+                
+                'complaint_ranking': complaint_ranking,
+                'complaint_chart_labels': json.dumps(complaint_chart_labels),
+                'complaint_chart_data': json.dumps(complaint_chart_data),
+                'total_complaints': total_complaints,
+
 
                 'chart_labels':
                     json.dumps(chart_labels),
@@ -834,45 +898,44 @@ def reports_home(request):
     # PAYMENT SUMMARY
     # --------------------------------------------------------
 
+
+    # PayMongo collections
     payments_qs = PayMongoTransaction.objects.filter(
         status=PayMongoTransactionStatus.PAID
     )
 
-
     if month:
-
-        payments_qs = (
-            payments_qs.filter(
-                date_paid__month=month
-            )
-        )
-
+        payments_qs = payments_qs.filter(date_paid__month=month)
 
     if year:
+        payments_qs = payments_qs.filter(date_paid__year=year)
 
-        payments_qs = (
-            payments_qs.filter(
-                date_paid__year=year
-            )
-        )
+    paymongo_total = (
+        payments_qs.aggregate(total=Sum('amount'))['total'] or 0
+    )
+    paymongo_count = payments_qs.count()
 
-
-    total_collected = (
-
-        payments_qs.aggregate(
-            total=Sum(
-                'amount'
-            )
-        )['total']
-
-        or 0
-
+    # Cash collections recorded by the admin
+    cash_qs = Payment.objects.filter(
+        payment_method='CASH',
+        status=PaymentStatus.VERIFIED,
+        date_reviewed__isnull=False,
     )
 
+    if month:
+        cash_qs = cash_qs.filter(date_reviewed__month=month)
 
-    payment_count = (
-        payments_qs.count()
+    if year:
+        cash_qs = cash_qs.filter(date_reviewed__year=year)
+
+    cash_total = (
+        cash_qs.aggregate(total=Sum('amount_paid'))['total'] or 0
     )
+    cash_count = cash_qs.count()
+
+    # Combined collections; PayMongo is counted only once.
+    total_collected = paymongo_total + cash_total
+    payment_count = paymongo_count + cash_count
 
 
     # --------------------------------------------------------
@@ -1025,28 +1088,21 @@ def reports_home(request):
 
 @admin_required
 def export_payments_csv(request):
+    from decimal import Decimal
+    from django.conf import settings
 
     month = request.GET.get('month', '')
     year = request.GET.get('year', '')
 
     filename = 'payments_report'
-
     if year:
         filename += f"_{year}"
-
     if month:
         filename += f"_{month.zfill(2)}"
-
     filename += '.csv'
 
-    response = HttpResponse(
-        content_type='text/csv'
-    )
-
-    response['Content-Disposition'] = (
-        f'attachment; filename="{filename}"'
-    )
-
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
     writer = csv.writer(response)
 
     writer.writerow([
@@ -1055,9 +1111,9 @@ def export_payments_csv(request):
         'Due Type',
         'Description',
         'Amount Due',
-        'Amount Paid',
-        'Refund Amount',
-        'Net Amount',
+        'Paid',
+        'Refund',
+        'Net Paid',
         'Reference #',
         'Status',
         'Date Paid',
@@ -1068,195 +1124,107 @@ def export_payments_csv(request):
         'Refund Remarks',
     ])
 
-    # Export PayMongo transactions only; manual payment submissions are no longer used.
-
-    # ============================================================
-    # PAYMONGO PAYMENTS
-    # ============================================================
-
-    from decimal import Decimal
-    from django.conf import settings
-
-    transactions = (
-        PayMongoTransaction.objects
-        .select_related('member', 'due')
-        .filter(status='PAID')
-        .order_by('-date_paid', '-date_created')
-    )
-
-    if month:
-        transactions = transactions.filter(
-            date_paid__month=month
-        )
-
-    if year:
-        transactions = transactions.filter(
-            date_paid__year=year
-        )
-
-    # Preload refund records so the CSV does not perform a DB query
-    # for every PayMongo transaction.
+    # Load recorded deposit returns/refunds once, then match them to the
+    # original payment using the description saved on its Due record.
     asset_refunds = {
         br.id: br
-        for br in (
-            BorrowRequest.objects
-            .select_related('asset', 'member')
-            .filter(
-                fee_type='SECURITY_DEPOSIT',
-                fee_status__in=[
-                    FeeStatus.RETURNED,
-                    FeeStatus.REFUNDED,
-                ],
-                deposit_returned_at__isnull=False,
-            )
+        for br in BorrowRequest.objects.select_related('asset', 'member').filter(
+            fee_type='SECURITY_DEPOSIT',
+            fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
+            deposit_returned_at__isnull=False,
         )
     }
 
     booking_refunds = {}
-
-    for booking in (
-        Booking.objects
-        .select_related('amenity', 'member')
-        .filter(
-            deposit_status='RETURNED',
-            deposit_returned_at__isnull=False,
-        )
+    for booking in Booking.objects.select_related('amenity', 'member').filter(
+        deposit_status='RETURNED',
+        deposit_returned_at__isnull=False,
     ):
         booking_time = (
             booking.time_range_display()
             if booking.start_time and booking.end_time
             else ''
         )
-
         key = (
             booking.member_id,
             booking.amenity.name,
             booking.booking_date.isoformat(),
             booking_time,
         )
-
         booking_refunds[key] = booking
 
-    # Cache PayMongo refund amounts during this export.
     refund_cache = {}
 
-    for transaction in transactions:
-
+    def get_refund_details(member_id, description, paid_amount):
+        """Return refund metadata for asset/facility deposits, if recorded."""
         refund_status = ''
         refund_method = ''
         refund_reference = ''
         refund_date = ''
         refund_remarks = ''
-        refund_amount = Decimal('0')
+        refund_amount = Decimal('0.00')
 
-        description = transaction.due.description or ''
-
-        # ========================================================
-        # EXACT ASSET REFUND
-        # ========================================================
-
-        asset_match = re.search(
-            r'Borrow Request #(\d+)',
-            description
-        )
-
+        description = description or ''
+        asset_match = re.search(r'Borrow Request #(\d+)', description)
         if asset_match:
-            borrow_request_id = int(asset_match.group(1))
-            asset_refund = asset_refunds.get(borrow_request_id)
-
-            if (
-                asset_refund
-                and asset_refund.member_id == transaction.member_id
-            ):
+            borrow_request = asset_refunds.get(int(asset_match.group(1)))
+            if borrow_request and borrow_request.member_id == member_id:
                 refund_status = 'Refunded'
-                refund_method = (
-                    asset_refund.deposit_return_method or ''
-                )
-                refund_reference = (
-                    asset_refund.deposit_return_reference or ''
-                )
+                refund_method = borrow_request.deposit_return_method or ''
+                refund_reference = borrow_request.deposit_return_reference or ''
                 refund_date = (
-                    asset_refund.deposit_returned_at.strftime('%Y-%m-%d')
-                    if asset_refund.deposit_returned_at
-                    else ''
+                    borrow_request.deposit_returned_at.strftime('%Y-%m-%d')
+                    if borrow_request.deposit_returned_at else ''
                 )
-                refund_remarks = (
-                    asset_refund.deposit_return_remarks or ''
-                )
-
-        # ========================================================
-        # EXACT BOOKING / LIGHTS REFUND
-        # ========================================================
+                refund_remarks = borrow_request.deposit_return_remarks or ''
+                # The model records the original security deposit, not a
+                # separate partial-refund amount for asset deposits.
+                refund_amount = borrow_request.fee_amount or Decimal('0.00')
 
         if not refund_status:
-
             booking_match = re.search(
-                r'^Amenity booking: (.+?) on '
-                r'(\d{4}-\d{2}-\d{2})'
-                r'(?: \((.+?)\))?$',
-                description
+                r'^(?:Amenity|Facility) booking: (.+?) on '
+                r'(\d{4}-\d{2}-\d{2})(?: \((.+?)\))?$',
+                description,
             )
-
             if booking_match:
+                amenity_name, booking_date, booking_time = booking_match.groups()
+                key = (member_id, amenity_name, booking_date, booking_time or '')
+                booking = booking_refunds.get(key)
 
-                amenity_name = booking_match.group(1)
-                booking_date = booking_match.group(2)
-                booking_time = booking_match.group(3) or ''
-
-                key = (
-                    transaction.member_id,
-                    amenity_name,
-                    booking_date,
-                    booking_time,
-                )
-
-                exact_booking = booking_refunds.get(key)
-
-                # If the description has no time, only match when
-                # exactly one refunded booking exists that day.
-                if not exact_booking and not booking_time:
-
+                # If the payment description omits the time, match only if
+                # one returned booking exists for that member/facility/date.
+                if not booking and not booking_time:
                     matches = [
-                        booking
-                        for refund_key, booking in booking_refunds.items()
-                        if (
-                            refund_key[0] == transaction.member_id
-                            and refund_key[1] == amenity_name
-                            and refund_key[2] == booking_date
-                        )
+                        item for refund_key, item in booking_refunds.items()
+                        if refund_key[0] == member_id
+                        and refund_key[1] == amenity_name
+                        and refund_key[2] == booking_date
                     ]
-
                     if len(matches) == 1:
-                        exact_booking = matches[0]
+                        booking = matches[0]
 
-                if exact_booking:
+                if booking:
                     refund_status = 'Refunded'
-                    refund_method = (
-                        exact_booking.deposit_return_method or ''
-                    )
-                    refund_reference = (
-                        exact_booking.deposit_return_reference or ''
-                    )
+                    refund_method = booking.deposit_return_method or ''
+                    refund_reference = booking.deposit_return_reference or ''
                     refund_date = (
-                        exact_booking.deposit_returned_at.strftime('%Y-%m-%d')
-                        if exact_booking.deposit_returned_at
-                        else ''
+                        booking.deposit_returned_at.strftime('%Y-%m-%d')
+                        if booking.deposit_returned_at else ''
                     )
-                    refund_remarks = (
-                        exact_booking.deposit_return_remarks or ''
-                    )
+                    refund_remarks = booking.deposit_return_remarks or ''
+                    if booking.deposit_refunded_amount is not None:
+                        refund_amount = booking.deposit_refunded_amount
+                    else:
+                        # For recorded full cash returns, use the configured
+                        # deposit amount when no explicit actual amount exists.
+                        refund_amount = booking.amenity.security_deposit or Decimal('0.00')
 
-        # ========================================================
-        # ACTUAL PAYMONGO REFUND AMOUNT
-        #
-        # PayMongo refund amounts are stored in centavos.
-        # This supports both full and partial refunds.
-        # ========================================================
-
-        if refund_reference:
-
+        # If a PayMongo refund reference is recorded, use the actual amount
+        # from PayMongo (API amounts are in centavos). If unavailable, keep
+        # the amount recorded locally rather than inventing another value.
+        if refund_reference and refund_method.lower() in ('paymongo', 'paymongo refund'):
             if refund_reference not in refund_cache:
-
                 try:
                     import requests
                     refund_response = requests.get(
@@ -1264,95 +1232,126 @@ def export_payments_csv(request):
                         auth=(settings.PAYMONGO_SECRET_KEY, ''),
                         timeout=15,
                     )
-
                     if refund_response.status_code < 400:
-
-                        refund_data = (
-                            refund_response.json()
-                            .get('data', {})
+                        attributes = refund_response.json().get('data', {}).get('attributes', {})
+                        actual_amount = attributes.get('amount')
+                        refund_cache[refund_reference] = (
+                            Decimal(str(actual_amount)) / Decimal('100')
+                            if actual_amount is not None else None
                         )
-
-                        refund_attributes = (
-                            refund_data.get('attributes', {})
-                        )
-
-                        actual_amount = (
-                            refund_attributes.get('amount')
-                        )
-
-                        if actual_amount is not None:
-                            refund_cache[refund_reference] = (
-                                Decimal(str(actual_amount))
-                                / Decimal('100')
-                            )
-                        else:
-                            refund_cache[refund_reference] = Decimal('0')
-
                     else:
-                        refund_cache[refund_reference] = Decimal('0')
-
+                        refund_cache[refund_reference] = None
                 except Exception:
-                    # Do not invent a refund amount when PayMongo
-                    # cannot be queried.
-                    refund_cache[refund_reference] = Decimal('0')
+                    refund_cache[refund_reference] = None
+            if refund_cache[refund_reference] is not None:
+                refund_amount = refund_cache[refund_reference]
 
-            refund_amount = refund_cache[refund_reference]
+        refund_amount = max(Decimal(str(refund_amount or 0)), Decimal('0.00'))
+        paid_amount = Decimal(str(paid_amount or 0))
+        net_paid = max(paid_amount - refund_amount, Decimal('0.00'))
 
-        amount_paid = transaction.amount or Decimal('0')
+        return {
+            'amount': refund_amount,
+            'status': refund_status,
+            'method': refund_method,
+            'reference': refund_reference,
+            'date': refund_date,
+            'remarks': refund_remarks,
+            'net_paid': net_paid,
+        }
 
-        net_amount = amount_paid - refund_amount
+    report_rows = []
 
-        if net_amount < 0:
-            net_amount = Decimal('0')
+    transactions = PayMongoTransaction.objects.select_related(
+        'member', 'due'
+    ).filter(status=PayMongoTransactionStatus.PAID).order_by('-date_paid', '-date_created')
 
-        # ========================================================
-        # WRITE PAYMONGO ROW
-        # ========================================================
+    if month:
+        transactions = transactions.filter(date_paid__month=month)
+    if year:
+        transactions = transactions.filter(date_paid__year=year)
 
-        writer.writerow([
-            (
-                transaction.member.get_full_name()
-                or transaction.member.username
-            ),
+    for transaction in transactions:
+        due = transaction.due
+        paid_amount = Decimal(str(transaction.amount or 0))
+        description = (due.description or '') if due else ''
+        refund = get_refund_details(transaction.member_id, description, paid_amount)
+        refund_amount = refund['amount']
 
-            'PayMongo',
+        status = 'PAID'
+        if refund_amount > 0:
+            status = 'REFUNDED' if refund['net_paid'] == 0 else 'PARTIALLY REFUNDED'
 
-            transaction.due.get_due_type_display(),
+        report_rows.append((
+            transaction.date_paid or transaction.date_created,
+            [
+                transaction.member.get_full_name() or transaction.member.username,
+                'PayMongo',
+                due.get_due_type_display() if due else '',
+                description,
+                due.amount if due else 0,
+                paid_amount,
+                -refund_amount if refund_amount > 0 else Decimal('0.00'),
+                refund['net_paid'],
+                transaction.reference_number or transaction.payment_id or '',
+                status,
+                transaction.date_paid.strftime('%Y-%m-%d') if transaction.date_paid else '',
+                refund['status'],
+                refund['method'],
+                refund['reference'],
+                refund['date'],
+                refund['remarks'],
+            ],
+        ))
 
-            description,
+    cash_payments = Payment.objects.filter(
+        payment_method='CASH',
+        status=PaymentStatus.VERIFIED,
+        date_reviewed__isnull=False,
+    ).select_related('member', 'due').order_by('-date_reviewed')
 
-            transaction.due.amount,
+    if month:
+        cash_payments = cash_payments.filter(date_reviewed__month=month)
+    if year:
+        cash_payments = cash_payments.filter(date_reviewed__year=year)
 
-            amount_paid,
+    for payment in cash_payments:
+        due = payment.due
+        paid_amount = Decimal(str(payment.amount_paid or 0))
+        description = (due.description or '') if due else ''
+        refund = get_refund_details(payment.member_id, description, paid_amount)
+        refund_amount = refund['amount']
 
-            refund_amount,
+        status = 'PAID'
+        if refund_amount > 0:
+            status = 'REFUNDED' if refund['net_paid'] == 0 else 'PARTIALLY REFUNDED'
 
-            net_amount,
+        report_rows.append((
+            payment.date_reviewed,
+            [
+                payment.member.get_full_name() or payment.member.username,
+                'Cash',
+                due.get_due_type_display() if due else '',
+                description,
+                due.amount if due else 0,
+                paid_amount,
+                -refund_amount if refund_amount > 0 else Decimal('0.00'),
+                refund['net_paid'],
+                payment.reference_number or '',
+                status,
+                payment.date_reviewed.strftime('%Y-%m-%d') if payment.date_reviewed else '',
+                refund['status'],
+                refund['method'],
+                refund['reference'],
+                refund['date'],
+                refund['remarks'],
+            ],
+        ))
 
-            (
-                transaction.reference_number
-                or transaction.payment_id
-                or ''
-            ),
-
-            transaction.status,
-
-            (
-                transaction.date_paid.strftime('%Y-%m-%d')
-                if transaction.date_paid
-                else ''
-            ),
-
-            refund_status,
-
-            refund_method,
-
-            refund_reference,
-
-            refund_date,
-
-            refund_remarks,
-        ])
+    # Combine PayMongo and Cash records, newest payment first.
+    report_rows.sort(key=lambda item: (item[0] is not None, item[0]), reverse=True)
+    for _, row in report_rows:
+        writer.writerow(row)
 
     return response
 

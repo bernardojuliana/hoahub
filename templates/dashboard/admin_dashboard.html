@@ -844,6 +844,95 @@
 
 
 <!-- ==========================================================
+     COMPLAINT ANALYTICS
+========================================================== -->
+
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+
+            <div class="card-header bg-transparent border-0 pt-3 px-4 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <h6 class="fw-bold mb-1">
+                        <i class="bi bi-pie-chart-fill me-2 text-danger"></i>
+                        Complaint Analytics
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        Users with the most submitted complaints
+                    </p>
+                </div>
+
+                <a
+                    href="{% url 'community:admin_complaints_list' %}"
+                    class="btn btn-sm btn-outline-danger flex-shrink-0"
+                >
+                    <i class="bi bi-arrow-up-right-square me-1"></i>
+                    View All Complaints
+                </a>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-4 align-items-center">
+
+                    <!-- PIE CHART -->
+                    <div class="col-lg-6">
+                        <div style="position: relative; height: 300px;">
+                            <canvas id="complaintsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- TOP 5 RANKING -->
+                    <div class="col-lg-6">
+                        <h6 class="fw-semibold mb-3">Top 5 Complainants</h6>
+
+                        {% if complaint_ranking %}
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>User</th>
+                                            <th class="text-end">Complaints</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in complaint_ranking %}
+                                            <tr>
+                                                <td>
+                                                    {% if forloop.counter == 1 %}
+                                                        <span class="badge text-bg-danger me-1">1</span>
+                                                    {% elif forloop.counter == 2 %}
+                                                        <span class="badge text-bg-warning me-1">2</span>
+                                                    {% else %}
+                                                        <span class="text-muted me-2">{{ forloop.counter }}.</span>
+                                                    {% endif %}
+                                                    {{ item.name }}
+                                                </td>
+                                                <td class="text-end fw-semibold">{{ item.count }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small mb-0">
+                                No complaints have been submitted yet.
+                            </p>
+                        {% endif %}
+
+                        <div class="small text-muted mt-3">
+                            Total complaints: <strong>{{ total_complaints }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ==========================================================
      BOOKINGS CALENDAR
 ========================================================== -->
 
@@ -1245,6 +1334,72 @@
 
 })();
 
+
+
+/* ==========================================================
+   COMPLAINT PIE CHART
+========================================================== */
+
+(function () {
+    const canvas = document.getElementById('complaintsChart');
+
+    if (!canvas || typeof Chart === 'undefined') {
+        return;
+    }
+
+    const labels = JSON.parse(
+        '{{ complaint_chart_labels|escapejs }}'
+    );
+
+    const data = JSON.parse(
+        '{{ complaint_chart_data|escapejs }}'
+    );
+
+    if (!labels.length || !data.length) {
+        return;
+    }
+
+    new Chart(canvas.getContext('2d'), {
+        type: 'pie',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Complaints',
+                data: data,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            const total = context.dataset.data.reduce(
+                                function (sum, value) {
+                                    return sum + value;
+                                },
+                                0
+                            );
+
+                            const value = context.raw;
+                            const percent = total
+                                ? ((value / total) * 100).toFixed(1)
+                                : '0.0';
+
+                            return context.label + ': ' + value +
+                                ' complaints (' + percent + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+})();
 
 
 /* ==========================================================

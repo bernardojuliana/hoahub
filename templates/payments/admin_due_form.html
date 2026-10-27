@@ -22,17 +22,44 @@
             {% if form.member.errors %}<div class="text-danger small mt-1">{{ form.member.errors.0 }}</div>{% endif %}
           </div>
 
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label class="form-label fw-semibold">Due Type <span class="text-danger">*</span></label>
-              {{ form.due_type }}
+          {% if is_additional_fee %}
+            <input type="hidden" name="fee_mode" value="additional">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Fee Category <span class="text-danger">*</span></label>
+              {{ form.fee_name }}
+              {% if form.fee_name.errors %}<div class="text-danger small mt-1">{{ form.fee_name.errors.0 }}</div>{% endif %}
             </div>
-            <div class="col-md-6">
+            <div class="mb-3">
               <label class="form-label fw-semibold">Amount (PHP) <span class="text-danger">*</span></label>
               {{ form.amount }}
               {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
             </div>
-          </div>
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Refundable? <span class="text-danger">*</span></label>
+                {{ form.is_refundable }}
+                {% if form.is_refundable.errors %}<div class="text-danger small mt-1">{{ form.is_refundable.errors.0 }}</div>{% endif %}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Authorization Basis <span class="text-danger">*</span></label>
+                {{ form.authorization_basis }}
+                {% if form.authorization_basis.errors %}<div class="text-danger small mt-1">{{ form.authorization_basis.errors.0 }}</div>{% endif %}
+              </div>
+            </div>
+            <div class="alert alert-info small">Use this for an authorized non-monthly HOA fee. Keep the supporting bylaw or board resolution on record. Refundable status records eligibility only; it does not automatically process a refund.</div>
+          {% else %}
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Due Type <span class="text-danger">*</span></label>
+                {{ form.due_type }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Amount (PHP) <span class="text-danger">*</span></label>
+                {{ form.amount }}
+                {% if form.amount.errors %}<div class="text-danger small mt-1">{{ form.amount.errors.0 }}</div>{% endif %}
+              </div>
+            </div>
+          {% endif %}
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Due Date <span class="text-danger">*</span></label>
@@ -47,7 +74,7 @@
 
           <div class="d-flex gap-2">
             <button type="submit" class="btn btn-primary">
-              <i class="bi bi-check-lg me-1"></i>Save Due
+              <i class="bi bi-check-lg me-1"></i>{% if is_additional_fee %}Save HOA Fee{% else %}Save Due{% endif %}
             </button>
             <a href="{% url 'payments:admin_dues_list' %}" class="btn btn-outline-secondary">Cancel</a>
           </div>

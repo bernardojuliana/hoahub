@@ -53,6 +53,10 @@ urlpatterns = [
     path('payment/success/', views.paymongo_success, name='paymongo_success'),
     path('payment/cancel/', views.paymongo_cancel, name='paymongo_cancel'),
     path('webhook/paymongo/', views.paymongo_webhook, name='paymongo_webhook'),
+    # --- Additional HOA Fees (separate from monthly dues, bookings, and assets) ---
+    path('admin/other-fees/', views.admin_additional_fees, name='admin_additional_fees'),
+    path('admin/other-fees/create/', views.admin_additional_fee_create, name='admin_additional_fee_create'),
+
     # --- Admin URLs ---
     path('admin/dues/',                         views.admin_dues_list,      name='admin_dues_list'),
     path('admin/dues/generate-monthly/',        views.admin_generate_monthly_dues, name='admin_generate_monthly_dues'),
@@ -73,6 +77,12 @@ urlpatterns = [
         'admin/dues/restore/',
         views.admin_due_bulk_restore,
         name='admin_dues_bulk_restore',
+    ),
+
+    path(
+        'admin/dues/<int:due_id>/cash-payment/',
+        views.admin_cash_payment,
+        name='admin_cash_payment',
     ),
 
     path('admin/dues/delete/<int:due_id>/',     views.admin_due_delete,     name='admin_due_delete'),

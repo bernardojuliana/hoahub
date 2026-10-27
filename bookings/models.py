@@ -240,6 +240,16 @@ class Booking(models.Model):
         help_text="Whether this booking is hidden from the active My Bookings list."
     )
 
+    # Snapshot the refundable deposit required when this booking was created.
+    # Nullable for legacy bookings; refund logic falls back to the current amenity setting.
+    security_deposit_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        help_text="Security deposit amount captured when the booking was submitted.",
+    )
+
     deposit_status = models.CharField(
         max_length=20,
         choices=[

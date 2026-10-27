@@ -37,9 +37,9 @@ from activity.models import Activity
 from bookings.models import Booking, BookingStatus
 from bookings.views import get_booking_refund_target
 
-from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings
+from .models import Due, DueType, PayMongoTransaction, PayMongoTransactionStatus, Payment, PaymentStatus, PaymentSettings, AdditionalFeeRefund
 from assets.models import BorrowRequest,BorrowStatus, FeeStatus
-from .forms import DueForm, PaymentSettingsForm
+from .forms import DueForm, AdditionalHOAFeeForm, PaymentSettingsForm
 from .services import (
     generate_monthly_dues,
     generate_future_monthly_dues_for_member,
@@ -482,7 +482,7 @@ def paymongo_checkout(request, due_id):
                     {
                         "currency": "PHP",
                         "amount": amount_in_centavos,
-                        "name": due.get_due_type_display(),
+                        "name": (due.get_fee_name_display() if due.is_additional_fee else due.get_due_type_display()),
                         "quantity": 1
                     }
                 ],
@@ -1023,7 +1023,52 @@ def paymongo_webhook(request):
             )
 
         # -----------------------------------------------------
-        # Find original PayMongo transactionf
+        # Other HOA fee refund: the refund ID directly identifies
+        # the refund record, so it can be reconciled before the
+        # legacy asset/booking transaction matching logic.
+        # -----------------------------------------------------
+        additional_fee_refund = (
+            AdditionalFeeRefund.objects
+            .filter(paymongo_refund_id=refund_id)
+            .select_related("due", "payment", "due__member")
+            .first()
+        )
+        if additional_fee_refund:
+            if additional_fee_refund.status != AdditionalFeeRefund.Status.REFUNDED:
+                additional_fee_refund.status = AdditionalFeeRefund.Status.REFUNDED
+                additional_fee_refund.refunded_at = timezone.now()
+                additional_fee_refund.reference = refund_id
+                additional_fee_refund.remarks = (
+                    f"PayMongo refund successfully confirmed. Refund ID: {refund_id}."
+                )
+                additional_fee_refund.save(update_fields=[
+                    "status", "refunded_at", "reference", "remarks"
+                ])
+                fee_due = additional_fee_refund.due
+                fee_member = fee_due.member
+                fee_label = fee_due.get_fee_name_display() or fee_due.description or "Other HOA Fee"
+                notify_user(
+                    fee_member,
+                    "Other HOA Fee refunded",
+                    f"Your refundable HOA fee '{fee_label}' of PHP {additional_fee_refund.amount:,.2f} was successfully refunded through PayMongo.",
+                    "/payments/",
+                )
+                notify_admins(
+                    "Other HOA Fee refund confirmed",
+                    f"{fee_member.get_full_name() or fee_member.username}'s refund of PHP {additional_fee_refund.amount:,.2f} was confirmed by PayMongo.",
+                    "/payments/admin/submissions/",
+                )
+                Activity.objects.create(
+                    user=fee_member,
+                    activity_type="REFUND",
+                    title="Other HOA Fee Refunded",
+                    description=f"Your Other HOA Fee '{fee_label}' of PHP {additional_fee_refund.amount:,.2f} was successfully refunded through PayMongo.",
+                    status="Refunded",
+                )
+            return JsonResponse({"received": True}, status=200)
+
+        # -----------------------------------------------------
+        # Find original PayMongo transaction
         # -----------------------------------------------------
 
         paymongo_transaction = None
@@ -1655,38 +1700,53 @@ def paymongo_webhook(request):
         transaction.payment_id,
     )
 
-    # =========================================================
+        # ============================================================
     # MARK BORROW REQUEST FEE AS PAID
-    # =========================================================
+    # ============================================================
 
-    borrow_request = None
-
-    match = re.search(
+    borrow_match = re.search(
         r"Borrow Request #(\d+)$",
         transaction.due.description or ""
     )
 
-    if match:
-        borrow_request_id = match.group(1)
+    if borrow_match:
+        borrow_request_id = int(borrow_match.group(1))
 
         borrow_request = (
             BorrowRequest.objects
+            .select_for_update()
             .filter(
                 id=borrow_request_id,
                 member=transaction.member,
-                fee_amount=transaction.amount,
-                fee_status=FeeStatus.PENDING
             )
             .first()
         )
 
-    if borrow_request:
-        borrow_request.fee_status = FeeStatus.PAID
+        if borrow_request:
+            if borrow_request.fee_status == FeeStatus.PENDING:
+                borrow_request.fee_status = FeeStatus.PAID
+                borrow_request.save(
+                    update_fields=["fee_status"]
+                )
 
-        borrow_request.save(
-            update_fields=["fee_status"]
-        )
-        
+            print(
+                "BORROW PAYMENT MATCHED:",
+                "borrow_request_id=", borrow_request.id,
+                "fee_status=", borrow_request.fee_status,
+                "transaction_id=", transaction.id,
+            )
+        else:
+            print(
+                "BORROW REQUEST NOT FOUND:",
+                "borrow_request_id=", borrow_request_id,
+                "member_id=", transaction.member_id,
+                "due_id=", transaction.due_id,
+            )
+    else:
+        print(
+            "BORROW REQUEST ID NOT FOUND IN DUE DESCRIPTION:",
+            transaction.due.description,
+        )    
 # =========================================================
 # MARK BOOKING SECURITY DEPOSIT AS PENDING
 # =========================================================
@@ -2032,46 +2092,148 @@ def admin_dues_list(request):
     })
 
 
+
+@admin_required
+def admin_cash_payment(request, due_id):
+    """Admin records a cash payment and updates linked Borrow Request fees."""
+
+    if request.method != 'POST':
+        return redirect('payments:admin_dues_list')
+
+    with transaction.atomic():
+        due = get_object_or_404(
+            Due.objects.select_for_update(),
+            id=due_id,
+            is_archived=False,
+        )
+
+        if due.is_paid:
+            messages.warning(
+                request,
+                "This due is already paid. No additional payment was recorded."
+            )
+            return redirect('payments:admin_dues_list')
+
+        now = timezone.now()
+        cash_reference = (
+            f"CASH-DUE-{due.id}-{now.strftime('%Y%m%d%H%M%S%f')}"
+        )
+
+        Payment.objects.create(
+            due=due,
+            member=due.member,
+            amount_paid=due.amount,
+            payment_method='CASH',
+            reference_number=cash_reference,
+            status=PaymentStatus.VERIFIED,
+            date_reviewed=now,
+        )
+
+        due.is_paid = True
+        due.save(update_fields=['is_paid'])
+
+                # Sync the linked asset Borrow Request fee status.
+        if due.due_type == DueType.BORROW:
+            match = re.search(
+                r"Borrow Request #(\d+)",
+                due.description or "",
+            )
+
+            if match:
+                borrow_request = BorrowRequest.objects.filter(
+                    id=match.group(1),
+                    member=due.member,
+                ).first()
+
+                if (
+                    borrow_request
+                    and borrow_request.fee_status == FeeStatus.PENDING
+                ):
+                    borrow_request.fee_status = FeeStatus.PAID
+                    borrow_request.save(update_fields=["fee_status"])
+                    
+    update_member_good_standing(due.member)
+
+    notify_user(
+        due.member,
+        "Cash payment received",
+        (
+            f"Your cash payment of ₱{due.amount:,.2f} "
+            f"for {due.get_due_type_display()} has been recorded."
+        ),
+        "/payments/",
+    )
+
+    messages.success(
+        request,
+        f"Cash payment of ₱{due.amount:,.2f} recorded successfully."
+    )
+
+    return redirect('payments:admin_dues_list')
+
 # --- SECTION: Admin — Create Due ---
 
 @admin_required
 def admin_due_create(request):
-    """Admin creates a new due record for a specific member."""
+    """Create a regular monthly/special due or an additional HOA fee using the same form template."""
+    is_additional_fee = request.GET.get('type') == 'additional' or request.POST.get('fee_mode') == 'additional'
+    FormClass = AdditionalHOAFeeForm if is_additional_fee else DueForm
 
     if request.method == 'POST':
-        form = DueForm(request.POST)
+        form = FormClass(request.POST)
         if form.is_valid():
-            created_due = form.save()
+            created_due = form.save(commit=False)
+            if is_additional_fee:
+                created_due.due_type = DueType.OTHER
+                created_due.is_additional_fee = True
+            created_due.save()
 
+            fee_label = created_due.get_fee_name_display() if is_additional_fee else created_due.get_due_type_display()
+            title = 'New HOA Fee Posted' if is_additional_fee else 'New Due Posted'
             Activity.objects.create(
                 user=created_due.member,
                 activity_type='DUES',
-                title='New Due Posted',
+                title=title,
                 description=(
-                    f'A new {created_due.get_due_type_display()} '
-                    f'due of PHP {created_due.amount} has been posted '
-                    f'to your account.'
+                    f'{fee_label} of PHP {created_due.amount:,.2f} '
+                    f'has been posted to your account.'
                 ),
                 status='Unpaid',
             )
-
             update_member_good_standing(created_due.member)
-            
             notify_user(
-                form.cleaned_data['member'],
-                "New due posted",
-                f"A {form.cleaned_data['due_type']} due has been posted to your account.",
+                created_due.member,
+                'New HOA fee posted' if is_additional_fee else 'New due posted',
+                (
+                    f'{fee_label} of PHP {created_due.amount:,.2f} '
+                    f'is due on {created_due.due_date:%b %d, %Y}.'
+                ),
                 '/payments/',
             )
-            messages.success(request, "Due created successfully.")
+            messages.success(request, 'Additional HOA fee created successfully.' if is_additional_fee else 'Due created successfully.')
             return redirect('payments:admin_dues_list')
     else:
-        form = DueForm()
+        form = FormClass()
 
     return render(request, 'payments/admin_due_form.html', {
-        'form':       form,
-        'form_title': 'Create Monthly/Special Due',
+        'form': form,
+        'is_additional_fee': is_additional_fee,
+        'form_title': 'Create Additional HOA Fee' if is_additional_fee else 'Create Monthly/Special Due',
     })
+
+
+# --- SECTION: Admin — Additional HOA Fees ---
+
+@admin_required
+def admin_additional_fees(request):
+    """Keep the old URL working, but show the existing unified dues list."""
+    return redirect('payments:admin_dues_list')
+
+
+@admin_required
+def admin_additional_fee_create(request):
+    """Keep the old URL working while reusing the existing due form."""
+    return redirect('payments:admin_due_create' + '?type=additional')
 
 
 # --- SECTION: Admin — Archive / Restore Due ---
@@ -2136,9 +2298,36 @@ def admin_payments_list(request):
         payment.can_refund = False
         payment.refund_type = None
         payment.refund_amount = Decimal('0.00')
+        # Use one explicit flag for every Cash/PayMongo label in the template.
+        payment.is_cash_refund = (
+            str(getattr(payment, 'payment_method', '') or '').strip().upper() == 'CASH'
+        )
 
         due = payment.due
-        if not due or not due.description:
+        if not due:
+            return
+
+        # Admin-created Other HOA fees: show a refund action only when the
+        # due is marked refundable and paid, and no refund is pending/completed.
+        if due.is_additional_fee and due.is_refundable:
+            if not due.is_paid or payment.status != PaymentStatus.VERIFIED:
+                return
+
+            existing_refunds = AdditionalFeeRefund.objects.filter(due=due)
+            if existing_refunds.filter(
+                status__in=[
+                    AdditionalFeeRefund.Status.PENDING,
+                    AdditionalFeeRefund.Status.REFUNDED,
+                ]
+            ).exists():
+                return
+
+            payment.can_refund = True
+            payment.refund_type = "Other HOA Fee Refund"
+            payment.refund_amount = Decimal(str(due.amount or payment.amount_paid or 0))
+            return
+
+        if not due.description:
             return
 
         borrow_match = re.search(r"Borrow Request #(\d+)$", due.description or "")
@@ -2165,7 +2354,7 @@ def admin_payments_list(request):
                 return
 
         booking_match = re.search(
-            r"^Facility booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
+            r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
             due.description or ""
         )
         if booking_match:
@@ -2182,14 +2371,18 @@ def admin_payments_list(request):
                 .order_by('-id')
             )
             for booking in bookings:
+                normalized_booking_time = re.sub(r'\s+', ' ', booking.time_range_display().strip())
+                normalized_payment_time = re.sub(r'\s+', ' ', booking_time.strip())
                 if (
-                    booking.time_range_display() == booking_time
+                    normalized_booking_time == normalized_payment_time
                     and not booking.deposit_return_reference
                 ):
-                    payment.can_refund = True
-                    payment.refund_type = "Facility Booking Refund"
-                    payment.refund_amount = get_booking_refund_target(booking)
-                    return
+                    refund_amount = get_booking_refund_target(booking)
+                    if refund_amount > Decimal('0.00'):
+                        payment.can_refund = True
+                        payment.refund_type = "Facility Booking Refund"
+                        payment.refund_amount = refund_amount
+                        return
 
     if status_filter == 'TO_REFUND':
         # Filter before pagination so eligible deposits appear even when they
@@ -2402,6 +2595,134 @@ def admin_refund_payment(request, payment_id):
         return redirect('payments:admin_payments_list')
 
     due = payment.due
+
+    # =========================================================
+    # ADMIN-CREATED OTHER HOA FEE REFUND
+    # =========================================================
+    if due and due.is_additional_fee and due.is_refundable:
+        if not due.is_paid or payment.status != PaymentStatus.VERIFIED:
+            messages.error(request, "Only verified, paid Other HOA Fees can be refunded.")
+            return redirect('payments:admin_payments_list')
+
+        if AdditionalFeeRefund.objects.filter(
+            due=due,
+            status__in=[
+                AdditionalFeeRefund.Status.PENDING,
+                AdditionalFeeRefund.Status.REFUNDED,
+            ],
+        ).exists():
+            messages.warning(request, "A refund is already pending or completed for this Other HOA Fee.")
+            return redirect('payments:admin_payments_list')
+
+        refund_amount = Decimal(str(due.amount or payment.amount_paid or 0)).quantize(Decimal("0.01"))
+        if refund_amount <= Decimal("0.00"):
+            messages.error(request, "The refundable amount must be greater than zero.")
+            return redirect('payments:admin_payments_list')
+
+        method = str(getattr(payment, "payment_method", "") or "").strip().upper()
+
+        if method == "CASH":
+            refund = AdditionalFeeRefund.objects.create(
+                due=due,
+                payment=payment,
+                amount=refund_amount,
+                method=AdditionalFeeRefund.Method.CASH,
+                status=AdditionalFeeRefund.Status.REFUNDED,
+                reference=(request.POST.get("reference") or payment.reference_number or "").strip()[:150],
+                remarks=(request.POST.get("remarks") or "Cash refund recorded by admin.").strip(),
+                created_by=request.user,
+                refunded_at=timezone.now(),
+            )
+            Activity.objects.create(
+                user=payment.member,
+                activity_type="REFUND",
+                title="Other HOA Fee Refunded",
+                description=f"Your Other HOA Fee '{due.get_fee_name_display() or due.description or 'Other HOA Fee'}' of PHP {refund_amount:,.2f} was refunded in cash.",
+                status="Refunded",
+            )
+            notify_user(
+                payment.member,
+                "Other HOA Fee refunded",
+                f"Your refundable HOA fee of PHP {refund_amount:,.2f} has been returned in cash.",
+                "/payments/",
+            )
+            notify_admins(
+                "Other HOA Fee refunded",
+                f"{payment.member.get_full_name() or payment.member.username}'s Other HOA Fee refund of PHP {refund_amount:,.2f} was recorded as cash.",
+                "/payments/admin/submissions/",
+            )
+            messages.success(request, f"Cash refund of PHP {refund_amount:,.2f} recorded.")
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+
+        # PayMongo refund: locate the confirmed original payment transaction.
+        paymongo_tx = (
+            PayMongoTransaction.objects
+            .filter(
+                due=due,
+                member=payment.member,
+                status=PayMongoTransactionStatus.PAID,
+            )
+            .exclude(payment_id__isnull=True)
+            .exclude(payment_id="")
+            .order_by("-date_paid", "-id")
+            .first()
+        )
+        if not settings.PAYMONGO_SECRET_KEY:
+            messages.error(request, "PayMongo is not configured. No refund was sent.")
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+        if not paymongo_tx:
+            messages.error(request, "The original successful PayMongo payment could not be found for this due. No refund was sent.")
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+
+        try:
+            response = requests.post(
+                "https://api.paymongo.com/v1/refunds",
+                auth=(settings.PAYMONGO_SECRET_KEY, ""),
+                json={"data": {"attributes": {
+                    "amount": int(refund_amount * 100),
+                    "payment_id": paymongo_tx.payment_id,
+                    "reason": "requested_by_customer",
+                }}},
+                timeout=30,
+            )
+            response_data = response.json() if response.content else {}
+        except (requests.RequestException, ValueError):
+            messages.error(request, "Unable to contact PayMongo. No refund was recorded as successful; please verify PayMongo before retrying.")
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+
+        if response.status_code >= 400:
+            detail = response_data.get("errors", [{}])[0].get("detail", "PayMongo rejected the refund request.")
+            messages.error(request, detail)
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+
+        refund_data = response_data.get("data", {})
+        refund_id = refund_data.get("id")
+        refund_status = str(refund_data.get("attributes", {}).get("status", "")).lower()
+        if not refund_id:
+            messages.error(request, "PayMongo did not return a refund ID. Please check PayMongo before retrying.")
+            return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
+
+        AdditionalFeeRefund.objects.create(
+            due=due,
+            payment=payment,
+            amount=refund_amount,
+            method=AdditionalFeeRefund.Method.PAYMONGO,
+            status=(
+                AdditionalFeeRefund.Status.REFUNDED
+                if refund_status == "succeeded"
+                else AdditionalFeeRefund.Status.PENDING
+            ),
+            reference=refund_id,
+            paymongo_refund_id=refund_id,
+            remarks=f"PayMongo refund request status: {refund_status or 'pending'}.",
+            created_by=request.user,
+            refunded_at=timezone.now() if refund_status == "succeeded" else None,
+        )
+        if refund_status == "succeeded":
+            messages.success(request, f"PayMongo refund of PHP {refund_amount:,.2f} succeeded.")
+        else:
+            messages.info(request, f"PayMongo refund request submitted (ID: {refund_id}). The status will update when PayMongo confirms it.")
+        return redirect(f"{reverse('payments:admin_payments_list')}?status=TO_REFUND")
 
     if not due or not due.description:
         messages.error(

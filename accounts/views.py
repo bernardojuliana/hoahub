@@ -654,6 +654,8 @@ def send_login_otp(request, user):
         request.session['login_otp_hash'] = otp_hash
         request.session['login_otp_expires'] = time.time() + 300
         request.session['login_otp_sent_at'] = time.time()
+        request.session['login_sms_otp_sent_at'] = time.time()
+        request.session['login_otp_channel'] = 'sms'
 
         request.session.modified = True
 
@@ -754,7 +756,7 @@ def send_login_email_otp(request, user):
 
 
 def send_email_otp_view(request):
-    """Allow the user in the current OTP flow to choose email delivery."""
+    """Send or resend the login OTP to the registered email address."""
     if request.user.is_authenticated:
         return redirect("dashboard:home")
 
@@ -766,7 +768,6 @@ def send_email_otp_view(request):
         messages.error(request, "Your OTP session has expired. Please log in again.")
         return redirect("accounts:login")
 
-    # Keep the email fallback limited to an account that passed password checks.
     user = get_object_or_404(
         CustomUser,
         pk=user_id,
@@ -793,7 +794,10 @@ def send_email_otp_view(request):
 
     request.session["login_email_otp_sent_at"] = time.time()
     request.session.modified = True
-    messages.success(request, f"An OTP has been sent to your registered email ({mask_email(user.email)}).")
+    messages.success(
+        request,
+        f"An OTP has been sent to your registered email ({mask_email(user.email)}).",
+    )
     return redirect("accounts:verify_otp")
 
 
@@ -813,200 +817,127 @@ def mask_phone(phone):
 # --- SECTION: OTP Verification View ---
 
 def verify_otp_view(request):
-    """
-    Verifies the SMS OTP before completing login.
-    """
-
-    # User should not already be logged in here.
+    """Verify the currently active email or SMS OTP before completing login."""
     if request.user.is_authenticated:
-        return redirect('dashboard:home')
+        return redirect("dashboard:home")
 
-    user_id = request.session.get('login_otp_user_id')
-    otp_hash = request.session.get('login_otp_hash')
-    otp_expires = request.session.get('login_otp_expires')
+    user_id = request.session.get("login_otp_user_id")
+    otp_hash = request.session.get("login_otp_hash")
+    otp_expires = request.session.get("login_otp_expires")
 
-    # No active OTP session.
     if not user_id or not otp_hash or not otp_expires:
+        messages.error(request, "Your OTP session has expired. Please log in again.")
+        return redirect("accounts:login")
 
-        messages.error(
-            request,
-            "Your OTP session has expired. Please log in again."
-        )
-
-        return redirect('accounts:login')
-
-    # OTP expiration check.
     if time.time() > float(otp_expires):
+        for key in (
+            "login_otp_user_id", "login_otp_hash", "login_otp_expires",
+            "login_otp_sent_at", "login_otp_channel", "login_sms_otp_sent_at",
+            "login_email_otp_sent_at", "login_remember_me",
+        ):
+            request.session.pop(key, None)
+        messages.error(request, "Your OTP has expired. Please log in again.")
+        return redirect("accounts:login")
 
-        request.session.pop('login_otp_user_id', None)
-        request.session.pop('login_otp_hash', None)
-        request.session.pop('login_otp_expires', None)
-        request.session.pop('login_otp_sent_at', None)
-        request.session.pop('login_remember_me', None)
-
-        messages.error(
-            request,
-            "Your OTP has expired. Please log in again."
-        )
-
-        return redirect('accounts:login')
-
-    user = get_object_or_404(
-        CustomUser,
-        pk=user_id
-    )
-
-    if request.method == 'POST':
-
-        entered_otp = (
-            request.POST.get('otp', '')
-            .strip()
-        )
-
-        entered_hash = hashlib.sha256(
-            entered_otp.encode('utf-8')
-        ).hexdigest()
-
-        # ---------------------------------
-        # OTP is incorrect
-        # ---------------------------------
-
-        if entered_hash != otp_hash:
-
-            messages.error(
-                request,
-                "Invalid OTP. Please try again."
-            )
-
-            return render(
-                request,
-                'accounts/otp_verification.html',
-                {
-                    'masked_phone': mask_phone(
-                        user.contact_number
-                    ),
-                    'masked_email': mask_email(user.email),
-                }
-            )
-
-        # ---------------------------------
-        # OTP is correct
-        # ---------------------------------
-
-        remember_me = request.session.get(
-            'login_remember_me',
-            False
-        )
-
-        # Remove OTP information BEFORE login.
-        request.session.pop('login_otp_user_id', None)
-        request.session.pop('login_otp_hash', None)
-        request.session.pop('login_otp_expires', None)
-        request.session.pop('login_otp_sent_at', None)
-        request.session.pop('login_remember_me', None)
-
-        # NOW the user becomes authenticated.
-        login(request, user)
-
-        # Preserve existing Remember Me behavior.
-        if remember_me:
-            request.session.set_expiry(
-                2592000
-            )  # 30 days
-        else:
-            request.session.set_expiry(
-                0
-            )  # Browser session
-
-        messages.success(
-            request,
-            f"Welcome back, "
-            f"{user.get_full_name() or user.username}!"
-        )
-
-        return redirect('dashboard:home')
-
-    return render(
-        request,
-        'accounts/otp_verification.html',
-        {
-            'masked_phone': mask_phone(
-                user.contact_number
-            ),
-            'masked_email': mask_email(user.email),
-        }
-    )
-    
-# --- SECTION: Resend OTP ---
-
-def resend_otp_view(request):
-    """
-    Sends a new OTP to the user's registered mobile number.
-    """
-
-    # User should not already be logged in
-    if request.user.is_authenticated:
-        return redirect('dashboard:home')
-
-    # Only POST is allowed
-    if request.method != 'POST':
-        return redirect('accounts:verify_otp')
-
-    user_id = request.session.get('login_otp_user_id')
-
-    if not user_id:
-        messages.error(
-            request,
-            "Your OTP session has expired. Please log in again."
-        )
-        return redirect('accounts:login')
-
-    # Prevent requesting OTP repeatedly
-    last_sent = request.session.get('login_otp_sent_at')
-
-    if last_sent:
-        elapsed = time.time() - float(last_sent)
-
-        if elapsed < 60:
-            remaining = int(60 - elapsed)
-
-            messages.warning(
-                request,
-                f"Please wait {remaining} second(s) "
-                f"before requesting another OTP."
-            )
-
-            return redirect('accounts:verify_otp')
-
-    # Get the user
     user = get_object_or_404(
         CustomUser,
         pk=user_id,
         is_approved=True,
         is_active=True,
+        is_deleted=False,
     )
 
-    # Send a completely new OTP
-    otp_sent, otp_error = send_login_otp(
-        request,
-        user
-    )
+    if request.method == "POST":
+        entered_otp = request.POST.get("otp", "").strip()
+        entered_hash = hashlib.sha256(entered_otp.encode("utf-8")).hexdigest()
 
-    if not otp_sent:
-        messages.error(
+        if not entered_otp.isdigit() or len(entered_otp) != 6 or entered_hash != otp_hash:
+            messages.error(request, "Invalid OTP. Please try again.")
+            return render(
+                request,
+                "accounts/otp_verification.html",
+                {
+                    "masked_phone": mask_phone(user.contact_number),
+                    "masked_email": mask_email(user.email),
+                    "otp_channel": request.session.get("login_otp_channel", "email"),
+                },
+            )
+
+        remember_me = request.session.get("login_remember_me", False)
+
+        for key in (
+            "login_otp_user_id", "login_otp_hash", "login_otp_expires",
+            "login_otp_sent_at", "login_otp_channel", "login_sms_otp_sent_at",
+            "login_email_otp_sent_at", "login_remember_me",
+        ):
+            request.session.pop(key, None)
+
+        login(request, user)
+        request.session.set_expiry(2592000 if remember_me else 0)
+
+        messages.success(
             request,
-            otp_error or "Unable to resend OTP."
+            f"Welcome back, {user.get_full_name() or user.username}!",
         )
+        return redirect("dashboard:home")
 
-        return redirect('accounts:verify_otp')
+    return render(
+        request,
+        "accounts/otp_verification.html",
+        {
+            "masked_phone": mask_phone(user.contact_number),
+            "masked_email": mask_email(user.email),
+            "otp_channel": request.session.get("login_otp_channel", "email"),
+        },
+    )
+
+
+# --- SECTION: Resend OTP ---
+
+def resend_otp_view(request):
+    """Send a new OTP to the registered mobile number when SMS is selected."""
+    if request.user.is_authenticated:
+        return redirect("dashboard:home")
+
+    if request.method != "POST":
+        return redirect("accounts:verify_otp")
+
+    user_id = request.session.get("login_otp_user_id")
+    if not user_id:
+        messages.error(request, "Your OTP session has expired. Please log in again.")
+        return redirect("accounts:login")
+
+    last_sent = request.session.get("login_sms_otp_sent_at")
+    if last_sent:
+        elapsed = time.time() - float(last_sent)
+        if elapsed < 60:
+            remaining = int(60 - elapsed)
+            messages.warning(
+                request,
+                f"Please wait {remaining} second(s) before requesting another SMS OTP.",
+            )
+            return redirect("accounts:verify_otp")
+
+    user = get_object_or_404(
+        CustomUser,
+        pk=user_id,
+        is_approved=True,
+        is_active=True,
+        is_deleted=False,
+    )
+
+    otp_sent, otp_error = send_login_otp(request, user)
+    if not otp_sent:
+        messages.error(request, otp_error or "Unable to send SMS OTP.")
+        return redirect("accounts:verify_otp")
 
     messages.success(
         request,
-        "A new OTP has been sent to your registered mobile number."
+        f"A new OTP has been sent to your registered mobile number ({mask_phone(user.contact_number)}).",
     )
+    return redirect("accounts:verify_otp")
 
-    return redirect('accounts:verify_otp')
-    
+
 # --- SECTION: Login View ---
 # Purpose: Authenticate credentials first, then require SMS OTP
 # before creating the Django authenticated session.
@@ -1189,17 +1120,15 @@ def login_view(request):
                 return redirect('accounts:login')
 
             # ---------------------------------
-            # Mobile number check
+            # Email check (primary OTP channel)
             # ---------------------------------
 
-            if not user.contact_number:
-
+            if not user.email:
                 messages.error(
                     request,
-                    "No mobile number is registered on your account. "
+                    "No email address is registered on your account. "
                     "Please contact the HOA administrator."
                 )
-
                 return redirect('accounts:login')
 
             # ---------------------------------
@@ -1211,7 +1140,7 @@ def login_view(request):
             )
 
             # ---------------------------------
-            # SMS OTP
+            # Email OTP (primary channel)
             # ---------------------------------
 
             logger.warning(
@@ -1220,21 +1149,17 @@ def login_view(request):
             )
 
             if settings.REQUIRE_LOGIN_OTP:
-
-                otp_sent, otp_error = send_login_otp(
-                    request,
-                    user
-                )
+                otp_sent, otp_error = send_login_email_otp(request, user)
 
                 if not otp_sent:
-
                     messages.error(
                         request,
-                        otp_error or "Unable to send OTP."
+                        otp_error or "Unable to send email OTP."
                     )
-
                     return redirect('accounts:login')
 
+                request.session["login_email_otp_sent_at"] = time.time()
+                request.session.modified = True
                 return redirect('accounts:verify_otp')
 
             # ---------------------------------
@@ -2006,37 +1931,59 @@ def reject_property_view(request, property_id):
 # --- SECTION: Admin — Reject User ---
 # Purpose: Admin rejects and deletes a pending user's registration.
 
+
 @admin_required
 def reject_user_view(request, user_id):
     """
-    Reject a pending registration without deleting the user row or related history.
-    Keeping the row preserves foreign-key references; is_deleted allows the
-    same email/username to be used for a later registration where validation permits.
+    Permanently delete a rejected, unapproved registration.
+    Account deletion through delete_user_view remains soft-delete.
     """
     if request.method != 'POST':
         return redirect('accounts:pending_approvals')
 
-    user_to_reject = get_object_or_404(CustomUser, id=user_id)
+    user_to_reject = get_object_or_404(
+        CustomUser,
+        id=user_id,
+    )
+
     username = user_to_reject.get_full_name() or user_to_reject.username
 
-    # Reject only accounts that have not been approved.
+    # Only reject accounts that have not been approved.
     if user_to_reject.is_approved:
-        messages.error(request, "Cannot reject an already approved account.")
+        messages.error(
+            request,
+            "Cannot reject an already approved account."
+        )
         return redirect('accounts:pending_approvals')
 
-    # Soft-delete instead of .delete() to avoid cascading/protected related rows.
-    user_to_reject.is_deleted = True
-    user_to_reject.deleted_at = timezone.now()
-    user_to_reject.is_active = False
-    user_to_reject.save(
-        update_fields=['is_deleted', 'deleted_at', 'is_active']
-    )
+    try:
+        with transaction.atomic():
+            # Remove inactive properties created during registration.
+            # Property.homeowner uses on_delete=PROTECT.
+            Property.objects.filter(
+                homeowner=user_to_reject,
+                is_active=False,
+            ).delete()
 
-    messages.warning(
-        request,
-        f"{username}'s registration has been rejected. "
-        "The account and related history have been retained.",
-    )
+            # Permanently delete the rejected account.
+            user_to_reject.delete()
+
+        messages.success(
+            request,
+            f"{username}'s registration has been permanently rejected and deleted."
+        )
+
+    except Exception:
+        logger.exception(
+            "Failed to permanently delete rejected user ID %s",
+            user_id,
+        )
+        messages.error(
+            request,
+            "Unable to delete this registration. "
+            "Please check the server error log."
+        )
+
     return redirect('accounts:pending_approvals')
 
 

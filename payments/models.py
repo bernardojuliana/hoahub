@@ -79,6 +79,43 @@ class Due(models.Model):
         help_text="e.g. Monthly dues for April 2026"
     )
 
+    # Additional admin-created HOA fees (separate from monthly dues,
+    # facility bookings, and asset borrowing).
+    fee_name = models.CharField(
+        max_length=32,
+        blank=True,
+        default='',
+        choices=[
+            ('SPECIAL_ASSESSMENT', 'Special Assessment'),
+            ('CONSTRUCTION_RENOVATION', 'Construction / Renovation Fee'),
+            ('CONSTRUCTION_BOND', 'Construction Bond / Deposit'),
+            ('PARKING', 'Parking Fee'),
+            ('LATE_PAYMENT', 'Late Payment Charge'),
+            ('OTHER', 'Other Authorized Fee'),
+        ],
+        help_text="Category for an additional HOA fee"
+    )
+    is_additional_fee = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="True only for fees created through the Additional HOA Fees module"
+    )
+    is_refundable = models.BooleanField(
+        default=False,
+        help_text="Whether this additional fee/deposit is eligible for refund"
+    )
+    authorization_basis = models.CharField(
+        max_length=20,
+        choices=[
+            ('BYLAWS', 'Existing bylaws / governing rules'),
+            ('RESOLUTION', 'Approved HOA resolution'),
+            ('PENDING', 'Pending verification or approval'),
+            ('OTHER', 'Other documented basis'),
+        ],
+        default='PENDING',
+        help_text="Documented basis for charging this fee"
+    )
+
     # Whether this due has been fully paid and verified
     is_paid = models.BooleanField(
         default=False,
@@ -143,6 +180,15 @@ class Payment(models.Model):
         max_digits=10,
         decimal_places=2,
         help_text="Amount the member claims to have paid"
+    )
+    
+    payment_method = models.CharField(
+        max_length=20,
+        choices=[
+            ('PAYMONGO', 'PayMongo'),
+            ('CASH', 'Cash'),
+        ],
+        default='PAYMONGO',
     )
 
     # Legacy proof field retained to avoid dropping existing database data in this step.
@@ -346,3 +392,34 @@ class PaymentSettings(models.Model):
     def get(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+
+class AdditionalFeeRefund(models.Model):
+    """Refund audit trail for admin-created refundable HOA fees."""
+
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', 'Pending confirmation'
+        REFUNDED = 'REFUNDED', 'Refunded'
+        FAILED = 'FAILED', 'Failed'
+
+    class Method(models.TextChoices):
+        CASH = 'CASH', 'Cash'
+        PAYMONGO = 'PAYMONGO', 'PayMongo'
+
+    due = models.ForeignKey(Due, on_delete=models.PROTECT, related_name='additional_fee_refunds')
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, null=True, blank=True, related_name='additional_fee_refunds')
+    amount = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0.01)])
+    method = models.CharField(max_length=20, choices=Method.choices)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    reference = models.CharField(max_length=150, blank=True)
+    remarks = models.TextField(blank=True)
+    paymongo_refund_id = models.CharField(max_length=150, blank=True, null=True, unique=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='created_additional_fee_refunds')
+    created_at = models.DateTimeField(auto_now_add=True)
+    refunded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Refund for Due #{self.due_id} — PHP {self.amount} — {self.status}"

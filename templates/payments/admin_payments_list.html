@@ -234,28 +234,28 @@
                         <!-- PAYMENT SOURCE / PROOF -->
 
                         <td>
+                        {% if payment.is_cash_refund %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-cash me-1"></i>Cash
+                            </span>
 
-                            {% if payment.proof_image %}
+                        {% elif payment.proof_image %}
+                            <a href="{{ payment.proof_image.url }}"
+                            target="_blank"
+                            class="btn btn-outline-secondary btn-sm"
+                            title="View payment proof">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <span class="badge bg-secondary ms-1">Manual Payment</span>
 
-                                <a
-                                    href="{{ payment.proof_image.url }}"
-                                    target="_blank"
-                                    class="btn btn-outline-secondary btn-sm"
-                                    title="View payment proof"
-                                >
+                        {% elif payment.payment_method == 'PAYMONGO' %}
+                            <span class="badge bg-primary">PayMongo</span>
 
-                                    <i class="bi bi-eye"></i>
-
-                                </a>
-
-                            {% else %}
-
-                                <span class="badge bg-primary">
-                                    PayMongo
-                                </span>
-
-                            {% endif %}
-
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                {{ payment.get_payment_method_display|default:"Unknown" }}
+                            </span>
+                        {% endif %}
                         </td>
 
 
@@ -365,7 +365,13 @@
                             class="bi bi-arrow-return-left me-2 text-success"
                         ></i>
 
-                        Return Deposit via PayMongo
+                        {% if payment.refund_type == 'Other HOA Fee Refund' %}
+                            {% if payment.is_cash_refund %}Refund Other HOA Fee via Cash{% else %}Refund Other HOA Fee via PayMongo{% endif %}
+                        {% elif payment.is_cash_refund %}
+                            Return Deposit via Cash
+                        {% else %}
+                            Return Deposit via PayMongo
+                        {% endif %}
 
                     </h5>
 
@@ -473,9 +479,11 @@
 
 
                             <div class="small text-muted mt-1">
-
-                                Security Deposit to Refund
-
+                                {% if payment.refund_type == 'Other HOA Fee Refund' %}
+                                    Refundable Other HOA Fee
+                                {% else %}
+                                    Security Deposit to Refund
+                                {% endif %}
                             </div>
 
                         </div>
@@ -487,14 +495,19 @@
 
                         <div class="alert alert-info small mb-0">
 
-                            <i class="bi bi-info-circle me-1"></i>
-
-                            This will issue a refund through
-                            <strong>PayMongo TEST mode</strong>.
-
-                            The refund amount follows the booking refund policy.
-                            Cancelled bookings before the scheduled start may receive a full refund.
-                            After the booking has started, only the security deposit is refundable.
+                            {% if payment.is_cash_refund %}
+                                <i class="bi bi-info-circle me-1"></i>
+                                This will record a cash refund. The admin must return
+                                the cash to the member and record the refund in the system.
+                            {% else %}
+                                <i class="bi bi-info-circle me-1"></i>
+                                {% if payment.refund_type == 'Other HOA Fee Refund' %}
+                                    This will request a PayMongo refund for this refundable Other HOA Fee.
+                                {% else %}
+                                    This will process a refund through PayMongo.
+                                    The refund amount follows the applicable deposit refund policy.
+                                {% endif %}
+                            {% endif %}
                         </div>
 
 
@@ -527,8 +540,11 @@
                             <i
                                 class="bi bi-arrow-return-left me-1"
                             ></i>
-
-                            Refund via PayMongo
+                            {% if payment.is_cash_refund %}
+                                Record Cash Refund
+                            {% else %}
+                                Refund via PayMongo
+                            {% endif %}
 
                         </button>
 
@@ -572,7 +588,7 @@
 
         <p class="text-muted mb-0">
 
-            {% if status_filter == 'TO_REFUND' %}No deposits are currently eligible for refund.{% elif show_archived %}No archived payments match the current filter.{% else %}No active payments match the current filter.{% endif %}
+            {% if status_filter == 'TO_REFUND' %}No payments are currently eligible for refund.{% elif show_archived %}No archived payments match the current filter.{% else %}No active payments match the current filter.{% endif %}
 
         </p>
 

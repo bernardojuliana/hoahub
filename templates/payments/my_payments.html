@@ -372,9 +372,13 @@
               class="btn btn-outline-secondary btn-sm">
               <i class="bi bi-eye"></i>
             </a>
+            {% elif payment.payment_method == 'CASH' %}
+            <span class="badge bg-success">
+              <i class="bi bi-cash me-1"></i>Cash Payment
+            </span>
             {% else %}
             <span class="badge bg-primary">
-              PayMongo
+              <i class="bi bi-credit-card me-1"></i>PayMongo
             </span>
             {% endif %}
 
