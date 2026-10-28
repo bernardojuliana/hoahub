@@ -29,6 +29,7 @@ from django.db import models, transaction
 import json
 import hmac
 import hashlib
+import logging
 import requests
 import re
 from decimal import Decimal, InvalidOperation
@@ -51,6 +52,7 @@ from accounts.models import UserRole, CustomUser
 from community.services import notify_admins, notify_user
 
 
+logger = logging.getLogger(__name__)
 
 
 # --- SECTION: Helper — Admin Access Check ---
@@ -80,6 +82,127 @@ def auto_generate_monthly_dues():
         return
 
     generate_monthly_dues(billing_date=today)
+
+
+# --- SECTION: Helper — Refund Details ---
+# Purpose: One place that finds refund details for a due, whether it is an
+# Other HOA fee, an asset security deposit, or a facility booking deposit.
+
+def _choice_label(obj, field):
+    """Return get_<field>_display() when it exists, otherwise the raw value."""
+    getter = getattr(obj, f"get_{field}_display", None)
+    return getter() if callable(getter) else (getattr(obj, field, "") or "")
+
+
+def _refund_dict(status, amount, method, reference, date, remarks, status_code=None, paymongo_refund_id=""):
+    return {
+        "status": status,                                   # label, for display
+        "status_code": status_code or str(status).upper(),  # raw code, for comparisons
+        "amount": amount,
+        "method": method,
+        "reference": reference,
+        "date": date,
+        "refunded_at": date,
+        "remarks": remarks,
+        # The submissions template also reads this key, so it must always exist.
+        "paymongo_refund_id": paymongo_refund_id or "",
+    }
+
+
+def get_refund_info(due, member, payment=None):
+    """Return one normalized refund dict for a due, or None when there is no refund."""
+    if not due:
+        return None
+    try:
+        description = (due.description or "").strip()
+
+        # 1) Other HOA fee refund (pending or completed)
+        fee_qs = AdditionalFeeRefund.objects.filter(due=due).order_by("-id")
+        fee_refund = fee_qs.filter(payment=payment).first() if payment else None
+        fee_refund = fee_refund or fee_qs.first()
+        if fee_refund:
+            return _refund_dict(
+                _choice_label(fee_refund, "status"),
+                fee_refund.amount,
+                _choice_label(fee_refund, "method"),
+                fee_refund.reference or fee_refund.paymongo_refund_id or "",
+                fee_refund.refunded_at,
+                fee_refund.remarks or "",
+                status_code=fee_refund.status,
+                paymongo_refund_id=fee_refund.paymongo_refund_id,
+            )
+
+        # 2) Asset security deposit
+        m = re.search(r"Borrow Request #(\d+)", description)
+        if m:
+            br = BorrowRequest.objects.filter(
+                id=int(m.group(1)),
+                member=member,
+            ).first()
+            # Treat the deposit as refunded if ANY of the refund markers is set,
+            # because the asset module may record a return in different ways.
+            if br and (
+                br.fee_status in [FeeStatus.RETURNED, FeeStatus.REFUNDED]
+                or br.deposit_returned_at
+                or br.deposit_return_reference
+            ):
+                return _refund_dict(
+                    "Refunded",
+                    br.fee_amount,
+                    br.deposit_return_method or "",
+                    br.deposit_return_reference or "",
+                    br.deposit_returned_at,
+                    br.deposit_return_remarks or "",
+                )
+            logger.info(
+                "Asset refund not shown for due %s: borrow request found=%s, "
+                "fee_status=%s, deposit_returned_at=%s, deposit_return_reference=%s",
+                due.id,
+                bool(br),
+                getattr(br, "fee_status", None),
+                getattr(br, "deposit_returned_at", None),
+                getattr(br, "deposit_return_reference", None),
+            )
+
+        # 3) Facility booking deposit
+        m = re.match(
+            r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$",
+            description,
+        )
+        if m:
+            name, date_str, time_str = m.groups()
+            wanted = re.sub(r"\s+", " ", time_str.strip())
+            bookings = (
+                Booking.objects
+                .filter(
+                    member=member,
+                    amenity__name=name.strip(),
+                    booking_date=date_str,
+                    deposit_status__in=["RETURNED", "REFUNDED"],
+                    deposit_returned_at__isnull=False,
+                )
+                .select_related("amenity")
+                .order_by("-id")
+            )
+            for b in bookings:
+                if re.sub(r"\s+", " ", b.time_range_display().strip()) == wanted:
+                    amount = (
+                        b.deposit_refunded_amount
+                        if b.deposit_refunded_amount is not None
+                        else get_booking_refund_target(b)
+                    )
+                    return _refund_dict(
+                        "Refunded",
+                        amount,
+                        b.deposit_return_method or "",
+                        b.deposit_return_reference or "",
+                        b.deposit_returned_at,
+                        b.deposit_return_remarks or "",
+                    )
+    except Exception:
+        # A display problem should never turn a whole admin page into a 500.
+        logger.exception("Refund info failed for due %s", getattr(due, "id", None))
+    return None
 
 
 # ============================================================
@@ -196,107 +319,10 @@ def my_payments(request):
 
     # ---------------------------------------------------------
     # REFUND DETAILS (current page only)
+    # Covers Other HOA fees, asset deposits, and facility deposits.
     # ---------------------------------------------------------
-    borrow_request_ids = []
-    amenity_refund_keys = set()
-
     for due in paid_dues:
-        description = (due.description or '').strip()
-        borrow_match = re.search(r'Borrow Request #(\d+)', description)
-        if borrow_match:
-            borrow_request_ids.append(int(borrow_match.group(1)))
-
-        booking_match = re.match(
-            r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
-            description,
-        )
-        if booking_match:
-            amenity_refund_keys.add((
-                booking_match.group(1).strip(),
-                booking_match.group(2),
-                re.sub(r'\s+', ' ', booking_match.group(3).strip()),
-            ))
-
-    asset_refunds = {}
-    if borrow_request_ids:
-        asset_refund_qs = BorrowRequest.objects.filter(
-            id__in=borrow_request_ids,
-            member=user,
-            fee_type='SECURITY_DEPOSIT',
-            fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED],
-            deposit_returned_at__isnull=False,
-        )
-        asset_refunds = {item.id: item for item in asset_refund_qs}
-
-    amenity_refund_lookup = {}
-    if amenity_refund_keys:
-        amenity_names = {key[0] for key in amenity_refund_keys}
-        booking_dates = {key[1] for key in amenity_refund_keys}
-        amenity_refunds = (
-            Booking.objects
-            .filter(
-                member=user,
-                deposit_status__in=['RETURNED', 'REFUNDED'],
-                deposit_returned_at__isnull=False,
-                amenity__name__in=amenity_names,
-                booking_date__in=booking_dates,
-            )
-            .select_related('amenity')
-            .order_by('-id')
-        )
-        for booking in amenity_refunds:
-            key = (
-                booking.amenity.name.strip(),
-                str(booking.booking_date),
-                re.sub(r'\s+', ' ', booking.time_range_display().strip()),
-            )
-            # Keep the newest matching booking if duplicates exist.
-            amenity_refund_lookup.setdefault(key, booking)
-
-    for due in paid_dues:
-        description = (due.description or '').strip()
-        refund_info = None
-
-        borrow_match = re.search(r'Borrow Request #(\d+)', description)
-        if borrow_match:
-            asset_refund = asset_refunds.get(int(borrow_match.group(1)))
-            if asset_refund:
-                refund_info = {
-                    'status': 'Refunded',
-                    'amount': asset_refund.fee_amount,
-                    'method': asset_refund.deposit_return_method or 'PayMongo',
-                    'reference': asset_refund.deposit_return_reference or '',
-                    'date': asset_refund.deposit_returned_at,
-                    'remarks': asset_refund.deposit_return_remarks or '',
-                }
-
-        if refund_info is None:
-            booking_match = re.match(
-                r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
-                description,
-            )
-            if booking_match:
-                key = (
-                    booking_match.group(1).strip(),
-                    booking_match.group(2),
-                    re.sub(r'\s+', ' ', booking_match.group(3).strip()),
-                )
-                booking = amenity_refund_lookup.get(key)
-                if booking:
-                    refund_info = {
-                        'status': 'Refunded',
-                        'amount': (
-                            booking.deposit_refunded_amount
-                            if booking.deposit_refunded_amount is not None
-                            else get_booking_refund_target(booking)
-                        ),
-                        'method': booking.deposit_return_method or 'PayMongo',
-                        'reference': booking.deposit_return_reference or '',
-                        'date': booking.deposit_returned_at,
-                        'remarks': booking.deposit_return_remarks or '',
-                    }
-
-        due.refund_info = refund_info
+        due.refund_info = get_refund_info(due, user)
 
     # Expose any pending PayMongo checkout on My Payments so the member
     # has a visible way to continue a checkout after returning from PayMongo.
@@ -1999,81 +2025,33 @@ def admin_dues_list(request):
     refund_info = {}
 
     for due in page_obj.object_list:
-        description = due.description or ''
-        info = None
-
-        # Asset security-deposit refund
-        borrow_match = re.search(
-            r'Borrow Request #(\d+)',
-            description
-        )
-
-        if borrow_match:
-            borrow_request_id = int(borrow_match.group(1))
-
-            asset_refund = (
-                BorrowRequest.objects
-                .filter(
-                    id=borrow_request_id,
-                    member=due.member,
-                    fee_type='SECURITY_DEPOSIT',
-                    fee_status__in=[
-                        FeeStatus.RETURNED,
-                        FeeStatus.REFUNDED,
-                    ],
-                    deposit_returned_at__isnull=False,
-                )
-                .first()
-            )
-
-            if asset_refund:
-                info = {
-                    'status': 'Refunded',
-                    'method': asset_refund.deposit_return_method or '',
-                    'reference': asset_refund.deposit_return_reference or '',
-                    'date': asset_refund.deposit_returned_at,
-                    'remarks': asset_refund.deposit_return_remarks or '',
-                }
-
-        # Amenity booking deposit refund
-        if info is None:
-            booking_match = re.search(
-                r'^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$',
-                description
-            )
-
-            if booking_match:
-                amenity_name = booking_match.group(1)
-                booking_date = booking_match.group(2)
-                booking_time = booking_match.group(3)
-
-                booking_refunds = (
-                    Booking.objects
-                    .filter(
-                        member=due.member,
-                        amenity__name=amenity_name,
-                        booking_date=booking_date,
-                        deposit_status='RETURNED',
-                        deposit_returned_at__isnull=False,
-                    )
-                    .order_by('-id')
-                )
-
-                for booking in booking_refunds:
-                    if booking.time_range_display() == booking_time:
-                        info = {
-                            'status': 'Refunded',
-                            'method': booking.deposit_return_method or '',
-                            'reference': booking.deposit_return_reference or '',
-                            'date': booking.deposit_returned_at,
-                            'remarks': booking.deposit_return_remarks or '',
-                        }
-                        break
-
+        # Refund details for Other HOA fees, asset deposits, and facility deposits.
+        info = get_refund_info(due, due.member)
         due.refund_info = info
-
         if info is not None:
             refund_info[due.id] = info
+
+        # Refund button for refundable Other HOA fees (used by admin_dues_list.html).
+        due.refund_payment = None
+        if (
+            not show_archived
+            and due.is_additional_fee
+            and due.is_refundable
+            and due.is_paid
+            and not AdditionalFeeRefund.objects.filter(
+                due=due,
+                status__in=[
+                    AdditionalFeeRefund.Status.PENDING,
+                    AdditionalFeeRefund.Status.REFUNDED,
+                ],
+            ).exists()
+        ):
+            due.refund_payment = (
+                due.payments
+                .filter(status=PaymentStatus.VERIFIED)
+                .order_by('-id')
+                .first()
+            )
 
     members = CustomUser.objects.filter(
         is_approved=True,
@@ -2233,7 +2211,7 @@ def admin_additional_fees(request):
 @admin_required
 def admin_additional_fee_create(request):
     """Keep the old URL working while reusing the existing due form."""
-    return redirect('payments:admin_due_create' + '?type=additional')
+    return redirect(f"{reverse('payments:admin_due_create')}?type=additional")
 
 
 # --- SECTION: Admin — Archive / Restore Due ---
@@ -2298,6 +2276,19 @@ def admin_payments_list(request):
         payment.can_refund = False
         payment.refund_type = None
         payment.refund_amount = Decimal('0.00')
+
+        # Latest refund details (Other HOA fee, asset deposit, or facility
+        # deposit) so the table can show them even after the payment is no
+        # longer refundable.
+        payment.refund_record = None
+        payment.refund_status_display = None
+        payment.refund_method_display = None
+        info = get_refund_info(payment.due, payment.member, payment)
+        if info:
+            payment.refund_record = info
+            payment.refund_status_display = info["status"]
+            payment.refund_method_display = info["method"] or "—"
+
         # Use one explicit flag for every Cash/PayMongo label in the template.
         payment.is_cash_refund = (
             str(getattr(payment, 'payment_method', '') or '').strip().upper() == 'CASH'

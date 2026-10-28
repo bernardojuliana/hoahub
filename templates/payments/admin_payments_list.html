@@ -170,6 +170,10 @@
                             Status
                         </th>
 
+                        <th>
+                            Refund Details
+                        </th>
+
                         <th class="text-center">
                             Actions
                         </th>
@@ -285,6 +289,29 @@
 
                         </td>
 
+                        <!-- REFUND DETAILS -->
+                        <td class="small">
+                            {% if payment.refund_record %}
+                                <div class="mb-1">
+                                    {% if payment.refund_record.status == 'REFUNDED' %}
+                                        <span class="badge bg-success">{{ payment.refund_status_display|default:"Refunded" }}</span>
+                                    {% elif payment.refund_record.status == 'PENDING' %}
+                                        <span class="badge bg-warning text-dark">{{ payment.refund_status_display|default:"Pending" }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ payment.refund_status_display|default:payment.refund_record.status }}</span>
+                                    {% endif %}
+                                </div>
+                                <div><strong>Amount:</strong> ₱{{ payment.refund_record.amount|floatformat:2 }}</div>
+                                <div><strong>Method:</strong> {{ payment.refund_method_display|default:payment.refund_record.method|default:"—" }}</div>
+                                <div><strong>Reference:</strong> {{ payment.refund_record.reference|default:payment.refund_record.paymongo_refund_id|default:"—" }}</div>
+                                <div><strong>Date:</strong> {{ payment.refund_record.refunded_at|date:"M d, Y h:i A"|default:"Not completed" }}</div>
+                                {% if payment.refund_record.remarks %}
+                                    <div class="text-muted mt-1"><strong>Remarks:</strong> {{ payment.refund_record.remarks }}</div>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">No refund recorded</span>
+                            {% endif %}
+                        </td>
 
                         <!-- ACTIONS -->
 

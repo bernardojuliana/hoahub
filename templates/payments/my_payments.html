@@ -296,6 +296,12 @@
                       Ref: {{ due.refund_info.reference }}
                     </div>
                   {% endif %}
+
+                  {% if due.refund_info.remarks %}
+                    <div class="refund-reference mt-1">
+                      Remarks: {{ due.refund_info.remarks }}
+                    </div>
+                  {% endif %}
                 </div>
               {% else %}
                 <div class="small refund-details-compact">
