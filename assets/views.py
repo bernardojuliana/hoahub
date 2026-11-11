@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.conf import settings
+from django.db import transaction
 
 
 import requests
@@ -204,7 +205,7 @@ def borrow_request_submit(request, asset_id):
         computed_type = FeeType.SECURITY_DEPOSIT
 
     else:
-        fee_label = 'Rental Fee'
+        fee_label = 'Daily Rental Fee'
         fee_per_unit = asset.rental_fee
         computed_type = FeeType.RENTAL_FEE
 
@@ -219,8 +220,9 @@ def borrow_request_submit(request, asset_id):
                 form.cleaned_data['quantity_requested']
             )
 
-            # Past Borrow Date
+            # Validate the requested rental period.
             borrow_date = form.cleaned_data.get('borrow_date')
+            return_date = form.cleaned_data.get('return_date')
             if borrow_date and borrow_date < timezone.localdate():
                 messages.error(
                     request,
@@ -237,6 +239,15 @@ def borrow_request_submit(request, asset_id):
                         'user_is_homeowner': user_is_homeowner,
                     }
                 )
+
+            if not return_date or return_date < borrow_date:
+                messages.error(request, 'Please select a valid return date on or after the borrow date.')
+                return render(request, 'assets/borrow_request_form.html', {
+                    'form': form, 'asset': asset, 'fee_label': fee_label,
+                    'fee_per_unit': fee_per_unit, 'user_is_homeowner': user_is_homeowner,
+                })
+
+            rental_days = (return_date - borrow_date).days + 1
 
             # Available Quantity
             if (
@@ -261,11 +272,9 @@ def borrow_request_submit(request, asset_id):
                     }
                 )
 
-            # Fee Calculation
-            total_fee = (
-                fee_per_unit
-                * quantity_requested
-            )
+            # Both tenant rental fees and homeowner security deposits are
+            # calculated per unit per day, using inclusive rental dates.
+            total_fee = fee_per_unit * quantity_requested * rental_days
 
             borrow_request = form.save(
                 commit=False
@@ -340,7 +349,7 @@ def _borrow_request_can_archive(req):
     if req.status == BorrowStatus.CANCELLED:
         return True
 
-    if req.status in (BorrowStatus.PENDING, BorrowStatus.APPROVED):
+    if req.status in (BorrowStatus.PENDING, BorrowStatus.APPROVED, BorrowStatus.PICKED_UP):
         return False
     if req.fee_status == FeeStatus.PENDING:
         return False
@@ -412,7 +421,7 @@ def damage_report_submit(request, borrow_request_id):
         BorrowRequest,
         id=borrow_request_id,
         member=request.user,
-        status=BorrowStatus.APPROVED
+        status=BorrowStatus.PICKED_UP
     )
 
     # If a report already exists, notify the parent page when opened in a modal.
@@ -731,13 +740,9 @@ def admin_approve_request(
                         }
                     )
 
-            # Reduce available quantity
-            asset.quantity_available -= borrow_request.quantity_requested
-
-            if asset.quantity_available == 0:
-                asset.status = AssetStatus.BORROWED
-
-            asset.save()
+            # Inventory is deducted only when the member physically picks up the asset.
+            borrow_request.inventory_deducted = False
+            borrow_request.save(update_fields=['inventory_deducted'])
 
             messages.success(
                 request,
@@ -809,6 +814,49 @@ def admin_reject_request(
             )
             return redirect('assets:admin_borrow_requests')
 
+# Mark Picked Up
+@admin_required
+def admin_mark_picked_up(request, request_id):
+    borrow_request = get_object_or_404(
+        BorrowRequest.objects.select_related('asset', 'member'),
+        id=request_id, status=BorrowStatus.APPROVED
+    )
+    if request.method == 'POST':
+        with transaction.atomic():
+            asset = Asset.objects.select_for_update().get(pk=borrow_request.asset_id)
+            borrow_request = BorrowRequest.objects.select_for_update().get(pk=borrow_request.pk)
+            if borrow_request.status != BorrowStatus.APPROVED:
+                messages.warning(request, 'This request is no longer awaiting pickup.')
+                return redirect('assets:admin_borrow_requests')
+            if not borrow_request.inventory_deducted:
+                if asset.status != AssetStatus.AVAILABLE:
+                    messages.error(request, 'This asset is currently unavailable for pickup.')
+                    return redirect('assets:admin_borrow_requests')
+                if borrow_request.quantity_requested > asset.quantity_available:
+                    messages.error(request, f'Only {asset.quantity_available} unit(s) are currently available. The asset cannot be marked as picked up.')
+                    return redirect('assets:admin_borrow_requests')
+                asset.quantity_available -= borrow_request.quantity_requested
+                if asset.quantity_available == 0:
+                    asset.status = AssetStatus.BORROWED
+                asset.save(update_fields=['quantity_available', 'status'])
+                borrow_request.inventory_deducted = True
+            borrow_request.status = BorrowStatus.PICKED_UP
+            borrow_request.picked_up_at = timezone.now()
+            borrow_request.save(update_fields=['status', 'inventory_deducted', 'picked_up_at'])
+
+        Activity.objects.create(
+            user=borrow_request.member, activity_type='ASSET',
+            title='Asset Picked Up',
+            description=f'{borrow_request.asset.name} ({borrow_request.quantity_requested} unit(s)) was picked up.',
+            status='Picked Up',
+        )
+        notify_user(borrow_request.member, 'Asset picked up',
+                    f'{borrow_request.asset.name} has been marked as picked up.',
+                    '/assets/my-requests/')
+        messages.success(request, f"'{borrow_request.asset.name}' marked as picked up.")
+    return redirect('assets:admin_borrow_requests')
+
+
 # Mark Returned
 @admin_required
 def admin_mark_returned(
@@ -818,18 +866,14 @@ def admin_mark_returned(
     borrow_request = get_object_or_404(
         BorrowRequest,
         id=request_id,
-        status=BorrowStatus.APPROVED
+        status=BorrowStatus.PICKED_UP
     )
 
     if request.method == 'POST':
-        borrow_request.status = (
-            BorrowStatus.RETURNED
-        )
-        # Set the actual return date
-        # to the date the admin marks it as returned.
-        borrow_request.return_date = timezone.localdate()
+        borrow_request.status = BorrowStatus.RETURNED
+        borrow_request.actual_return_date = timezone.localdate()
 
-        borrow_request.save()
+        borrow_request.save(update_fields=['status', 'actual_return_date'])
         
         Activity.objects.create(
             user=borrow_request.member,
@@ -846,10 +890,12 @@ def admin_mark_returned(
         asset = borrow_request.asset
 
         # Restore available quantity only if the returned units are not damaged
-        if not hasattr(borrow_request, 'damage_report'):
-            asset.quantity_available += (
-                borrow_request.quantity_requested
+        if borrow_request.inventory_deducted and not hasattr(borrow_request, 'damage_report'):
+            asset.quantity_available = min(
+                asset.quantity, asset.quantity_available + borrow_request.quantity_requested
             )
+        borrow_request.inventory_deducted = False
+        borrow_request.save(update_fields=['inventory_deducted'])
 
         # Update asset status based on remaining usable quantity
         if asset.quantity_available > 0:

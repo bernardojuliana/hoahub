@@ -583,7 +583,7 @@
               </div>
               <div class="col-12">
                 <label class="form-label fw-semibold">Lot Size (sqm) <span class="text-danger">*</span></label>
-                <input class="form-control" type="number" name="extra_property_lot_size_sqm" min="0.01" max="9999.99" step="0.01" required value="{{ property.lot_size_sqm|default:'' }}">
+                <input class="form-control" type="number" name="extra_property_lot_size_sqm" step="any" required value="{{ property.lot_size_sqm|default:'' }}">
               </div>
             </div>
           </div>
@@ -622,7 +622,7 @@
               </div>
               <div class="col-12">
                 <label class="form-label fw-semibold">Lot Size (sqm) <span class="text-danger">*</span></label>
-                <input class="form-control" type="number" name="extra_property_lot_size_sqm" min="0.01" max="9999.99" step="0.01" required placeholder="Lot size in sqm">
+                <input class="form-control" type="number" name="extra_property_lot_size_sqm" step="any" required placeholder="Lot size in sqm">
               </div>
             </div>
           </div>
@@ -982,6 +982,133 @@
       syncRoleFields();
       updatePropertyTitles();
     });
+  </script>
+
+  <script>
+    /* Live username + lot area validation. Django must enforce the same rules server-side. */
+    (function () {
+      const USERNAME_RE = /^[A-Za-z0-9_.]+$/;
+      const LOT_SELECTOR = '#id_lot_size_sqm, input[name="extra_property_lot_size_sqm"]';
+      const form = document.querySelector('form[action*="register"]');
+      if (!form) return;
+
+      function attachError(input) {
+        if (!input._errEl) {
+          input._errEl = document.createElement('div');
+          input._errEl.className = 'text-danger small mt-1 js-field-error';
+          input._errEl.style.display = 'none';
+          input.insertAdjacentElement('afterend', input._errEl);
+        }
+      }
+
+      function setError(input, message) {
+        attachError(input);
+        input._errEl.textContent = message || '';
+        input._errEl.style.display = message ? '' : 'none';
+        input.classList.toggle('is-invalid', !!message);
+        return !!message;
+      }
+
+      function usernameError(value) {
+        if (!value) return 'Please enter a username.';
+        if (value.length < 5) return 'Username must be at least 5 characters long.';
+        if (value.length > 20) return 'Username must be 20 characters or fewer.';
+        if (!USERNAME_RE.test(value)) return 'Use only letters, numbers, underscores (_), and periods (.).';
+        return '';
+      }
+
+      const username = document.getElementById('id_username');
+      if (username) {
+        username.maxLength = 20;
+        username.minLength = 5;
+        username.autocomplete = 'username';
+        username.addEventListener('input', function () {
+          // Also sanitize pasted or autofilled content, not just keyboard input.
+          const cleaned = this.value.replace(/[^A-Za-z0-9_.]/g, '').slice(0, 20);
+          if (this.value !== cleaned) this.value = cleaned;
+          if (this._errEl && this._errEl.style.display !== 'none') {
+            setError(this, usernameError(this.value));
+          }
+        });
+        username.addEventListener('blur', function () {
+          if (this.value) setError(this, usernameError(this.value));
+        });
+      }
+
+      function configureLotInput(input) {
+        // Text input is intentional: maxlength/decimal handling is inconsistent on type=number.
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.maxLength = 8; // 10000.00
+        input.placeholder = input.placeholder || 'Lot size in sqm';
+        input.setAttribute('autocomplete', 'off');
+        input.addEventListener('input', function () {
+          // Keep digits and one decimal point; retain an unfinished decimal while typing.
+          let value = this.value.replace(/[^0-9.]/g, '');
+          const firstDot = value.indexOf('.');
+          if (firstDot !== -1) {
+            value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, '');
+            const parts = value.split('.');
+            value = parts[0].slice(0, 5) + '.' + (parts[1] || '').slice(0, 2);
+          } else {
+            value = value.slice(0, 5);
+          }
+          if (this.value !== value) this.value = value;
+          if (this._errEl && this._errEl.style.display !== 'none') {
+            setError(this, lotAreaError(this.value));
+          }
+        });
+        input.addEventListener('blur', function () {
+          if (this.value !== '') setError(this, lotAreaError(this.value));
+        });
+      }
+
+      function lotAreaError(value) {
+        if (!value) return 'Lot area is required.';
+        if (!/^\d+(\.\d{1,2})?$/.test(value)) return 'Enter a number with up to 2 decimal places.';
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 1) return 'Lot area must be at least 1 sqm.';
+        if (number > 10000) return 'Lot area cannot be more than 10,000 sqm.';
+        return '';
+      }
+
+      function configureAllLotInputs() {
+        form.querySelectorAll(LOT_SELECTOR).forEach(function (input) {
+          if (input.dataset.lotValidationReady === 'true') return;
+          input.dataset.lotValidationReady = 'true';
+          configureLotInput(input);
+        });
+      }
+
+      configureAllLotInputs();
+
+      // New property cards are added dynamically, so configure their lot fields too.
+      const propertyCards = document.getElementById('propertyCards');
+      if (propertyCards) {
+        new MutationObserver(configureAllLotInputs).observe(propertyCards, {
+          childList: true,
+          subtree: true
+        });
+      }
+
+      form.addEventListener('submit', function (event) {
+        let firstInvalid = null;
+        if (username && setError(username, usernameError(username.value))) {
+          firstInvalid = username;
+        }
+        form.querySelectorAll(LOT_SELECTOR).forEach(function (input) {
+          if (input.disabled) return;
+          if (setError(input, lotAreaError(input.value)) && !firstInvalid) {
+            firstInvalid = input;
+          }
+        });
+        if (firstInvalid) {
+          event.preventDefault();
+          firstInvalid.focus();
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    })();
   </script>
 
 </body>

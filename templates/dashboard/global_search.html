@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Search HOA Hub{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="mb-4">
+    <h2 class="fw-bold mb-1"><i class="bi bi-search text-primary me-2"></i>Search HOA Hub</h2>
+    <p class="text-muted mb-0">Find records and information available to your account using the search bar in the top navigation.</p>
+  </div>
+
+  {% if query %}
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0">Results for “{{ query }}”</h5>
+      <span class="text-muted small">{{ result_count }} result{{ result_count|pluralize }}</span>
+    </div>
+    {% if results %}
+      <div class="list-group shadow-sm">
+        {% for result in results %}
+          <a href="{{ result.url }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+            <span class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width:42px;height:42px;flex:0 0 42px;"><i class="bi bi-file-earmark-text"></i></span>
+            <span class="flex-grow-1 min-width-0">
+              <span class="d-block fw-semibold">{{ result.title }}</span>
+              {% if result.detail %}<span class="d-block small text-muted">{{ result.detail }}</span>{% endif %}
+            </span>
+            <span class="badge text-bg-light border">{{ result.kind }}</span>
+            <i class="bi bi-chevron-right text-muted"></i>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center text-muted py-5 border rounded-3">
+        <i class="bi bi-search fs-2 d-block mb-2"></i>
+        <strong>No results found</strong>
+        <p class="mb-0 small">Try another name, keyword, or reference number using the search bar above.</p>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="text-center text-muted py-5 border rounded-3">
+      <i class="bi bi-search fs-2 d-block mb-2"></i>
+      Enter a keyword in the search bar at the top to find records.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

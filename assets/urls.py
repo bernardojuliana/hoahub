@@ -42,6 +42,7 @@ urlpatterns = [
     path('admin/borrow-requests/',                views.admin_borrow_requests,  name='admin_borrow_requests'),
     path('admin/approve/<int:request_id>/',       views.admin_approve_request,  name='admin_approve_request'),
     path('admin/reject/<int:request_id>/',        views.admin_reject_request,   name='admin_reject_request'),
+    path('admin/picked-up/<int:request_id>/',    views.admin_mark_picked_up,   name='admin_mark_picked_up'),
     path('admin/returned/<int:request_id>/',      views.admin_mark_returned,    name='admin_mark_returned'),
     path('admin/fee-paid/<int:request_id>/',      views.admin_mark_fee_paid,    name='admin_mark_fee_paid'),
     path('admin/refund-deposit/<int:request_id>/', views.admin_refund_deposit,  name='admin_refund_deposit'),

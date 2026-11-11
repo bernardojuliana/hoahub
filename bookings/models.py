@@ -500,3 +500,107 @@ class BlockedSchedule(models.Model):
 
     def __str__(self):
         return f"{self.amenity.name} — {self.start_date}"
+
+
+
+# ============================================================
+# RESCHEDULE REQUESTS
+# ============================================================
+# A member asks to move an existing booking to a new date/time.
+# The booking itself is NOT changed until an admin approves the request.
+
+class RescheduleStatus(models.TextChoices):
+    PENDING = 'PENDING', 'Pending'
+    APPROVED = 'APPROVED', 'Approved'
+    REJECTED = 'REJECTED', 'Rejected'
+    CANCELLED = 'CANCELLED', 'Cancelled by member'
+    EXPIRED = 'EXPIRED', 'Expired'
+
+
+class RescheduleRequest(models.Model):
+    """
+    One request to move a booking to a new date/time.
+
+    The original_* fields are a snapshot of the booking when the request
+    was made, so the history stays readable after the booking moves.
+    """
+
+    booking = models.ForeignKey(
+        Booking,
+        on_delete=models.CASCADE,
+        related_name='reschedule_requests'
+    )
+
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='reschedule_requests'
+    )
+
+    original_date = models.DateField()
+    original_start_time = models.TimeField(null=True, blank=True)
+    original_end_time = models.TimeField(null=True, blank=True)
+
+    requested_date = models.DateField(
+        help_text="New date for the reservation"
+    )
+    requested_start_time = models.TimeField()
+    requested_end_time = models.TimeField()
+
+    reason = models.TextField(
+        blank=True,
+        help_text="Why the member needs to reschedule"
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=RescheduleStatus.choices,
+        default=RescheduleStatus.PENDING,
+        db_index=True,
+    )
+
+    admin_remarks = models.TextField(
+        blank=True,
+        help_text="Admin note shown to the member (required when rejecting)"
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_reschedules'
+    )
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    date_requested = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date_requested']
+        # NOTE: "only one pending request per booking" is enforced in code
+        # (reschedule_request locks the booking row inside a transaction).
+        # A conditional UniqueConstraint is not used because MySQL does not
+        # support partial unique indexes.
+
+    @property
+    def original_time_display(self):
+        if self.original_start_time and self.original_end_time:
+            return (
+                f"{self.original_start_time.strftime('%I:%M %p')} - "
+                f"{self.original_end_time.strftime('%I:%M %p')}"
+            )
+        return ''
+
+    @property
+    def requested_time_display(self):
+        return (
+            f"{self.requested_start_time.strftime('%I:%M %p')} - "
+            f"{self.requested_end_time.strftime('%I:%M %p')}"
+        )
+
+    def __str__(self):
+        return (
+            f"Reschedule #{self.pk} for booking {self.booking_id} "
+            f"({self.get_status_display()})"
+        )

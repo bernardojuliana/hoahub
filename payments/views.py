@@ -43,8 +43,11 @@ from assets.models import BorrowRequest,BorrowStatus, FeeStatus
 from .forms import DueForm, AdditionalHOAFeeForm, PaymentSettingsForm
 from .services import (
     generate_monthly_dues,
+    generate_tenant_monthly_dues,
     generate_future_monthly_dues_for_member,
+    generate_future_tenant_monthly_dues,
     update_unpaid_monthly_dues,
+    update_unpaid_tenant_monthly_dues,
     update_member_good_standing,
     refresh_good_standing_for_all_members,
 )
@@ -71,8 +74,8 @@ def admin_required(view_func):
 
 def auto_generate_monthly_dues():
     """
-    Automatically generate monthly dues when the configured
-    Monthly Due Day is reached.
+    Automatically generate monthly dues for homeowners and tenants when
+    the configured Monthly Due Day is reached.
     """
     today = timezone.localdate()
     settings_obj = PaymentSettings.get()
@@ -82,6 +85,7 @@ def auto_generate_monthly_dues():
         return
 
     generate_monthly_dues(billing_date=today)
+    generate_tenant_monthly_dues(billing_date=today)
 
 
 # --- SECTION: Helper — Refund Details ---
@@ -225,6 +229,7 @@ def my_payments(request):
     if not show_archived:
         auto_generate_monthly_dues()
         generate_future_monthly_dues_for_member(user, months=24)
+        generate_future_tenant_monthly_dues(user, months=24)
 
         # ---------------------------------------------------------
         # REMOVE OLD UNPAID DUES FOR CANCELLED AMENITY BOOKINGS
@@ -1886,6 +1891,12 @@ def monthly_dues_reminder(request):
     user = request.user
     today = timezone.localdate()
 
+    # Create any missing monthly dues before listing them, so the page works
+    # even when the member has not visited My Payments or the dashboard first.
+    auto_generate_monthly_dues()
+    generate_future_monthly_dues_for_member(user, months=24)
+    generate_future_tenant_monthly_dues(user, months=24)
+
     monthly_dues = list(
         Due.objects
         .filter(
@@ -2845,7 +2856,10 @@ def admin_payment_settings(request):
             form.save()
 
             # Automatically update existing unpaid monthly dues.
-            updated_count = update_unpaid_monthly_dues()
+            updated_count = (
+                update_unpaid_monthly_dues()
+                + update_unpaid_tenant_monthly_dues()
+            )
 
             if updated_count:
                 messages.success(
@@ -2876,10 +2890,12 @@ def admin_payment_settings(request):
 
 @admin_required
 def admin_generate_monthly_dues(request):
-    """Admin triggers automated monthly dues for all approved homeowner households."""
+    """Admin triggers monthly dues for all approved homeowners and tenants."""
     if request.method == 'POST':
-        created, message = generate_monthly_dues()
-        if created:
+        homeowner_created, homeowner_message = generate_monthly_dues()
+        tenant_created, tenant_message = generate_tenant_monthly_dues()
+        message = f"{homeowner_message} {tenant_message}"
+        if homeowner_created + tenant_created:
             messages.success(request, message)
         else:
             messages.warning(request, message)

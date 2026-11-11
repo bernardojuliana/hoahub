@@ -21,6 +21,14 @@
         </p>
     </div>
 
+    <a href="{% url 'bookings:admin_reschedule_requests' %}"
+       class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-calendar2-week me-1"></i>Reschedule Requests
+        {% if pending_reschedule_count %}
+            <span class="badge bg-danger ms-1">{{ pending_reschedule_count }}</span>
+        {% endif %}
+    </a>
+
 </div>
 
 

@@ -1,0 +1,541 @@
+
+TABLE: accounts_customuser
+--------------------------------------------------
+  id (8) [PK]
+  password (253)
+  last_login (12)
+  is_superuser (1)
+  username (253)
+  first_name (253)
+  last_name (253)
+  email (253)
+  is_staff (1)
+  is_active (1)
+  date_joined (12)
+  role (253)
+  address (253)
+  contact_number (253)
+  is_approved (1)
+  document (253)
+  profile_picture (253)
+  email_verified (1)
+  block (253)
+  is_in_good_standing (1)
+  landlord_contact_number (253)
+  landlord_name (253)
+  linked_homeowner_id (8) [FK -> accounts_customuser.id]
+  lot (253)
+  lot_size_sqm (246)
+  street (253)
+  terms_accepted (1)
+  landlord_address (253)
+  deleted_at (12)
+  is_deleted (1)
+  homeowner_classification (253)
+  monthly_dues_effective_date (10)
+
+RELATIONSHIPS:
+  accounts_customuser.linked_homeowner_id -> accounts_customuser.id
+
+
+TABLE: accounts_customuser_groups
+--------------------------------------------------
+  id (8) [PK]
+  customuser_id (8) [FK -> accounts_customuser.id]
+  group_id (3) [FK -> auth_group.id]
+
+RELATIONSHIPS:
+  accounts_customuser_groups.customuser_id -> accounts_customuser.id
+  accounts_customuser_groups.group_id -> auth_group.id
+
+
+TABLE: accounts_customuser_user_permissions
+--------------------------------------------------
+  id (8) [PK]
+  customuser_id (8) [FK -> accounts_customuser.id]
+  permission_id (3) [FK -> auth_permission.id]
+
+RELATIONSHIPS:
+  accounts_customuser_user_permissions.customuser_id -> accounts_customuser.id
+  accounts_customuser_user_permissions.permission_id -> auth_permission.id
+
+
+TABLE: accounts_pendingregistration
+--------------------------------------------------
+  id (8) [PK]
+  verification_token (254)
+  username (253)
+  first_name (253)
+  last_name (253)
+  email (253)
+  role (253)
+  block (253)
+  lot (253)
+  street (253)
+  lot_size_sqm (246)
+  address (253)
+  contact_number (253)
+  landlord_name (253)
+  landlord_contact_number (253)
+  landlord_address (253)
+  password (253)
+  document (253)
+  terms_accepted (1)
+  created_at (12)
+  expires_at (12)
+  linked_homeowner_id (8) [FK -> accounts_customuser.id]
+  property_data (245)
+
+RELATIONSHIPS:
+  accounts_pendingregistration.linked_homeowner_id -> accounts_customuser.id
+
+
+TABLE: accounts_property
+--------------------------------------------------
+  id (8) [PK]
+  block (253)
+  lot (253)
+  street (253)
+  lot_size_sqm (246)
+  address (253)
+  is_active (1)
+  date_created (12)
+  homeowner_id (8) [FK -> accounts_customuser.id]
+  monthly_dues_effective_date (10)
+
+RELATIONSHIPS:
+  accounts_property.homeowner_id -> accounts_customuser.id
+
+
+TABLE: accounts_propertytransferrecord
+--------------------------------------------------
+  id (8) [PK]
+  transferred_at (12)
+  notes (252)
+  new_homeowner_id (8) [FK -> accounts_customuser.id]
+  previous_homeowner_id (8) [FK -> accounts_customuser.id]
+  property_id (8) [FK -> accounts_property.id]
+  transferred_by_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  accounts_propertytransferrecord.new_homeowner_id -> accounts_customuser.id
+  accounts_propertytransferrecord.previous_homeowner_id -> accounts_customuser.id
+  accounts_propertytransferrecord.property_id -> accounts_property.id
+  accounts_propertytransferrecord.transferred_by_id -> accounts_customuser.id
+
+
+TABLE: activity_activity
+--------------------------------------------------
+  id (8) [PK]
+  activity_type (253)
+  title (253)
+  description (252)
+  status (253)
+  created_at (12)
+  user_id (8) [FK -> accounts_customuser.id]
+  is_archived (1)
+
+RELATIONSHIPS:
+  activity_activity.user_id -> accounts_customuser.id
+
+
+TABLE: assets_asset
+--------------------------------------------------
+  id (8) [PK]
+  name (253)
+  category (253)
+  quantity (3)
+  quantity_available (3)
+  condition (253)
+  status (253)
+  description (252)
+  photo (253)
+  date_added (12)
+  rental_fee (246)
+  security_deposit (246)
+  disposal_status (253)
+  expected_lifespan_months (3)
+  maintenance_history (252)
+  purchase_date (10)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: assets_borrowrequest
+--------------------------------------------------
+  id (8) [PK]
+  quantity_requested (3)
+  purpose (252)
+  borrow_date (10)
+  return_date (10)
+  status (253)
+  admin_remarks (252)
+  date_requested (12)
+  asset_id (8) [FK -> assets_asset.id]
+  member_id (8) [FK -> accounts_customuser.id]
+  fee_type (253)
+  fee_amount (246)
+  fee_status (253)
+  deposit_return_method (253)
+  deposit_return_reference (253)
+  deposit_return_proof (253)
+  deposit_return_remarks (252)
+  deposit_returned_at (12)
+  is_archived (1)
+
+RELATIONSHIPS:
+  assets_borrowrequest.asset_id -> assets_asset.id
+  assets_borrowrequest.member_id -> accounts_customuser.id
+
+
+TABLE: assets_damagereport
+--------------------------------------------------
+  id (8) [PK]
+  description (252)
+  photo (253)
+  date_filed (12)
+  borrow_request_id (8) [FK -> assets_borrowrequest.id]
+
+RELATIONSHIPS:
+  assets_damagereport.borrow_request_id -> assets_borrowrequest.id
+
+
+TABLE: auth_group
+--------------------------------------------------
+  id (3) [PK]
+  name (253)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: auth_group_permissions
+--------------------------------------------------
+  id (8) [PK]
+  group_id (3) [FK -> auth_group.id]
+  permission_id (3) [FK -> auth_permission.id]
+
+RELATIONSHIPS:
+  auth_group_permissions.group_id -> auth_group.id
+  auth_group_permissions.permission_id -> auth_permission.id
+
+
+TABLE: auth_permission
+--------------------------------------------------
+  id (3) [PK]
+  name (253)
+  content_type_id (3) [FK -> django_content_type.id]
+  codename (253)
+
+RELATIONSHIPS:
+  auth_permission.content_type_id -> django_content_type.id
+
+
+TABLE: bookings_amenity
+--------------------------------------------------
+  id (8) [PK]
+  name (253)
+  location (253)
+  description (252)
+  rate_member (246)
+  rate_non_member (246)
+  is_active (1)
+  photo (253)
+  free_end_time (11)
+  free_start_time (11)
+  hourly_rate (246)
+  policies (252)
+  security_deposit (246)
+  category (253)
+  available_from (11)
+  available_until (11)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: bookings_blockedschedule
+--------------------------------------------------
+  id (8) [PK]
+  start_date (10)
+  end_date (10)
+  start_time (11)
+  end_time (11)
+  reason (253)
+  created_at (12)
+  amenity_id (8) [FK -> bookings_amenity.id]
+
+RELATIONSHIPS:
+  bookings_blockedschedule.amenity_id -> bookings_amenity.id
+
+
+TABLE: bookings_booking
+--------------------------------------------------
+  id (8) [PK]
+  booking_date (10)
+  time_slot (253)
+  purpose (252)
+  number_of_guests (3)
+  status (253)
+  admin_remarks (252)
+  cancellation_reason (252)
+  date_requested (12)
+  amenity_id (8) [FK -> bookings_amenity.id]
+  member_id (8) [FK -> accounts_customuser.id]
+  deposit_status (253)
+  end_time (11)
+  start_time (11)
+  deposit_return_method (253)
+  deposit_return_reference (253)
+  deposit_return_proof (253)
+  deposit_return_remarks (252)
+  deposit_returned_at (12)
+  deposit_refunded_amount (246)
+  is_archived (1)
+  payment_deadline (12)
+  security_deposit_amount (246)
+
+RELATIONSHIPS:
+  bookings_booking.amenity_id -> bookings_amenity.id
+  bookings_booking.member_id -> accounts_customuser.id
+
+
+TABLE: bookings_reschedulerequest
+--------------------------------------------------
+  id (8) [PK]
+  original_date (10)
+  original_start_time (11)
+  original_end_time (11)
+  requested_date (10)
+  requested_start_time (11)
+  requested_end_time (11)
+  reason (252)
+  status (253)
+  admin_remarks (252)
+  reviewed_at (12)
+  date_requested (12)
+  booking_id (8) [FK -> bookings_booking.id]
+  requested_by_id (8) [FK -> accounts_customuser.id]
+  reviewed_by_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  bookings_reschedulerequest.booking_id -> bookings_booking.id
+  bookings_reschedulerequest.requested_by_id -> accounts_customuser.id
+  bookings_reschedulerequest.reviewed_by_id -> accounts_customuser.id
+
+
+TABLE: community_announcement
+--------------------------------------------------
+  id (8) [PK]
+  title (253)
+  content (252)
+  status (253)
+  date_created (12)
+  date_updated (12)
+  posted_by_id (8) [FK -> accounts_customuser.id]
+  event_date (12)
+
+RELATIONSHIPS:
+  community_announcement.posted_by_id -> accounts_customuser.id
+
+
+TABLE: community_complaint
+--------------------------------------------------
+  id (8) [PK]
+  category (253)
+  subject (253)
+  description (252)
+  status (253)
+  admin_notes (252)
+  date_submitted (12)
+  date_updated (12)
+  submitted_by_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_complaint.submitted_by_id -> accounts_customuser.id
+
+
+TABLE: community_donation
+--------------------------------------------------
+  id (8) [PK]
+  donor_name (253)
+  donation_type (253)
+  amount (246)
+  item_description (252)
+  fund_allocation (252)
+  date_received (10)
+  date_created (12)
+  logged_by_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_donation.logged_by_id -> accounts_customuser.id
+
+
+TABLE: community_notification
+--------------------------------------------------
+  id (8) [PK]
+  title (253)
+  message (252)
+  url (253)
+  is_read (1)
+  date_created (12)
+  recipient_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  community_notification.recipient_id -> accounts_customuser.id
+
+
+TABLE: django_admin_log
+--------------------------------------------------
+  id (3) [PK]
+  action_time (12)
+  object_id (252)
+  object_repr (253)
+  action_flag (2)
+  change_message (252)
+  content_type_id (3) [FK -> django_content_type.id]
+  user_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  django_admin_log.content_type_id -> django_content_type.id
+  django_admin_log.user_id -> accounts_customuser.id
+
+
+TABLE: django_content_type
+--------------------------------------------------
+  id (3) [PK]
+  app_label (253)
+  model (253)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: django_migrations
+--------------------------------------------------
+  id (8) [PK]
+  app (253)
+  name (253)
+  applied (12)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: django_session
+--------------------------------------------------
+  session_key (253) [PK]
+  session_data (252)
+  expire_date (12)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: payments_additionalfeerefund
+--------------------------------------------------
+  id (8) [PK]
+  amount (246)
+  method (253)
+  status (253)
+  reference (253)
+  remarks (252)
+  paymongo_refund_id (253)
+  created_at (12)
+  refunded_at (12)
+  created_by_id (8) [FK -> accounts_customuser.id]
+  due_id (8) [FK -> payments_due.id]
+  payment_id (8) [FK -> payments_payment.id]
+
+RELATIONSHIPS:
+  payments_additionalfeerefund.created_by_id -> accounts_customuser.id
+  payments_additionalfeerefund.due_id -> payments_due.id
+  payments_additionalfeerefund.payment_id -> payments_payment.id
+
+
+TABLE: payments_due
+--------------------------------------------------
+  id (8) [PK]
+  due_type (253)
+  amount (246)
+  due_date (10)
+  description (252)
+  is_paid (1)
+  date_created (12)
+  member_id (8) [FK -> accounts_customuser.id]
+  is_archived (1)
+  property_id (8) [FK -> accounts_property.id]
+  authorization_basis (253)
+  fee_name (253)
+  is_additional_fee (1)
+  is_refundable (1)
+
+RELATIONSHIPS:
+  payments_due.member_id -> accounts_customuser.id
+  payments_due.property_id -> accounts_property.id
+
+
+TABLE: payments_payment
+--------------------------------------------------
+  id (8) [PK]
+  amount_paid (246)
+  proof_image (253)
+  reference_number (253)
+  status (253)
+  admin_remarks (252)
+  date_submitted (12)
+  date_reviewed (12)
+  due_id (8) [FK -> payments_due.id]
+  member_id (8) [FK -> accounts_customuser.id]
+  is_archived (1)
+  payment_method (253)
+
+RELATIONSHIPS:
+  payments_payment.due_id -> payments_due.id
+  payments_payment.member_id -> accounts_customuser.id
+
+
+TABLE: payments_paymentsettings
+--------------------------------------------------
+  id (8) [PK]
+  updated_at (12)
+  monthly_due_rate_per_sqm (246)
+  monthly_due_day (2)
+  monthly_due_amount (246)
+  monthly_tenant_due_amount (246)
+
+RELATIONSHIPS:
+  None
+
+
+TABLE: payments_paymongotransaction
+--------------------------------------------------
+  id (8) [PK]
+  checkout_session_id (253)
+  payment_id (253)
+  amount (246)
+  status (253)
+  reference_number (253)
+  checkout_url (253)
+  event_id (253)
+  date_created (12)
+  date_paid (12)
+  due_id (8) [FK -> payments_due.id]
+  member_id (8) [FK -> accounts_customuser.id]
+
+RELATIONSHIPS:
+  payments_paymongotransaction.due_id -> payments_due.id
+  payments_paymongotransaction.member_id -> accounts_customuser.id
+
+
+TABLE: payments_paymongotransaction_covered_dues
+--------------------------------------------------
+  id (8) [PK]
+  paymongotransaction_id (8) [FK -> payments_paymongotransaction.id]
+  due_id (8) [FK -> payments_due.id]
+
+RELATIONSHIPS:
+  payments_paymongotransaction_covered_dues.paymongotransaction_id -> payments_paymongotransaction.id
+  payments_paymongotransaction_covered_dues.due_id -> payments_due.id
+

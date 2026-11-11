@@ -5,230 +5,160 @@
 
 {% block extra_head %}
 
-<link
-    href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css"
-    rel="stylesheet"
->
-
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
 
 
 <style>
 
 /* ==========================================================
-   MEMBER CALENDAR
+   SHARED CALENDAR STYLES (member + admin use identical rules)
+   Theme is detected by JS -> <html data-cal-theme="light|dark">
 ========================================================== */
 
-#memberCalendar {
-    width: 100%;
+/* Same font size / weight for EVERY event inside a date cell */
+.cal-shared .fc-daygrid-event,
+.cal-shared .fc-daygrid-event .fc-event-main,
+.cal-shared .fc-popover .fc-daygrid-event,
+.cal-shared .fc-popover .fc-event-main,
+.fc-popover .fc-daygrid-event,
+.fc-popover .fc-event-main {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
 }
-
-
-/* Toolbar */
-
-#memberCalendar .fc-toolbar {
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-
-#memberCalendar .fc-toolbar-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-}
-
-
-#memberCalendar .fc-button {
-    font-size: 0.78rem !important;
-    padding: 0.35rem 0.65rem !important;
-}
-
-
-/* Day headings */
-
-#memberCalendar .fc-col-header-cell-cushion {
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-
-/* Date number */
-
-#memberCalendar .fc-daygrid-day-number {
-    font-size: 0.78rem;
-    padding: 5px 6px;
-}
-
-
-/* Day box */
-
-#memberCalendar .fc-daygrid-day-frame {
-    min-height: 95px;
-}
-
-
-/* Event */
-
-#memberCalendar .fc-daygrid-event {
+.cal-shared .fc-daygrid-event {
     margin: 2px 3px !important;
-    padding: 0 !important;
     border-radius: 5px;
-    overflow: hidden;
     cursor: pointer;
 }
-
-
-#memberCalendar .fc-event-main {
+.cal-shared .fc-daygrid-event .fc-event-main {
+    padding: 0 !important;
     overflow: hidden;
 }
-
-
-/* Booking event */
-
-.member-booking-event {
-    width: 100%;
-    padding: 3px 5px;
-    line-height: 1.15;
-    overflow: hidden;
+.cal-shared .cal-evt,
+.cal-shared .cal-evt * {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
 }
-
-
-.member-booking-time {
+.cal-shared .cal-evt {
     display: block;
-    font-size: 0.68rem;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-
-.member-booking-name {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-
-/* Due event */
-
-.member-due-event {
     width: 100%;
-    padding: 3px 5px;
-    line-height: 1.15;
-    font-size: 0.7rem;
-    font-weight: 600;
+    padding: 3px 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
-
-/* + more */
-
-#memberCalendar .fc-daygrid-more-link {
-    font-size: 0.68rem;
+.cal-shared .cal-evt-time { display: block; opacity: .95; }
+.cal-shared .cal-evt-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-shared .fc-daygrid-more-link {
+    font-size: 12px;
     font-weight: 600;
     margin-left: 4px;
 }
 
-
-/* Responsive */
-
-@media (max-width: 992px) {
-
-    #memberCalendar .fc-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-
-    #memberCalendar .fc-toolbar-chunk {
-        display: flex;
-        justify-content: center;
-    }
-
-
-    #memberCalendar .fc-toolbar-title {
-        font-size: 1rem;
-        text-align: center;
-    }
-
-
-    #memberCalendar .fc-button {
-        font-size: 0.7rem !important;
-        padding: 0.3rem 0.5rem !important;
-    }
-
-
-    #memberCalendar .fc-daygrid-day-frame {
-        min-height: 80px;
-    }
-
-
-    .member-booking-time {
-        font-size: 0.6rem;
-    }
-
-
-    .member-booking-name {
-        font-size: 0.63rem;
-    }
-    /* Make calendar List view readable on hover */
-    #memberCalendar .fc-list {
-        background: var(--bs-body-bg, #fff);
-    }
-
-    #memberCalendar .fc-list-day-cushion {
-        background: var(--bs-tertiary-bg, #f1f3f5) !important;
-        color: var(--bs-emphasis-color, #212529) !important;
-    }
-
-    #memberCalendar .fc-list-event:hover td {
-        background: #dbeafe !important;
-        color: #172554 !important;
-    }
-
-    #memberCalendar .fc-list-event:hover a,
-    #memberCalendar .fc-list-event:hover .fc-list-event-title,
-    #memberCalendar .fc-list-event:hover .fc-list-event-time {
-        color: #172554 !important;
-        opacity: 1 !important;
-    }
-
-    #memberCalendar .fc-list-event td {
-        transition: background-color 0.15s ease;
-    }
-
-    #memberCalendar .fc-list-event-title a {
-        color: var(--bs-body-color, #212529);
-        font-weight: 600;
-    }
-
-
+/* Legend (same look on both dashboards) */
+.cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 }
+.cal-legend .calendar-legend-chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+.cal-legend .calendar-legend-chip.legend-dark-text { color: #212529; }
 
-
-/* Overdue warning: keep the Pay now link readable at every screen size.
-   This rule must stay OUTSIDE the mobile-only media query. */
-html.dark-mode .alert.alert-danger a.alert-link,
-html.dark-mode .alert.alert-danger a.alert-link:visited {
-    color: #ffffff !important;
-    text-decoration: underline !important;
-    font-weight: 700 !important;
+/* "+ more" popover and list hover: LIGHT (default) */
+.fc-popover, .fc-more-popover {
+    background: #ffffff !important;
+    color: #212529 !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.16) !important;
+    z-index: 1090 !important;
+}
+.fc-popover .fc-popover-header, .fc-more-popover .fc-popover-header {
+    background: #f1f3f5 !important;
+    color: #212529 !important;
+    border-bottom: 1px solid #dee2e6 !important;
+    padding: 8px 10px !important;
+}
+.fc-popover .fc-popover-title, .fc-more-popover .fc-popover-title,
+.fc-popover .fc-popover-close, .fc-more-popover .fc-popover-close {
+    color: #212529 !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+}
+.fc-popover .fc-popover-body, .fc-more-popover .fc-popover-body {
+    background: #ffffff !important;
+    color: #212529 !important;
+    padding: 8px !important;
+}
+.fc-popover .fc-daygrid-event { margin: 3px 0 !important; }
+.fc-popover .fc-daygrid-event:hover { filter: brightness(.92); }
+.fc-list-event:hover > td, .fc-list-event:hover td {
+    background-color: #dbeafe !important;
+    color: #172554 !important;
+}
+.fc-list-event:hover td *, .fc-list-event:hover td a {
+    color: #172554 !important;
+    -webkit-text-fill-color: #172554 !important;
     opacity: 1 !important;
 }
 
-html.dark-mode .alert.alert-danger a.alert-link:hover,
-html.dark-mode .alert.alert-danger a.alert-link:focus {
-    color: #ffe4e6 !important;
-    text-decoration-thickness: 2px;
+/* DARK */
+html[data-cal-theme="dark"] .fc-popover,
+html[data-cal-theme="dark"] .fc-more-popover {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid #475569 !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45) !important;
 }
-
+html[data-cal-theme="dark"] .fc-popover .fc-popover-header,
+html[data-cal-theme="dark"] .fc-more-popover .fc-popover-header {
+    background: #29384e !important;
+    color: #f8fafc !important;
+    border-bottom: 1px solid #475569 !important;
+}
+html[data-cal-theme="dark"] .fc-popover .fc-popover-title,
+html[data-cal-theme="dark"] .fc-more-popover .fc-popover-title,
+html[data-cal-theme="dark"] .fc-popover .fc-popover-close,
+html[data-cal-theme="dark"] .fc-more-popover .fc-popover-close {
+    color: #f8fafc !important;
+}
+html[data-cal-theme="dark"] .fc-popover .fc-popover-body,
+html[data-cal-theme="dark"] .fc-more-popover .fc-popover-body {
+    background: #1e293b !important;
+    color: #f8fafc !important;
+}
+html[data-cal-theme="dark"] .fc-list-event:hover > td,
+html[data-cal-theme="dark"] .fc-list-event:hover td {
+    background-color: #334155 !important;
+    color: #f8fafc !important;
+}
+html[data-cal-theme="dark"] .fc-list-event:hover td *,
+html[data-cal-theme="dark"] .fc-list-event:hover td a {
+    color: #f8fafc !important;
+    -webkit-text-fill-color: #f8fafc !important;
+}
+html[data-cal-theme="dark"] .fc-list-day-cushion {
+    background: #29384e !important;
+    color: #f8fafc !important;
+}
 
 </style>
 
@@ -485,7 +415,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 <div class="row g-3">
 
-    {% if user.role == 'HOMEOWNER' %}
+    {% if user.role == 'HOMEOWNER' or user.role == 'TENANT' %}
     <!-- MONTHLY DUES -->
     <div class="col-md-6">
         <div class="card border-0 shadow-sm monthly-dues-card h-100">
@@ -575,7 +505,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
     <!-- ANNOUNCEMENTS -->
-    <div class="{% if user.role == 'HOMEOWNER' %}col-md-6{% else %}col-12{% endif %}">
+    <div class="{% if user.role == 'HOMEOWNER' or user.role == 'TENANT' %}col-md-6{% else %}col-12{% endif %}">
         <div class="card border-0 shadow-sm announcement-card h-100">
             <div class="card-body p-3 d-flex flex-column">
 
@@ -673,39 +603,14 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
                 </h6>
 
 
-                <div class="d-flex gap-2 align-items-center flex-wrap">
-
-
-                    <span
-                        class="badge"
-                        style="background:#198754;"
-                    >
-
-                        Booking
-
-                    </span>
-
-
-                    <span
-                        class="badge"
-                        style="background:#ffc107;color:#212529;"
-                    >
-
-                        Due (upcoming)
-
-                    </span>
-
-
-                    <span
-                        class="badge"
-                        style="background:#dc3545;"
-                    >
-
-                        Due (overdue)
-
-                    </span>
-
-
+                <div id="memberCalendarLegend" class="cal-legend" aria-label="Calendar legend">
+                    <span class="calendar-legend-chip" style="background:#198754;">Booking</span>
+                    <span class="calendar-legend-chip legend-dark-text" style="background:#ffc107;">Due (upcoming)</span>
+                    <span class="calendar-legend-chip" style="background:#dc3545;">Due (overdue)</span>
+                    <span class="calendar-legend-chip" style="background:#fd7e14;">Asset (pending)</span>
+                    <span class="calendar-legend-chip" style="background:#6f42c1;">Asset (approved)</span>
+                    <span class="calendar-legend-chip" style="background:#0d9488;">Asset (picked up)</span>
+                    <span class="calendar-legend-chip" style="background:#0d6efd;">HOA event</span>
                 </div>
 
 
@@ -715,7 +620,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
             <div class="card-body px-3 px-lg-4 pb-4 pt-3">
 
 
-                <div id="memberCalendar"></div>
+                <div id="memberCalendar" class="cal-shared"></div>
 
 
             </div>
@@ -807,7 +712,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
     ====================================================== */
 
     const events =
-    JSON.parse('{{ calendar_events|escapejs }}');
+    [];  // events now load from the ?feed=1 endpoint
 
 
     const calendarElement =
@@ -1025,8 +930,10 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
                    EVENTS
                 ------------------------------------------ */
 
-                events:
-                    events,
+                events: {
+                    url: window.location.pathname,
+                    extraParams: { feed: '1' }
+                },
 
 
                 eventDisplay:
@@ -1072,8 +979,6 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
                             info.event.extendedProps
                             || {};
 
-
-
                         /* =========================================
                            BOOKING
                         ========================================= */
@@ -1090,7 +995,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
                             wrapper.className =
-                                'member-booking-event';
+                                'cal-evt';
 
 
 
@@ -1116,7 +1021,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
                                 timeElement.className =
-                                    'member-booking-time';
+                                    'cal-evt-time';
 
 
                                 timeElement.textContent =
@@ -1143,7 +1048,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
                             amenityElement.className =
-                                'member-booking-name';
+                                'cal-evt-name';
 
 
                             amenityElement.textContent =
@@ -1191,7 +1096,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
                             wrapper.className =
-                                'member-due-event';
+                                'cal-evt';
 
 
                             wrapper.textContent =
@@ -1214,6 +1119,19 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 
                         /* =========================================
+                           ASSET BORROWING / ANNOUNCEMENT
+                        ========================================= */
+
+                        if (props.type === 'asset_borrow' || props.type === 'announcement') {
+                            const wrapper = document.createElement('div');
+                            wrapper.className = 'cal-evt';
+                            wrapper.textContent = props.asset || props.announcement_title || info.event.title || 'Event';
+                            wrapper.title = wrapper.textContent;
+                            return { domNodes: [wrapper] };
+                        }
+
+
+                        /* =========================================
                            FALLBACK
                         ========================================= */
 
@@ -1223,6 +1141,7 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
                             );
 
 
+                        fallback.className = 'cal-evt';
                         fallback.textContent =
                             info.event.title
                             || 'Event';
@@ -1255,6 +1174,34 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
                         const props =
                             info.event.extendedProps
                             || {};
+
+
+                        if (props.type === 'asset_borrow' || props.type === 'announcement') {
+                            const isBorrow = props.type === 'asset_borrow';
+                            const title = isBorrow ? (props.asset || 'Asset Borrowing') : (props.announcement_title || 'HOA Announcement');
+                            document.getElementById('eventModalLabel').innerHTML =
+                                '<i class=\"bi ' + (isBorrow ? 'bi-box-seam' : 'bi-megaphone') + ' me-2 text-primary\"></i>' + escapeHtml(title);
+                            const rows = isBorrow ? [
+                                ['Quantity', props.quantity], ['Borrow Date', props.borrow_date],
+                                ['Expected Return', props.return_date], ['Purpose', props.purpose],
+                                ['Status', props.status], ['Fee / Deposit', props.fee_amount ? ('₱' + props.fee_amount) : 'N/A'],
+                                ['Fee Status', props.fee_status]
+                            ] : [
+                                ['Event Date', props.event_date], ['Details', props.announcement_content]
+                            ];
+                            let body = '<dl class=\"row mb-0 small\">';
+                            rows.forEach(function(row) {
+                                if (row[1] !== undefined && row[1] !== null && String(row[1]).trim() !== '') {
+                                    body += '<dt class=\"col-5 text-muted\">' + escapeHtml(row[0]) + '</dt><dd class=\"col-7\">' + escapeHtml(row[1]) + '</dd>';
+                                }
+                            });
+                            body += '</dl>';
+                            document.getElementById('eventModalBody').innerHTML = body;
+                            document.getElementById('eventModalFooter').innerHTML =
+                                '<button type=\"button\" class=\"btn btn-secondary btn-sm\" data-bs-dismiss=\"modal\">Close</button>';
+                            modal.show();
+                            return;
+                        }
 
 
 
@@ -1725,6 +1672,41 @@ html.dark-mode .alert.alert-danger a.alert-link:focus {
 
 })();
 
+</script>
+
+
+<script>
+/* Detect light/dark from the actual page background so the calendar
+   "+ more" popover always matches, whatever mechanism the theme toggle uses. */
+(function () {
+    function bgOf(el) {
+        const c = getComputedStyle(el).backgroundColor;
+        const m = c && c.match(/\d+(\.\d+)?/g);
+        if (!m || (m.length > 3 && parseFloat(m[3]) === 0)) { return null; }
+        return [parseFloat(m[0]), parseFloat(m[1]), parseFloat(m[2])];
+    }
+    function sync() {
+        const rgb = bgOf(document.body) || bgOf(document.documentElement);
+        let dark;
+        if (rgb) {
+            dark = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) < 128;
+        } else {
+            dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+        }
+        document.documentElement.setAttribute('data-cal-theme', dark ? 'dark' : 'light');
+    }
+    sync();
+    const mo = new MutationObserver(sync);
+    [document.documentElement, document.body].forEach(function (el) {
+        mo.observe(el, { attributes: true, attributeFilter: ['class', 'data-bs-theme', 'data-theme', 'style'] });
+    });
+    document.addEventListener('click', function () { setTimeout(sync, 60); setTimeout(sync, 400); });
+    window.addEventListener('storage', sync);
+    if (window.matchMedia) {
+        const mq = matchMedia('(prefers-color-scheme: dark)');
+        (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
+    }
+})();
 </script>
 
 {% endblock %}

@@ -10,12 +10,143 @@ Forms defined here:
   - ProfileEditForm   → edit your own profile info
 """
 
+import os
+import re
+from decimal import Decimal, InvalidOperation
+
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, PasswordChangeForm, SetPasswordForm
+from django.contrib.auth.forms import (
+    UserCreationForm,
+    PasswordChangeForm,
+    SetPasswordForm,
+)
+from django.core.exceptions import ValidationError
+from django.core.validators import (
+    MaxLengthValidator,
+    MaxValueValidator,
+    MinLengthValidator,
+    MinValueValidator,
+    RegexValidator,
+)
+from django.utils import timezone
+
 from .models import CustomUser, UserRole, PendingRegistration, Property
 
-import os 
-import re
+# --- SECTION: Username rules ---
+
+USERNAME_MIN_LENGTH = 5
+USERNAME_MAX_LENGTH = 20
+
+USERNAME_CHARACTERS_MESSAGE = (
+    "Username can only use letters (A–Z, a–z), numbers (0–9), "
+    "underscores (_), and periods (.). Spaces and other special "
+    "characters are not allowed."
+)
+USERNAME_MIN_LENGTH_MESSAGE = (
+    f"Username must be at least {USERNAME_MIN_LENGTH} characters long."
+)
+USERNAME_MAX_LENGTH_MESSAGE = (
+    f"Username must be {USERNAME_MAX_LENGTH} characters or fewer."
+)
+USERNAME_TAKEN_MESSAGE = (
+    "This username is already taken. Please choose a different one."
+)
+
+# \A and \Z are used instead of ^ and $ so a trailing newline cannot pass.
+# Order matters: the character message is shown first when several rules fail.
+USERNAME_VALIDATORS = [
+    RegexValidator(r'\A[A-Za-z0-9_.]+\Z', message=USERNAME_CHARACTERS_MESSAGE),
+    MinLengthValidator(USERNAME_MIN_LENGTH, message=USERNAME_MIN_LENGTH_MESSAGE),
+    MaxLengthValidator(USERNAME_MAX_LENGTH, message=USERNAME_MAX_LENGTH_MESSAGE),
+]
+
+
+def username_is_taken(username, exclude_pk=None):
+    """
+    True if any account already uses this username, ignoring case.
+
+    Deleted accounts count as taken too. The database enforces unique
+    usernames on every row, so reusing a deleted account's username would
+    fail when the new account is saved.
+    """
+    queryset = CustomUser.objects.filter(username__iexact=username)
+    if exclude_pk is not None:
+        queryset = queryset.exclude(pk=exclude_pk)
+    return queryset.exists()
+
+
+def username_reserved_by_pending(username, email):
+    """
+    True if an unexpired pending registration with a DIFFERENT email already
+    holds this username. A re-registration with the same email still replaces
+    its own earlier pending registration, as before.
+    """
+    return (
+        PendingRegistration.objects
+        .filter(username__iexact=username, expires_at__gt=timezone.now())
+        .exclude(email__iexact=email or '')
+        .exists()
+    )
+
+
+# --- SECTION: Lot area (sqm) rules ---
+
+LOT_AREA_MIN = Decimal('1')
+LOT_AREA_MAX = Decimal('10000')
+LOT_AREA_MAX_DECIMAL_PLACES = 2
+
+LOT_AREA_REQUIRED_MESSAGE = "Lot area is required."
+LOT_AREA_NEGATIVE_MESSAGE = "Lot area cannot be negative."
+LOT_AREA_FORMAT_MESSAGE = (
+    "Enter the lot area as a number, for example 100 or 150.50. "
+    "Digits only, with an optional decimal point. Letters, spaces, "
+    "and other symbols are not allowed."
+)
+LOT_AREA_PRECISION_MESSAGE = "Lot area can have at most 2 decimal places."
+LOT_AREA_MIN_MESSAGE = "Lot area must be at least 1 sqm."
+LOT_AREA_MAX_MESSAGE = "Lot area cannot be more than 10,000 sqm."
+
+# Digits with an optional fractional part. No sign, letters, spaces, or commas.
+lot_area_format_validator = RegexValidator(
+    r'\A[0-9]+(\.[0-9]+)?\Z',
+    message=LOT_AREA_FORMAT_MESSAGE,
+)
+lot_area_min_validator = MinValueValidator(LOT_AREA_MIN, message=LOT_AREA_MIN_MESSAGE)
+lot_area_max_validator = MaxValueValidator(LOT_AREA_MAX, message=LOT_AREA_MAX_MESSAGE)
+
+
+def clean_lot_area(raw, *, required=True):
+    """
+    Validate a lot area typed by a user and return it as a Decimal.
+
+    Accepted: 1, 100, 150.50, 1000.99, 10000, 10000.00
+    Rejected: 0, -50, 0.50, 100.555, abc, 100 sqm, 1,000, 1e3, 100.
+
+    Returns None only when required=False and the value is empty.
+    Raises django.core.exceptions.ValidationError with a user-facing message.
+    """
+    # Whitespace is deliberately NOT stripped: "100 " is rejected, not silently fixed.
+    text = '' if raw is None else str(raw)
+
+    if text == '':
+        if required:
+            raise ValidationError(LOT_AREA_REQUIRED_MESSAGE)
+        return None
+
+    if text.startswith('-'):
+        raise ValidationError(LOT_AREA_NEGATIVE_MESSAGE)
+
+    lot_area_format_validator(text)
+
+    value = Decimal(text)
+
+    # "100.000" has three decimal places as written, so it is rejected too.
+    if value.as_tuple().exponent < -LOT_AREA_MAX_DECIMAL_PLACES:
+        raise ValidationError(LOT_AREA_PRECISION_MESSAGE)
+
+    lot_area_min_validator(value)
+    lot_area_max_validator(value)
+    return value
 
 
 DOCUMENT_SIGNATURES = {
@@ -95,6 +226,20 @@ class RegistrationForm(UserCreationForm):
     Extends Django's built-in UserCreationForm which already handles
     password fields and password confirmation matching.
     """
+
+    # Username — rules are defined above in this file and shared with the views.
+    # strip=False keeps spaces visible so they are rejected instead of trimmed away.
+    username = forms.CharField(
+        label='Username',
+        strip=False,
+        validators=USERNAME_VALIDATORS,
+        error_messages={'required': 'Please enter a username.'},
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Choose a username',
+            'autocomplete': 'username',
+        }),
+    )
 
     # First and last name — required for HOA records
     first_name = forms.CharField(
@@ -179,17 +324,19 @@ class RegistrationForm(UserCreationForm):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
-    lot_size_sqm = forms.DecimalField(
-        max_digits=6,
-        decimal_places=2,
+    # CharField + shared validator (defined above in this file): 1 to 10,000 sqm,
+    # max 2 decimal places. The old DecimalField(max_digits=6) capped input at 9999.99.
+    lot_size_sqm = forms.CharField(
         required=True,
+        strip=False,
         widget=forms.NumberInput(attrs={
             'class': 'form-control',
             'placeholder': 'Lot size sqm',
-            'min': '0.01',
-            'step': '0.01',
+            'step': 'any',
+            'inputmode': 'decimal',
             'required': 'required',
-        })
+        }),
+        error_messages={'required': LOT_AREA_REQUIRED_MESSAGE},
     )
 
     linked_homeowner = forms.ModelChoiceField(
@@ -297,6 +444,12 @@ class RegistrationForm(UserCreationForm):
     def clean(self):
         cleaned_data = super().clean()
         role = cleaned_data.get('role')
+
+        # A username held by another person's unexpired pending registration is taken.
+        username = cleaned_data.get('username')
+        if username and not self.has_error('username'):
+            if username_reserved_by_pending(username, cleaned_data.get('email') or ''):
+                self.add_error('username', USERNAME_TAKEN_MESSAGE)
         block = cleaned_data.get('block', '').strip()
         lot = cleaned_data.get('lot', '').strip()
         street = cleaned_data.get('street', '').strip()
@@ -379,10 +532,7 @@ class RegistrationForm(UserCreationForm):
         return cleaned_data
 
     def clean_lot_size_sqm(self):
-        lot_size = self.cleaned_data.get('lot_size_sqm')
-        if lot_size is not None and lot_size <= 0:
-            raise forms.ValidationError("Lot size must be greater than 0 square meters.")
-        return lot_size
+        return clean_lot_area(self.cleaned_data.get('lot_size_sqm'), required=True)
 
     def clean_first_name(self):
         name = self.cleaned_data.get('first_name', '').strip()
@@ -439,18 +589,13 @@ class RegistrationForm(UserCreationForm):
 
  
     def clean_username(self):
-        """Prevent duplicate usernames among non-deleted accounts."""
-        username = self.cleaned_data.get('username')
-
-        if username and CustomUser.objects.filter(
-            username__iexact=username,
-            is_deleted=False,
-        ).exists():
-            raise forms.ValidationError(
-                "This username is already taken. "
-                "Please choose a different one."
-            )
-
+        """
+        Format rules run first (USERNAME_VALIDATORS). This checks availability
+        against every account, including deleted ones, ignoring case.
+        """
+        username = self.cleaned_data.get('username', '')
+        if username_is_taken(username):
+            raise forms.ValidationError(USERNAME_TAKEN_MESSAGE)
         return username
 
 
@@ -533,11 +678,16 @@ class ProfileEditForm(forms.ModelForm):
         widget=forms.Select(attrs={'class': 'form-select'})
     )
 
-    lot_size_sqm = forms.DecimalField(
-        max_digits=6,
-        decimal_places=2,
+    # Validated in clean_lot_size_sqm below (homeowners required, 1 to 10,000 sqm).
+    lot_size_sqm = forms.CharField(
         required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control', 'min': '0', 'step': '0.01'})
+        strip=False,
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Lot size sqm',
+            'step': 'any',
+            'inputmode': 'decimal',
+        }),
     )
 
     contact_number = forms.CharField(
@@ -621,6 +771,29 @@ class ProfileEditForm(forms.ModelForm):
                 "Enter a valid 11-digit Philippine mobile number starting with 09 (e.g. 09171234567)."
             )
         return number
+
+    def clean_lot_size_sqm(self):
+        """
+        Homeowners must have a lot area (1 to 10,000 sqm). A blank tenant value
+        keeps the stored value. An UNCHANGED stored value is accepted as-is, so
+        legacy records are not re-validated by unrelated profile edits.
+        """
+        raw = self.cleaned_data.get('lot_size_sqm') or ''
+        is_homeowner = self.instance.role == UserRole.HOMEOWNER
+
+        if raw == '':
+            if is_homeowner:
+                raise forms.ValidationError(LOT_AREA_REQUIRED_MESSAGE)
+            return self.instance.lot_size_sqm
+
+        if self.instance.pk and self.instance.lot_size_sqm is not None:
+            try:
+                if Decimal(raw) == Decimal(str(self.instance.lot_size_sqm)):
+                    return self.instance.lot_size_sqm
+            except InvalidOperation:
+                pass  # Not a number; the shared validator below reports it.
+
+        return clean_lot_area(raw, required=is_homeowner)
 
     def clean_email(self):
         """Make sure the email address belongs only to this profile."""

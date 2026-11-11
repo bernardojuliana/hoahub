@@ -69,6 +69,28 @@ class CustomUser(AbstractUser):
         help_text='Date from which monthly dues may be generated'
     )
 
+    # Tenant classification and effective date are independent of homeowner dues settings.
+    class TenantClassification(models.TextChoices):
+        NEW = 'NEW', 'New Tenant'
+        EXISTING_NEW_USER = (
+            'EXISTING_NEW_USER',
+            'Existing Tenant — New User'
+        )
+
+    tenant_classification = models.CharField(
+        max_length=30,
+        choices=TenantClassification.choices,
+        blank=True,
+        default='',
+        help_text='Classification assigned by the HOA admin'
+    )
+
+    tenant_effective_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text='Effective date assigned to the tenant by the HOA admin'
+    )
+
     # Their house/unit address in the HOA
     address = models.CharField(
         max_length=255,

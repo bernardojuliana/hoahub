@@ -147,48 +147,123 @@
         {% if target_user.role == 'TENANT' %}
           <hr>
           <h6 class="fw-bold text-muted text-uppercase small mb-3">
-            <i class="bi bi-house-door me-1"></i>Landlord / Homeowner Information
+            <i class="bi bi-calendar-check me-1"></i>Tenant Classification &amp; Effective Date
           </h6>
 
-          {% if target_user.linked_homeowner %}
-            <div class="row g-3">
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Full Name</label>
-                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.get_full_name|default:target_user.linked_homeowner.username }}</p>
+          <form method="post" action="{% url 'accounts:user_detail' target_user.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="tenant_classification">
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-6">
+                <label for="tenant_classification" class="form-label">Tenant Classification</label>
+                <select name="tenant_classification" id="tenant_classification" class="form-select" required>
+                  <option value="">Select classification</option>
+                  <option value="NEW" {% if target_user.tenant_classification == 'NEW' %}selected{% endif %}>New Tenant</option>
+                  <option value="EXISTING_NEW_USER" {% if target_user.tenant_classification == 'EXISTING_NEW_USER' %}selected{% endif %}>Existing Tenant — New User</option>
+                </select>
               </div>
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Username</label>
-                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.username|default:"—" }}</p>
-              </div>
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Email</label>
-                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.email|default:"—" }}</p>
-              </div>
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Contact Number</label>
-                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.contact_number|default:"—" }}</p>
-              </div>
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Address</label>
-                <p class="fw-semibold mb-0">{{ target_user.linked_homeowner.address|default:"—" }}</p>
-              </div>
-              <div class="col-sm-6">
-                <label class="form-label text-muted small mb-1">Account Status</label>
-                <p class="mb-0">
-                  {% if target_user.linked_homeowner.is_deleted %}
-                    <span class="badge bg-dark">Deleted</span>
-                  {% elif target_user.linked_homeowner.is_active %}
-                    <span class="badge bg-success">Active</span>
-                  {% else %}
-                    <span class="badge bg-danger">Suspended</span>
-                  {% endif %}
-                </p>
+              <div class="col-md-6">
+                <label for="tenant_effective_date" class="form-label">Effective Date</label>
+                <input type="date" name="tenant_effective_date" id="tenant_effective_date" class="form-control" value="{{ target_user.tenant_effective_date|date:'Y-m-d' }}" required>
               </div>
             </div>
-          {% else %}
-            <p class="text-muted small mb-0">No landlord / homeowner is linked to this tenant account.</p>
-          {% endif %}
+
+            <button type="submit" class="btn btn-primary mt-3">
+              <i class="bi bi-save me-1"></i>Save Classification
+            </button>
+          </form>
+
+          <hr>
+          <h6 class="fw-bold text-muted text-uppercase small mb-3">
+            <i class="bi bi-house-door me-1"></i>Landlord / Homeowner Details
+          </h6>
+
+          <form method="post" action="{% url 'accounts:user_detail' target_user.id %}" class="border rounded-3 p-3">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="tenant_homeowner">
+
+            <div class="mb-3">
+              <label for="linked_homeowner" class="form-label fw-semibold">Existing Homeowner Account</label>
+              <select name="linked_homeowner" id="linked_homeowner" class="form-select">
+                <option value="">- Select an option -</option>
+                {% for homeowner in homeowner_accounts %}
+                  <option
+                    value="{{ homeowner.id }}"
+                    data-name="{{ homeowner.get_full_name|default:homeowner.username|escape }}"
+                    data-contact="{{ homeowner.contact_number|escape }}"
+                    data-address="{{ homeowner.address|escape }}"
+                    {% if target_user.linked_homeowner_id == homeowner.id %}selected{% endif %}>
+                    {{ homeowner.get_full_name|default:homeowner.username }} (@{{ homeowner.username }})
+                  </option>
+                {% endfor %}
+              </select>
+              
+            </div>
+
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label for="landlord_name" class="form-label fw-semibold">Landlord/Homeowner Name</label>
+                <input
+                  type="text"
+                  name="landlord_name"
+                  id="landlord_name"
+                  class="form-control"
+                  maxlength="150"
+                  value="{% if target_user.landlord_name %}{{ target_user.landlord_name }}{% elif target_user.linked_homeowner %}{{ target_user.linked_homeowner.get_full_name|default:target_user.linked_homeowner.username }}{% endif %}"
+                  placeholder="Landlord/Homeowner Name">
+              </div>
+              <div class="col-sm-6">
+                <label for="landlord_contact_number" class="form-label fw-semibold">Landlord Contact</label>
+                <input
+                  type="text"
+                  name="landlord_contact_number"
+                  id="landlord_contact_number"
+                  class="form-control"
+                  maxlength="20"
+                  value="{% if target_user.landlord_contact_number %}{{ target_user.landlord_contact_number }}{% elif target_user.linked_homeowner %}{{ target_user.linked_homeowner.contact_number }}{% endif %}"
+                  placeholder="e.g. 09171234567">
+              </div>
+              <div class="col-12">
+                <label for="landlord_address" class="form-label fw-semibold">Landlord/Homeowner Address</label>
+                <input
+                  type="text"
+                  name="landlord_address"
+                  id="landlord_address"
+                  class="form-control"
+                  maxlength="255"
+                  value="{% if target_user.landlord_address %}{{ target_user.landlord_address }}{% elif target_user.linked_homeowner %}{{ target_user.linked_homeowner.address }}{% endif %}"
+                  placeholder="Landlord/Homeowner Address">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-3">
+              <i class="bi bi-save me-1"></i>Save Homeowner Details
+            </button>
+          </form>
+
+          <script>
+            document.addEventListener('DOMContentLoaded', function () {
+              const select = document.getElementById('linked_homeowner');
+              const nameInput = document.getElementById('landlord_name');
+              const contactInput = document.getElementById('landlord_contact_number');
+              const addressInput = document.getElementById('landlord_address');
+
+              if (!select) return;
+
+              select.addEventListener('change', function () {
+                const option = select.options[select.selectedIndex];
+
+                if (!select.value) return;
+
+                nameInput.value = option.dataset.name || '';
+                contactInput.value = option.dataset.contact || '';
+                addressInput.value = option.dataset.address || '';
+              });
+            });
+          </script>
         {% endif %}
+
 
         {% if target_user.role == 'HOMEOWNER' %}
         <hr>

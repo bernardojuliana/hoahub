@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+{% endblock %}
+
+{% block title %}Request Reschedule{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold mb-0">
+    <i class="bi bi-calendar2-week me-2 text-primary"></i>Request a Reschedule
+  </h3>
+  <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to My Bookings
+  </a>
+</div>
+
+<div class="row g-4">
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold text-uppercase text-muted small mb-3">Current booking</h6>
+        <div class="fw-bold fs-5">{{ booking.amenity.name }}</div>
+        <div class="mt-2"><i class="bi bi-calendar-event me-2"></i>{{ booking.booking_date|date:"F d, Y" }}</div>
+        <div><i class="bi bi-clock me-2"></i>{{ booking.time_range_display }}</div>
+        <div class="mt-2">
+          <i class="bi bi-cash me-2"></i>Total: <strong>PHP {{ booking.total_fee|floatformat:2 }}</strong>
+        </div>
+
+        <hr>
+
+        <h6 class="fw-bold text-uppercase text-muted small mb-2">How it works</h6>
+        <ul class="small text-muted ps-3 mb-0">
+          <li>Your booking stays as it is until an admin approves the request.</li>
+          <li>The new schedule must cost the same as your current booking.</li>
+          <li>Requests must be made at least {{ cutoff_hours }} hours before the booking starts.</li>
+          <li>A booking can be rescheduled up to {{ max_reschedules }} times.</li>
+          <li>Only one request can be pending at a time.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+          {% endif %}
+
+          <div id="slot-alert" class="alert alert-warning d-none" role="alert"></div>
+
+          <div class="mb-3">
+            <label for="{{ form.requested_date.id_for_label }}" class="form-label fw-semibold">{{ form.requested_date.label }}</label>
+            {{ form.requested_date }}
+            {% for error in form.requested_date.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.requested_start_time.id_for_label }}" class="form-label fw-semibold">{{ form.requested_start_time.label }}</label>
+              {{ form.requested_start_time }}
+              {% for error in form.requested_start_time.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.requested_end_time.id_for_label }}" class="form-label fw-semibold">{{ form.requested_end_time.label }}</label>
+              {{ form.requested_end_time }}
+              {% for error in form.requested_end_time.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.reason.id_for_label }}" class="form-label fw-semibold">{{ form.reason.label }} <span class="text-danger">*</span></label>
+            {{ form.reason }}
+            {% for error in form.reason.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" id="reschedule-submit" class="btn btn-primary">
+              <i class="bi bi-send me-1"></i>Send Request
+            </button>
+            <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+{{ blocked_date_ranges|json_script:"blocked-date-ranges" }}
+<script>
+(function () {
+  const dateInput  = document.getElementById('id_requested_date');
+  const startInput = document.getElementById('id_requested_start_time');
+  const endInput   = document.getElementById('id_requested_end_time');
+  const alertBox   = document.getElementById('slot-alert');
+  const submitBtn  = document.getElementById('reschedule-submit');
+  if (!dateInput || !startInput || !endInput) return;
+
+  let booked = [];
+
+  function toMinutes(value) {
+    if (!value || value.indexOf(':') === -1) return null;
+    const p = value.split(':').map(Number);
+    return p[0] * 60 + p[1];
+  }
+
+  function show(message) {
+    if (!message) {
+      alertBox.classList.add('d-none');
+      alertBox.textContent = '';
+      submitBtn.disabled = false;
+      return;
+    }
+    alertBox.classList.remove('d-none');
+    alertBox.textContent = message;
+    submitBtn.disabled = true;
+  }
+
+  // Client-side hint only. The server re-checks everything on submit and
+  // again when the admin approves.
+  function validate() {
+    const start = toMinutes(startInput.value);
+    const end = toMinutes(endInput.value);
+    if (start === null || end === null) { show(''); return; }
+
+    if (end <= start) { show('End time must be after start time.'); return; }
+
+    for (const slot of booked) {
+      const bs = toMinutes(slot.start);
+      const be = toMinutes(slot.end);
+      if (start < be && end > bs) {
+        show('That time overlaps an existing booking (' + slot.label + '). Please choose another time.');
+        return;
+      }
+    }
+    show('');
+  }
+
+  async function loadBooked() {
+    booked = [];
+    validate();
+    if (!dateInput.value) return;
+    try {
+      const url = "{{ booked_url }}?date=" + encodeURIComponent(dateInput.value) +
+                  "&exclude={{ booking.id }}";
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Unable to load booked slots.');
+      const data = await response.json();
+      booked = data.booked || [];
+      validate();
+    } catch (error) {
+      console.error('Booked slot error:', error);
+    }
+  }
+
+  const blockedEl = document.getElementById('blocked-date-ranges');
+  const blockedRanges = blockedEl ? JSON.parse(blockedEl.textContent) : [];
+  const today = new Date();
+  const todayStr = today.getFullYear() + '-' +
+    String(today.getMonth() + 1).padStart(2, '0') + '-' +
+    String(today.getDate()).padStart(2, '0');
+
+  if (typeof flatpickr !== 'undefined') {
+    flatpickr(dateInput, {
+      dateFormat: 'Y-m-d',
+      minDate: todayStr,
+      disable: blockedRanges.map(r => ({ from: r.from, to: r.to })),
+      allowInput: false,
+      onChange: loadBooked
+    });
+  } else {
+    dateInput.min = todayStr;
+  }
+
+  dateInput.addEventListener('change', loadBooked);
+  startInput.addEventListener('change', validate);
+  endInput.addEventListener('change', validate);
+  loadBooked();
+})();
+</script>
+{% endblock %}

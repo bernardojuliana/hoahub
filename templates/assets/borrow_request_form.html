@@ -112,10 +112,9 @@
 
             <span class="small">
               {% if user_is_homeowner %}
-                A refundable security deposit will be collected before you receive the asset.
-                It will be returned once the asset is brought back in good condition.
+                A refundable security deposit is charged per unit per day. The borrow and return dates are counted inclusively. The deposit will be returned after the asset is brought back in good condition, subject to the existing damage rules.
               {% else %}
-                A rental fee applies. Total amount is based on the number of units requested.
+                Rental is charged per unit per day. The borrow and return dates are counted inclusively.
               {% endif %}
             </span>
           </div>
@@ -281,6 +280,7 @@
           data-max-available="{{ asset.quantity_available }}"
           data-fee-per-unit="{{ fee_per_unit }}"
           data-fee-label="{{ fee_label }}"
+          data-is-homeowner="{{ user_is_homeowner|yesno:'true,false' }}"
         >
 
           {% csrf_token %}
@@ -381,7 +381,30 @@
               </div>
               {% endif %}
             </div>
-    
+
+            <!-- Expected Return Date -->
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">
+                Expected Return Date <span class="text-danger">*</span>
+              </label>
+              {{ form.return_date }}
+              <div id="return-date-error" class="text-danger small mt-1 d-none"></div>
+              {% if form.return_date.errors %}
+                <div class="text-danger small mt-1">{{ form.return_date.errors.0 }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if fee_per_unit > 0 %}
+          <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between small"><span>Rate</span><strong>₱{{ fee_per_unit }} per unit / day{% if user_is_homeowner %} {% endif %}</strong></div>
+            <div class="d-flex justify-content-between small"><span>Quantity</span><strong id="summary-quantity">1</strong></div>
+            <div class="d-flex justify-content-between small" id="summary-days-row"><span>Days</span><strong id="summary-days">1 day</strong></div>
+            <hr class="my-2">
+            <div class="d-flex justify-content-between"><strong>Total to Pay</strong><strong class="text-primary" id="summary-total">₱{{ fee_per_unit }}</strong></div>
+            <div class="text-muted small mt-1">Final amount will be saved with your request and used for payment.</div>
+          </div>
+          {% endif %}
 
           <!-- Form Errors -->
           {% if form.non_field_errors %}
@@ -541,6 +564,7 @@
 
     const qtyInput = form.querySelector('[name="quantity_requested"]');
     const borrowDateInput = form.querySelector('[name="borrow_date"]');
+    const returnDateInput = form.querySelector('[name="return_date"]');
     const submitBtn = document.getElementById("submitBorrowBtn");
 
     const quantityError = document.getElementById("quantity-error");
@@ -557,6 +581,12 @@
     const maxAvailable = Number(form.dataset.maxAvailable || 0);
     const feePerUnit = Number(form.dataset.feePerUnit || 0);
     const feeLabel = form.dataset.feeLabel || "Fee";
+    const isHomeowner = form.dataset.isHomeowner === 'true';
+    const returnDateError = document.getElementById('return-date-error');
+    const summaryQuantity = document.getElementById('summary-quantity');
+    const summaryDays = document.getElementById('summary-days');
+    const summaryDaysRow = document.getElementById('summary-days-row');
+    const summaryTotal = document.getElementById('summary-total');
 
     let hasReadTerms = false;
     let termsAgreed = false;
@@ -669,20 +699,56 @@
     }
 
     function updateFeePreview(quantity) {
-        if (!feePreview) return;
-
-        if (
-            Number.isInteger(quantity) &&
-            quantity >= 1 &&
-            quantity <= maxAvailable &&
-            feePerUnit > 0
-        ) {
-            feePreview.textContent =
-                "Estimated " + feeLabel + ": ₱" +
-                (feePerUnit * quantity).toFixed(2);
-        } else {
-            feePreview.textContent = "";
+        if (!feePreview && !summaryTotal) return;
+        const startValue = borrowDateInput ? borrowDateInput.value : '';
+        const endValue = returnDateInput ? returnDateInput.value : '';
+        let days = 1;
+        if (startValue && endValue) {
+            const start = new Date(startValue + 'T00:00:00');
+            const end = new Date(endValue + 'T00:00:00');
+            days = Math.floor((end - start) / 86400000) + 1;
         }
+        const valid = Number.isInteger(quantity) && quantity >= 1 && quantity <= maxAvailable && days >= 1;
+        const total = valid ? feePerUnit * quantity * days : 0;
+        if (feePreview) {
+            feePreview.textContent = valid && feePerUnit > 0
+                ? 'Estimated ' + feeLabel + ': ₱' + total.toFixed(2)
+                : '';
+        }
+        if (summaryQuantity) summaryQuantity.textContent = String(quantity || 0);
+        if (summaryDays) summaryDays.textContent = days + (days === 1 ? ' day' : ' days');
+        if (summaryDaysRow) summaryDaysRow.classList.remove('d-none');
+        if (summaryTotal) summaryTotal.textContent = '₱' + total.toFixed(2);
+    }
+
+    function validateReturnDate() {
+        if (!returnDateInput || !borrowDateInput) return true;
+        const valid = !!returnDateInput.value && !!borrowDateInput.value && returnDateInput.value >= borrowDateInput.value;
+        returnDateInput.classList.toggle('is-invalid', !valid);
+        returnDateInput.setCustomValidity(valid ? '' : 'Return date must be on or after the borrow date.');
+        if (returnDateError) {
+            returnDateError.textContent = valid ? '' : 'Return date must be on or after the borrow date.';
+            returnDateError.classList.toggle('d-none', valid);
+        }
+        return valid;
+    }
+
+    if (returnDateInput) {
+        returnDateInput.addEventListener('change', function () {
+            if (borrowDateInput && borrowDateInput.value) returnDateInput.min = borrowDateInput.value;
+            validateReturnDate();
+            validateQuantity();
+        });
+    }
+    if (borrowDateInput) {
+        borrowDateInput.addEventListener('change', function () {
+            if (returnDateInput) {
+                returnDateInput.min = borrowDateInput.value || getTodayString();
+                if (!returnDateInput.value || returnDateInput.value < borrowDateInput.value) returnDateInput.value = borrowDateInput.value;
+            }
+            validateReturnDate();
+            validateQuantity();
+        });
     }
 
     function validateQuantity() {
@@ -906,9 +972,10 @@
         // Always validate EVERYTHING before allowing the POST.
         const quantityValid = validateQuantity();
         const dateValid = validateBorrowDate();
+        const returnValid = validateReturnDate();
         const termsValid = validateTerms();
 
-        if (!quantityValid || !dateValid || !termsValid) {
+        if (!quantityValid || !dateValid || !returnValid || !termsValid) {
             event.preventDefault();
             event.stopPropagation();
 
@@ -974,6 +1041,7 @@
     // ------------------------------------------------------------
     validateQuantity();
     validateBorrowDate();
+    validateReturnDate();
 })();
 </script>
 

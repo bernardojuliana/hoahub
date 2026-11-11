@@ -129,67 +129,80 @@ def _get_or_create_property_monthly_due(
 
 
 def generate_monthly_dues(*, billing_date=None):
-    """Generate fixed-amount monthly dues for each active property of approved homeowners."""
+    """Generate monthly dues for approved homeowners and tenants.
+
+    Homeowners are billed per active property using the homeowner amount.
+    Tenants are billed directly using the amount configured by the admin in
+    Payment Settings and their own monthly_dues_effective_date.
+    """
     billing_date = billing_date or timezone.localdate()
-    settings = PaymentSettings.get()
-    amount = settings.monthly_due_amount
-
-    if not amount or amount <= 0:
-        return 0, "Set the fixed monthly dues amount before generating dues."
-
-    due_day = min(
-        settings.monthly_due_day,
-        monthrange(billing_date.year, billing_date.month)[1],
-    )
-    due_date = billing_date.replace(day=due_day)
+    settings_obj = PaymentSettings.get()
     period_label = billing_date.strftime("%B %Y")
-    created = 0
+    created_homeowners = 0
 
-    homeowners = CustomUser.objects.filter(
-        role=UserRole.HOMEOWNER,
-        is_approved=True,
-        is_active=True,
-    ).prefetch_related("properties")
+    homeowner_amount = settings_obj.monthly_due_amount
+    if homeowner_amount is not None and homeowner_amount > 0:
+        due_day = min(
+            settings_obj.monthly_due_day,
+            monthrange(billing_date.year, billing_date.month)[1],
+        )
+        due_date = billing_date.replace(day=due_day)
 
-    for homeowner in homeowners:
-        properties = homeowner.properties.filter(is_active=True)
+        homeowners = CustomUser.objects.filter(
+            role=UserRole.HOMEOWNER,
+            is_approved=True,
+            is_active=True,
+        ).prefetch_related("properties")
 
-        for property_obj in properties:
-            # Billing start date belongs to each property, not the homeowner.
-            effective_date = property_obj.monthly_dues_effective_date
-            if not effective_date or due_date < effective_date:
-                continue
+        for homeowner in homeowners:
+            properties = homeowner.properties.filter(is_active=True)
 
-            amount = Decimal(amount).quantize(Decimal("0.01"))
-            description = _monthly_description(property_obj, period_label)
+            for property_obj in properties:
+                effective_date = property_obj.monthly_dues_effective_date
+                if not effective_date or due_date < effective_date:
+                    continue
 
-            period_start = date(billing_date.year, billing_date.month, 1)
-            _, was_created = _get_or_create_property_monthly_due(
-                member=homeowner,
-                property_obj=property_obj,
-                period_start=period_start,
-                description=description,
-                amount=amount,
-                due_date=due_date,
-            )
+                amount = Decimal(str(homeowner_amount)).quantize(Decimal("0.01"))
+                description = _monthly_description(property_obj, period_label)
+                period_start = date(billing_date.year, billing_date.month, 1)
 
-            if was_created:
-                created += 1
-                notify_user(
-                    homeowner,
-                    "Monthly dues generated",
-                    (
-                        f"Monthly dues for {period_label} have been posted.\n"
-                        f"Property: Block {property_obj.block}, "
-                        f"Lot {property_obj.lot}\n"
-                        f"Amount: PHP {amount:,.2f}\n"
-                        f"Due date: {due_date.strftime('%B %d, %Y')}."
-                    ),
-                    "/payments/",
+                _, was_created = _get_or_create_property_monthly_due(
+                    member=homeowner,
+                    property_obj=property_obj,
+                    period_start=period_start,
+                    description=description,
+                    amount=amount,
+                    due_date=due_date,
                 )
 
+                if was_created:
+                    created_homeowners += 1
+                    notify_user(
+                        homeowner,
+                        "Monthly dues generated",
+                        (
+                            f"Monthly dues for {period_label} have been posted.\n"
+                            f"Property: Block {property_obj.block}, "
+                            f"Lot {property_obj.lot}\n"
+                            f"Amount: PHP {amount:,.2f}\n"
+                            f"Due date: {due_date.strftime('%B %d, %Y')}."
+                        ),
+                        "/payments/",
+                    )
+
+    # Tenant billing reads monthly_tenant_due_amount from Payment Settings.
+    # If the admin has not configured a positive amount, the tenant generator
+    # safely returns without creating any dues.
+    created_tenants, _tenant_message = generate_tenant_monthly_dues(
+        billing_date=billing_date
+    )
+
     refresh_good_standing_for_all_members()
-    return created, f"Generated {created} monthly due(s) for {period_label}."
+    total_created = created_homeowners + created_tenants
+    return total_created, (
+        f"Generated {total_created} monthly due(s) for {period_label} "
+        f"({created_homeowners} homeowner/property, {created_tenants} tenant)."
+    )
 
 
 def generate_future_monthly_dues_for_member(member, *, months=24):
@@ -261,28 +274,166 @@ def generate_future_monthly_dues_for_member(member, *, months=24):
     return created
 
 def update_unpaid_monthly_dues():
-    """Bulk-update all active unpaid monthly dues to the fixed amount."""
+    """Bulk-update unpaid monthly dues for homeowners to the homeowner amount."""
     settings_obj = PaymentSettings.get()
     amount = settings_obj.monthly_due_amount
-
     if amount is None or amount <= 0:
         return 0
-
     new_amount = Decimal(str(amount)).quantize(Decimal("0.01"))
-
-    unpaid_monthly_dues = Due.objects.filter(
+    return Due.objects.filter(
         due_type=DueType.MONTHLY,
         is_paid=False,
         is_archived=False,
-    )
+        member__role=UserRole.HOMEOWNER,
+    ).exclude(amount=new_amount).update(amount=new_amount)
 
-    updated_count = unpaid_monthly_dues.exclude(
-        amount=new_amount
-    ).update(
-        amount=new_amount
-    )
 
-    return updated_count
+def update_unpaid_tenant_monthly_dues():
+    """Bulk-update unpaid monthly dues for tenants to the tenant amount."""
+    settings_obj = PaymentSettings.get()
+    amount = settings_obj.monthly_tenant_due_amount
+    if amount is None or amount <= 0:
+        return 0
+    new_amount = Decimal(str(amount)).quantize(Decimal("0.01"))
+    return Due.objects.filter(
+        due_type=DueType.MONTHLY,
+        is_paid=False,
+        is_archived=False,
+        member__role=UserRole.TENANT,
+    ).exclude(amount=new_amount).update(amount=new_amount)
+
+
+def generate_tenant_monthly_dues(*, billing_date=None, member=None):
+    """Generate fixed-amount monthly dues for approved tenants for the billing month.
+
+    When member is supplied, generate only for that tenant.
+    """
+    billing_date = billing_date or timezone.localdate()
+    settings_obj = PaymentSettings.get()
+    amount = Decimal(str(settings_obj.monthly_tenant_due_amount or 0)).quantize(Decimal("0.01"))
+
+    if amount <= 0:
+        return 0, "Set the fixed monthly tenant dues amount before generating tenant dues."
+
+    due_day = min(
+        settings_obj.monthly_due_day,
+        monthrange(billing_date.year, billing_date.month)[1],
+    )
+    due_date = billing_date.replace(day=due_day)
+    period_label = billing_date.strftime("%B %Y")
+    created = 0
+
+    tenants = CustomUser.objects.filter(
+        role=UserRole.TENANT,
+        is_approved=True,
+        is_active=True,
+    )
+    if member is not None:
+        tenants = tenants.filter(pk=member.pk)
+
+    for tenant in tenants:
+        if not tenant.tenant_effective_date or due_date < tenant.tenant_effective_date:
+            continue
+
+        already_billed = Due.objects.filter(
+            member=tenant,
+            due_type=DueType.MONTHLY,
+            due_date__year=billing_date.year,
+            due_date__month=billing_date.month,
+        ).exists()
+        if already_billed:
+            continue
+
+        unit = (
+            f"Block {tenant.block}, Lot {tenant.lot}"
+            if tenant.block or tenant.lot
+            else "unit not specified"
+        )
+        Due.objects.create(
+            member=tenant,
+            property=None,
+            due_type=DueType.MONTHLY,
+            amount=amount,
+            due_date=due_date,
+            description=f"Monthly dues for {period_label} (Tenant, {unit})",
+            is_paid=False,
+            is_archived=False,
+        )
+        created += 1
+        notify_user(
+            tenant,
+            "Monthly dues generated",
+            (
+                f"Monthly dues for {period_label} have been posted.\n"
+                f"Amount: PHP {amount:,.2f}\n"
+                f"Due date: {due_date.strftime('%B %d, %Y')}."
+            ),
+            "/payments/",
+        )
+
+    refresh_good_standing_for_all_members()
+    return created, f"Generated {created} tenant monthly due(s) for {period_label}."
+
+
+def generate_future_tenant_monthly_dues(member, *, months=24):
+    """Create fixed-amount future monthly dues for a tenant without overwriting existing ones."""
+    if (
+        not member
+        or member.role != UserRole.TENANT
+        or not member.is_approved
+        or not member.is_active
+        or not member.tenant_effective_date
+        or months <= 0
+    ):
+        return 0
+
+    settings_obj = PaymentSettings.get()
+    amount = Decimal(str(settings_obj.monthly_tenant_due_amount or 0)).quantize(Decimal("0.01"))
+    if amount <= 0:
+        return 0
+
+    unit = (
+        f"Block {member.block}, Lot {member.lot}"
+        if member.block or member.lot
+        else "unit not specified"
+    )
+    today = timezone.localdate()
+    created = 0
+
+    # Start from next month, matching how homeowner future dues are generated.
+    for i in range(1, min(int(months), 24) + 1):
+        idx = today.month - 1 + i
+        year = today.year + idx // 12
+        month = idx % 12 + 1
+
+        due_day = min(settings_obj.monthly_due_day, monthrange(year, month)[1])
+        due_date = date(year, month, due_day)
+        if due_date < member.tenant_effective_date:
+            continue
+
+        already_billed = Due.objects.filter(
+            member=member,
+            due_type=DueType.MONTHLY,
+            due_date__year=year,
+            due_date__month=month,
+        ).exists()
+        if already_billed:
+            continue
+
+        Due.objects.create(
+            member=member,
+            property=None,
+            due_type=DueType.MONTHLY,
+            amount=amount,
+            due_date=due_date,
+            description=f"Monthly dues for {date(year, month, 1):%B %Y} (Tenant, {unit})",
+            is_paid=False,
+            is_archived=False,
+        )
+        created += 1
+
+    return created
+
 
 def reconcile_monthly_dues_for_property(property_obj):
     """

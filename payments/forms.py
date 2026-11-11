@@ -67,9 +67,15 @@ class DueForm(forms.ModelForm):
         amount = cleaned_data.get('amount')
 
         if not amount and due_type == DueType.MONTHLY and member:
-            settings = PaymentSettings.get()
-            if settings.monthly_due_amount and settings.monthly_due_amount > 0:
-                cleaned_data['amount'] = settings.monthly_due_amount
+            from accounts.models import UserRole
+            settings_obj = PaymentSettings.get()
+            fixed_amount = (
+                settings_obj.monthly_tenant_due_amount
+                if member.role == UserRole.TENANT
+                else settings_obj.monthly_due_amount
+            )
+            if fixed_amount and fixed_amount > 0:
+                cleaned_data['amount'] = fixed_amount
             else:
                 raise forms.ValidationError(
                     "Enter an amount, or set the fixed monthly dues amount in Monthly Due Settings first."
@@ -150,6 +156,7 @@ class PaymentSettingsForm(forms.ModelForm):
         model = PaymentSettings
         fields = [
             'monthly_due_amount',
+            'monthly_tenant_due_amount',
             'monthly_due_day',
         ]
         widgets = {
@@ -158,6 +165,12 @@ class PaymentSettingsForm(forms.ModelForm):
                 'min': '0.01',
                 'step': '0.01',
                 'placeholder': 'e.g. 500.00',
+            }),
+            'monthly_tenant_due_amount': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0.01',
+                'step': '0.01',
+                'placeholder': 'e.g. 300.00',
             }),
             'monthly_due_day': forms.NumberInput(attrs={
                 'class': 'form-control',

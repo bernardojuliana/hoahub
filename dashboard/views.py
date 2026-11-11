@@ -13,11 +13,11 @@ import csv
 import json
 import re
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.db.models import Q, Count
 
@@ -79,10 +79,454 @@ def index_redirect(_request):
 # DASHBOARD HOME
 # ============================================================
 
+# ============================================================
+# DASHBOARD HELPERS (performance)
+# ============================================================
+
+def _count_pending_refunds():
+    """
+    Same rules as before, but with a fixed number of queries
+    (3 total) instead of several queries PER payment.
+    """
+    borrow_re = re.compile(r"Borrow Request #(\d+)$")
+    booking_re = re.compile(
+        r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
+    )
+
+    payments = list(
+        Payment.objects
+        .filter(is_archived=False)
+        .exclude(due__description='')
+        .select_related('due')
+    )
+
+    borrow_ids = set()
+    booking_member_ids = set()
+    booking_dates = set()
+    parsed = []
+
+    for payment in payments:
+        description = (payment.due.description or '') if payment.due else ''
+        if not description:
+            continue
+        borrow_m = borrow_re.search(description)
+        booking_m = booking_re.search(description)
+        parsed.append((payment, borrow_m, booking_m))
+        if borrow_m:
+            borrow_ids.add(int(borrow_m.group(1)))
+        if booking_m:
+            try:
+                booking_dates.add(date.fromisoformat(booking_m.group(2)))
+                booking_member_ids.add(payment.member_id)
+            except ValueError:
+                pass
+
+    # ONE query for all candidate borrow requests
+    borrows = {}
+    if borrow_ids:
+        borrows = {
+            b.id: b
+            for b in BorrowRequest.objects.filter(
+                id__in=borrow_ids,
+                fee_type="SECURITY_DEPOSIT",
+                fee_status=FeeStatus.PAID,
+                status="RETURNED",
+            ).select_related('damage_report')
+        }
+
+    # ONE query for all candidate bookings
+    bookings_by_key = {}
+    if booking_dates:
+        for booking in (
+            Booking.objects
+            .filter(
+                member_id__in=booking_member_ids,
+                booking_date__in=booking_dates,
+                status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+            )
+            .select_related('amenity')
+            .order_by('-id')
+        ):
+            key = (booking.member_id, booking.amenity.name,
+                   booking.booking_date.isoformat())
+            bookings_by_key.setdefault(key, []).append(booking)
+
+    pending = 0
+    for payment, borrow_m, booking_m in parsed:
+        if borrow_m:
+            b = borrows.get(int(borrow_m.group(1)))
+            if (
+                b
+                and b.member_id == payment.member_id
+                and not hasattr(b, 'damage_report')
+                and not b.deposit_return_reference
+            ):
+                pending += 1
+                continue
+
+        if booking_m:
+            amenity_name, booking_date, booking_time = booking_m.groups()
+            for booking in bookings_by_key.get(
+                (payment.member_id, amenity_name, booking_date), []
+            ):
+                if (
+                    booking.time_range_display() == booking_time
+                    and not booking.deposit_return_reference
+                ):
+                    pending += 1
+                    break
+
+    return pending
+
+
+def _feed_range(request):
+    """start/end sent by FullCalendar (only the visible grid)."""
+    today = date.today()
+
+    def parse(value, default):
+        try:
+            return date.fromisoformat((value or '')[:10])
+        except ValueError:
+            return default
+
+    return (
+        parse(request.GET.get('start'), today - timedelta(days=45)),
+        parse(request.GET.get('end'), today + timedelta(days=45)),
+    )
+
+
+def _booking_times(booking):
+    if booking.start_time and booking.end_time:
+        exact_time = (
+            booking.start_time.strftime('%I:%M %p') + ' - '
+            + booking.end_time.strftime('%I:%M %p')
+        )
+    else:
+        exact_time = 'Not specified'
+
+    day = booking.booking_date.isoformat()
+    if booking.start_time:
+        start, all_day = day + 'T' + booking.start_time.strftime('%H:%M:%S'), False
+    else:
+        start, all_day = day, True
+    end = (
+        day + 'T' + booking.end_time.strftime('%H:%M:%S')
+        if booking.end_time else None
+    )
+    return exact_time, start, end, all_day
+
+
+def _borrow_overlap_q(start, end):
+    return Q(borrow_date__lt=end) & (
+        Q(return_date__gte=start)
+        | Q(return_date__isnull=True, borrow_date__gte=start)
+    )
+
+
+def _admin_calendar_events(start, end):
+    events = []
+
+    bookings = (
+        Booking.objects
+        .filter(
+            status__in=[BookingStatus.APPROVED, BookingStatus.PENDING],
+            is_archived=False,
+            booking_date__gte=start,
+            booking_date__lt=end,
+        )
+        .select_related('member', 'amenity')
+        .order_by('booking_date', 'start_time')
+    )
+    for booking in bookings:
+        member_name = booking.member.get_full_name() or booking.member.username
+        exact_time, ev_start, ev_end, all_day = _booking_times(booking)
+        color = '#0d6efd' if booking.status == BookingStatus.APPROVED else '#fd7e14'
+        event = {
+            'id': booking.id,
+            'title': f"{booking.amenity.name} – {member_name}",
+            'start': ev_start,
+            'allDay': all_day,
+            'backgroundColor': color,
+            'borderColor': color,
+            'textColor': '#ffffff',
+            'extendedProps': {
+                'booking_id': booking.id,
+                'type': 'booking',
+                'status': booking.status,
+                'amenity': booking.amenity.name,
+                'member': member_name,
+                'date': booking.booking_date.strftime('%B %d, %Y'),
+                'exact_time': exact_time,
+                'slot': exact_time,
+                'purpose': booking.purpose or 'N/A',
+                'guests': (
+                    booking.number_of_guests
+                    if booking.number_of_guests is not None else 0
+                ),
+                'remarks': booking.admin_remarks or '',
+            },
+        }
+        if ev_end:
+            event['end'] = ev_end
+        events.append(event)
+
+    borrow_colors = {
+        BorrowStatus.PENDING: '#fd7e14',
+        BorrowStatus.APPROVED: '#6f42c1',
+        BorrowStatus.PICKED_UP: '#0d9488',
+    }
+    borrows = (
+        BorrowRequest.objects
+        .filter(
+            _borrow_overlap_q(start, end),
+            is_archived=False,
+            status__in=[BorrowStatus.PENDING, BorrowStatus.APPROVED, BorrowStatus.PICKED_UP],
+        )
+        .select_related('member', 'asset')
+        .order_by('borrow_date', 'return_date')
+    )
+    for borrow in borrows:
+        member_name = borrow.member.get_full_name() or borrow.member.username
+        borrow_end = (borrow.return_date or borrow.borrow_date) + timedelta(days=1)
+        color = borrow_colors.get(borrow.status, '#6c757d')
+        events.append({
+            'id': f'borrow-{borrow.id}',
+            'title': f'{borrow.asset.name} – {member_name}',
+            'start': borrow.borrow_date.isoformat(),
+            'end': borrow_end.isoformat(),
+            'allDay': True,
+            'backgroundColor': color,
+            'borderColor': color,
+            'textColor': '#ffffff',
+            'extendedProps': {
+                'type': 'asset_borrow',
+                'asset': borrow.asset.name,
+                'member': member_name,
+                'quantity': borrow.quantity_requested,
+                'borrow_date': borrow.borrow_date.strftime('%B %d, %Y'),
+                'return_date': borrow.return_date.strftime('%B %d, %Y') if borrow.return_date else 'Not specified',
+                'purpose': borrow.purpose or 'N/A',
+                'status': borrow.get_status_display(),
+                'fee_amount': str(borrow.fee_amount),
+                'fee_status': borrow.get_fee_status_display(),
+            },
+        })
+
+    dues = (
+        Due.objects
+        .filter(is_paid=False, due_date__gte=start, due_date__lt=end)
+        .select_related('member')
+        .order_by('due_date', 'id')
+    )
+    for due in dues:
+        member_name = due.member.get_full_name() or due.member.username
+        is_overdue = due.is_overdue()
+        label = 'Overdue' if is_overdue else 'Due'
+        color = '#dc3545' if is_overdue else '#ffc107'
+        events.append({
+            'id': f'admin-due-{due.id}',
+            'title': f'{label}: {member_name}',
+            'start': due.due_date.isoformat(),
+            'allDay': True,
+            'backgroundColor': color,
+            'borderColor': color,
+            'textColor': '#ffffff' if is_overdue else '#212529',
+            'extendedProps': {
+                'type': 'due',
+                'due_id': due.id,
+                'member': member_name,
+                'due_type': due.get_due_type_display(),
+                'amount': str(due.amount),
+                'due_date': due.due_date.strftime('%B %d, %Y'),
+                'description': due.description or '',
+                'status': label,
+                'overdue': is_overdue,
+            },
+        })
+
+    announcements = Announcement.objects.filter(
+        event_date__isnull=False,
+        event_date__date__gte=start,
+        event_date__date__lt=end,
+    )
+    for a in announcements:
+        event_dt = timezone.localtime(a.event_date)
+        color = '#0d6efd' if a.status == AnnouncementStatus.PUBLISHED else '#6c757d'
+        events.append({
+            'id': f'announcement-{a.id}',
+            'title': a.title,
+            'start': event_dt.isoformat(),
+            'allDay': False,
+            'backgroundColor': color,
+            'borderColor': color,
+            'textColor': '#ffffff',
+            'extendedProps': {
+                'type': 'announcement',
+                'announcement_title': a.title,
+                'announcement_content': a.content,
+                'event_date': event_dt.strftime('%B %d, %Y %I:%M %p'),
+                'status': a.get_status_display(),
+            },
+        })
+
+    return events
+
+
+def _member_calendar_events(user, start, end):
+    events = []
+    today = date.today()
+
+    bookings = (
+        Booking.objects
+        .filter(
+            member=user,
+            status=BookingStatus.APPROVED,
+            booking_date__gte=max(today, start),
+            booking_date__lt=end,
+        )
+        .select_related('amenity')
+        .order_by('booking_date', 'start_time')
+    )
+    for booking in bookings:
+        exact_time, ev_start, ev_end, all_day = _booking_times(booking)
+        event = {
+            'id': booking.id,
+            'title': booking.amenity.name,
+            'start': ev_start,
+            'allDay': all_day,
+            'color': '#198754',
+            'extendedProps': {
+                'booking_id': booking.id,
+                'type': 'booking',
+                'amenity': booking.amenity.name,
+                'date': booking.booking_date.strftime('%B %d, %Y'),
+                'exact_time': exact_time,
+                'slot': exact_time,
+                'purpose': booking.purpose or 'N/A',
+                'guests': (
+                    booking.number_of_guests
+                    if booking.number_of_guests is not None else 0
+                ),
+                'status': booking.status,
+                'url': '',
+            },
+        }
+        if ev_end:
+            event['end'] = ev_end
+        events.append(event)
+
+    colors = {
+        BorrowStatus.PENDING: '#fd7e14',
+        BorrowStatus.APPROVED: '#6f42c1',
+        BorrowStatus.PICKED_UP: '#0d9488',
+    }
+    borrows = (
+        BorrowRequest.objects
+        .filter(
+            _borrow_overlap_q(start, end),
+            member=user,
+            is_archived=False,
+            status__in=[BorrowStatus.PENDING, BorrowStatus.APPROVED, BorrowStatus.PICKED_UP],
+        )
+        .select_related('asset')
+        .order_by('borrow_date', 'return_date')
+    )
+    for borrow in borrows:
+        borrow_end = (borrow.return_date or borrow.borrow_date) + timedelta(days=1)
+        color = colors.get(borrow.status, '#6c757d')
+        events.append({
+            'id': f'my-borrow-{borrow.id}',
+            'title': f'Asset: {borrow.asset.name}',
+            'start': borrow.borrow_date.isoformat(),
+            'end': borrow_end.isoformat(),
+            'allDay': True,
+            'backgroundColor': color,
+            'borderColor': color,
+            'textColor': '#ffffff',
+            'extendedProps': {
+                'type': 'asset_borrow',
+                'asset': borrow.asset.name,
+                'quantity': borrow.quantity_requested,
+                'borrow_date': borrow.borrow_date.strftime('%B %d, %Y'),
+                'return_date': borrow.return_date.strftime('%B %d, %Y') if borrow.return_date else 'Not specified',
+                'purpose': borrow.purpose or 'N/A',
+                'status': borrow.get_status_display(),
+                'fee_amount': str(borrow.fee_amount),
+                'fee_status': borrow.get_fee_status_display(),
+            },
+        })
+
+    announcements = (
+        Announcement.objects
+        .filter(
+            status=AnnouncementStatus.PUBLISHED,
+            event_date__isnull=False,
+            event_date__date__gte=start,
+            event_date__date__lt=end,
+        )
+        .order_by('event_date')
+    )
+    for a in announcements:
+        event_dt = timezone.localtime(a.event_date)
+        events.append({
+            'id': f'my-announcement-{a.id}',
+            'title': a.title,
+            'start': event_dt.isoformat(),
+            'allDay': False,
+            'backgroundColor': '#0d6efd',
+            'borderColor': '#0d6efd',
+            'textColor': '#ffffff',
+            'extendedProps': {
+                'type': 'announcement',
+                'announcement_title': a.title,
+                'announcement_content': a.content,
+                'event_date': event_dt.strftime('%B %d, %Y %I:%M %p'),
+            },
+        })
+
+    dues = Due.objects.filter(
+        member=user, is_paid=False,
+        due_date__gte=start, due_date__lt=end,
+    ).order_by('due_date', 'id')
+    for due in dues:
+        overdue = due.is_overdue()
+        events.append({
+            'title': f"Due: {due.get_due_type_display()}",
+            'start': str(due.due_date),
+            'allDay': True,
+            'color': '#dc3545' if overdue else '#ffc107',
+            'textColor': '#ffffff' if overdue else '#212529',
+            'extendedProps': {
+                'type': 'due',
+                'due_type': due.get_due_type_display(),
+                'amount': str(due.amount),
+                'due_date': due.due_date.strftime('%B %d, %Y'),
+                'description': due.description or '',
+                'overdue': overdue,
+            },
+        })
+
+    return events
+
+
+def _calendar_feed(request):
+    """JSON feed: /dashboard/home/?feed=1&start=...&end=... (visible month only)."""
+    start, end = _feed_range(request)
+    if request.user.role == UserRole.ADMIN:
+        events = _admin_calendar_events(start, end)
+    else:
+        events = _member_calendar_events(request.user, start, end)
+    return JsonResponse(events, safe=False)
+
+
 @login_required
 def dashboard_home(request):
 
     user = request.user
+
+    # Calendar events are loaded on demand (visible month only)
+    if request.GET.get('feed') == '1':
+        return _calendar_feed(request)
 
     # ========================================================
     # ADMIN DASHBOARD
@@ -162,82 +606,12 @@ def dashboard_home(request):
             complaint_chart_data.append(others_count)
 
         
-        # Match the active Payment Submissions > To Refund tab exactly.
-        # Count eligible Payment records (not Booking/BorrowRequest records).
-        pending_refunds = 0
-        refundable_payment_rows = (
-            Payment.objects
-            .filter(is_archived=False)
-            .select_related('member', 'due')
-            .order_by('-date_submitted')
-        )
-
-        for payment in refundable_payment_rows:
-            due = payment.due
-            description = (due.description or '') if due else ''
-            if not description:
-                continue
-
-            borrow_match = re.search(
-                r"Borrow Request #(\d+)$",
-                description,
-            )
-            if borrow_match:
-                borrow_request = (
-                    BorrowRequest.objects
-                    .filter(
-                        id=borrow_match.group(1),
-                        member=payment.member,
-                        fee_type="SECURITY_DEPOSIT",
-                        fee_status=FeeStatus.PAID,
-                        status="RETURNED",
-                    )
-                    .first()
-                )
-                if (
-                    borrow_request
-                    and not hasattr(borrow_request, 'damage_report')
-                    and not borrow_request.deposit_return_reference
-                ):
-                    pending_refunds += 1
-                    continue
-
-            # Keep this pattern identical to attach_refund_details() in
-            # payments/views.py so the dashboard and tab classify the same rows.
-            booking_match = re.search(
-                r"^Facility booking: (.+?) on (\\d{4}-\\d{2}-\\d{2}) \\((.+?)\\)$",
-                description,
-            )
-            if booking_match:
-                amenity_name, booking_date, booking_time = booking_match.groups()
-                bookings = (
-                    Booking.objects
-                    .filter(
-                        member=payment.member,
-                        amenity__name=amenity_name,
-                        booking_date=booking_date,
-                        status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
-                    )
-                    .select_related('amenity')
-                    .order_by('-id')
-                )
-                for booking in bookings:
-                    if (
-                        booking.time_range_display() == booking_time
-                        and not booking.deposit_return_reference
-                    ):
-                        pending_refunds += 1
-                        break
+        # Fixed number of queries regardless of how many payments exist.
+        pending_refunds = _count_pending_refunds()
 
         pending_bookings = (
             Booking.objects.filter(
                 status=BookingStatus.PENDING
-            ).count()
-        )
-
-        open_complaints = (
-            Complaint.objects.exclude(
-                status=ComplaintStatus.RESOLVED
             ).count()
         )
 
@@ -320,170 +694,6 @@ def dashboard_home(request):
             .order_by('-date_created')[:5]
         )
 
-        # ====================================================
-        # ADMIN BOOKING CALENDAR
-        # ====================================================
-
-        calendar_events = []
-
-        all_bookings = (
-        Booking.objects
-        .filter(
-            status__in=[
-                BookingStatus.APPROVED,
-                BookingStatus.PENDING,
-            ],
-            is_archived=False,
-        )
-        .select_related(
-            'member',
-            'amenity',
-        )
-        .order_by(
-            'booking_date',
-            'start_time',
-        )
-    )
-        for booking in all_bookings:
-
-            member_name = (
-                booking.member.get_full_name()
-                or booking.member.username
-            )
-
-            # ------------------------------------------------
-            # EXACT BOOKED TIME
-            # ------------------------------------------------
-
-            if (
-                booking.start_time
-                and booking.end_time
-            ):
-
-                exact_time = (
-                    booking.start_time.strftime('%I:%M %p')
-                    + ' - '
-                    + booking.end_time.strftime('%I:%M %p')
-                )
-
-            else:
-
-                exact_time = 'Not specified'
-
-            # ------------------------------------------------
-            # EVENT START
-            # ------------------------------------------------
-
-            if booking.start_time:
-
-                event_start = (
-                    booking.booking_date.isoformat()
-                    + 'T'
-                    + booking.start_time.strftime('%H:%M:%S')
-                )
-
-                is_all_day = False
-
-            else:
-
-                event_start = booking.booking_date.isoformat()
-
-                is_all_day = True
-
-            # ------------------------------------------------
-            # EVENT END
-            # ------------------------------------------------
-
-            event_end = None
-
-            if booking.end_time:
-
-                event_end = (
-                    booking.booking_date.isoformat()
-                    + 'T'
-                    + booking.end_time.strftime('%H:%M:%S')
-                )
-
-            # ------------------------------------------------
-            # EVENT OBJECT
-            # ------------------------------------------------
-
-            event = {
-                'id': booking.id,
-
-                'title': (
-                    f"{booking.amenity.name} – "
-                    f"{member_name}"
-                ),
-
-                'start': event_start,
-
-                'allDay': is_all_day,
-
-                'backgroundColor': (
-                    '#0d6efd'
-                    if booking.status == BookingStatus.APPROVED
-                    else '#fd7e14'
-                ),
-
-                'borderColor': (
-                    '#0d6efd'
-                    if booking.status == BookingStatus.APPROVED
-                    else '#fd7e14'
-                ),
-
-                'textColor': '#ffffff',
-
-                'extendedProps': {
-
-                    'booking_id':
-                        booking.id,
-
-                    'type':
-                        'booking',
-
-                    'status':
-                        booking.status,
-
-                    'amenity':
-                        booking.amenity.name,
-
-                    'member':
-                        member_name,
-
-                    'date':
-                        booking.booking_date.strftime(
-                            '%B %d, %Y'
-                        ),
-
-                    'exact_time':
-                        exact_time,
-
-                    'slot':
-                        exact_time,
-
-                    'purpose':
-                        booking.purpose
-                        or 'N/A',
-
-                    'guests':
-                        (
-                            booking.number_of_guests
-                            if booking.number_of_guests is not None
-                            else 0
-                        ),
-
-                    'remarks':
-                        booking.admin_remarks
-                        or '',
-                },
-            }
-
-            if event_end:
-                event['end'] = event_end
-
-            calendar_events.append(event)
-
         # ----------------------------------------------------
         # ADMIN RENDER
         # ----------------------------------------------------
@@ -519,9 +729,6 @@ def dashboard_home(request):
 
                 'recent_announcements':
                     recent_announcements,
-
-                'calendar_events':
-                    json.dumps(calendar_events),
             }
         )
 
@@ -633,208 +840,6 @@ def dashboard_home(request):
             )
             .count()
         )
-        # ====================================================
-        # MEMBER CALENDAR
-        # ====================================================
-
-        calendar_events = []
-
-        member_bookings = (
-            Booking.objects
-            .filter(
-                member=user,
-                status=BookingStatus.APPROVED,
-                booking_date__gte=today,
-            )
-            .select_related(
-                'amenity'
-            )
-            .order_by(
-                'booking_date',
-                'start_time',
-            )
-        )
-
-        for booking in member_bookings:
-
-            # ------------------------------------------------
-            # EXACT BOOKING TIME
-            # ------------------------------------------------
-
-            if (
-                booking.start_time
-                and booking.end_time
-            ):
-
-                exact_time = (
-                    booking.start_time.strftime('%I:%M %p')
-                    + ' - '
-                    + booking.end_time.strftime('%I:%M %p')
-                )
-
-            else:
-
-                exact_time = 'Not specified'
-
-            # ------------------------------------------------
-            # CALENDAR START
-            # ------------------------------------------------
-
-            if booking.start_time:
-
-                event_start = (
-                    booking.booking_date.isoformat()
-                    + 'T'
-                    + booking.start_time.strftime('%H:%M:%S')
-                )
-
-                is_all_day = False
-
-            else:
-
-                event_start = booking.booking_date.isoformat()
-
-                is_all_day = True
-
-            # ------------------------------------------------
-            # CALENDAR END
-            # ------------------------------------------------
-
-            event_end = None
-
-            if booking.end_time:
-
-                event_end = (
-                    booking.booking_date.isoformat()
-                    + 'T'
-                    + booking.end_time.strftime('%H:%M:%S')
-                )
-
-            # ------------------------------------------------
-            # MEMBER BOOKING EVENT
-            # ------------------------------------------------
-
-            event = {
-                'id':
-                    booking.id,
-
-                'title':
-                    booking.amenity.name,
-
-                'start':
-                    event_start,
-
-                'allDay':
-                    is_all_day,
-
-                'color':
-                    '#198754',
-
-                'extendedProps': {
-
-                    'booking_id':
-                        booking.id,
-
-                    'type':
-                        'booking',
-
-                    'amenity':
-                        booking.amenity.name,
-
-                    'date':
-                        booking.booking_date.strftime(
-                            '%B %d, %Y'
-                        ),
-
-                    'exact_time':
-                        exact_time,
-
-                    'slot':
-                        exact_time,
-
-                    'purpose':
-                        booking.purpose
-                        or 'N/A',
-
-                    'guests':
-                        (
-                            booking.number_of_guests
-                            if booking.number_of_guests is not None
-                            else 0
-                        ),
-
-                    'status':
-                        booking.status,
-
-                    'url':
-                        '',
-                },
-            }
-
-            if event_end:
-                event['end'] = event_end
-
-            calendar_events.append(event)
-
-        # ====================================================
-        # MEMBER DUE CALENDAR
-        # ====================================================
-
-        for due in unpaid_dues:
-
-            overdue = due.is_overdue()
-
-            calendar_events.append({
-
-                'title':
-                    f"Due: "
-                    f"{due.get_due_type_display()}",
-
-                'start':
-                    str(due.due_date),
-
-                'allDay':
-                    True,
-
-                'color':
-                    (
-                        '#dc3545'
-                        if overdue
-                        else '#ffc107'
-                    ),
-
-                'textColor':
-                    (
-                        '#ffffff'
-                        if overdue
-                        else '#212529'
-                    ),
-
-                'extendedProps': {
-
-                    'type':
-                        'due',
-
-                    'due_type':
-                        due.get_due_type_display(),
-
-                    'amount':
-                        str(due.amount),
-
-                    'due_date':
-                        due.due_date.strftime(
-                            '%B %d, %Y'
-                        ),
-
-                    'description':
-                        due.description
-                        or '',
-
-                    'overdue':
-                        overdue,
-                },
-            })
-
         # ----------------------------------------------------
         # MEMBER RENDER
         # ----------------------------------------------------
@@ -862,10 +867,6 @@ def dashboard_home(request):
                 
                 'recent_announcements':
                     recent_announcements,
-
-
-                'calendar_events':
-                    json.dumps(calendar_events),
             }
         )
 

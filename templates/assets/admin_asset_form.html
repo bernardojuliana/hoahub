@@ -98,10 +98,10 @@
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">
-                Rental Fee (Tenants) <span class="text-muted fw-normal small">₱ per unit</span>
+                Daily Rental Rate (Tenants) <span class="text-muted fw-normal small">₱ per unit / day</span>
               </label>
               {{ form.rental_fee }}
-              <div class="form-text">Non-refundable rental fee charged to tenants. Set to 0 if free.</div>
+              <div class="form-text">Non-refundable daily rental rate charged to tenants. Set to 0 if free.</div>
               {% if form.rental_fee.errors %}<div class="text-danger small mt-1">{{ form.rental_fee.errors.0 }}</div>{% endif %}
             </div>
           </div>

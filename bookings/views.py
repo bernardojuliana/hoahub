@@ -45,7 +45,8 @@ from .models import (
     Booking,
     BookingStatus,
     BlockedSchedule,
-
+    RescheduleRequest,
+    RescheduleStatus,
 )
 
 from activity.models import Activity
@@ -740,6 +741,12 @@ def booked_slots(request, amenity_id):
         )
     )
 
+    # Reschedule page: ignore the member's own booking so they can move
+    # to a time that overlaps their current slot.
+    exclude_id = request.GET.get('exclude', '')
+    if exclude_id.isdigit():
+        bookings = bookings.exclude(pk=int(exclude_id))
+
     return JsonResponse({
         'booked': [
 
@@ -867,6 +874,11 @@ def my_bookings(request):
                     f"({booking.time_range_display()})"
                 )
                 booking.payment_due = dues_by_description.get(booking_description)
+
+    # Reschedule state for the Reschedule / Cancel request buttons.
+    if not viewing_archived:
+        from .reschedule import annotate_reschedule_state
+        annotate_reschedule_state(page_obj)
 
     payment_booking = None
     payment_due = None
@@ -1522,6 +1534,9 @@ def admin_bookings_list(request):
             'status_filter': status_filter,
             'category_filter': category_filter,
             'viewing_archived': viewing_archived,
+            'pending_reschedule_count': RescheduleRequest.objects.filter(
+                status=RescheduleStatus.PENDING
+            ).count(),
         },
     )
 

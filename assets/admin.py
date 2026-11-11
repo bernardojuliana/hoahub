@@ -18,7 +18,7 @@ class AssetAdmin(admin.ModelAdmin):
 
 @admin.register(BorrowRequest)
 class BorrowRequestAdmin(admin.ModelAdmin):
-    list_display  = ['member', 'asset', 'quantity_requested', 'borrow_date', 'return_date', 'status', 'date_requested']
+    list_display  = ['member', 'asset', 'quantity_requested', 'borrow_date', 'return_date', 'status', 'inventory_deducted', 'date_requested']
     list_filter   = ['status']
     search_fields = ['member__username', 'asset__name']
 

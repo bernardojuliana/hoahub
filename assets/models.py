@@ -85,14 +85,14 @@ class Asset(models.Model):
         max_digits=8,
         decimal_places=2,
         default=0.00,
-        help_text="Rental fee per unit charged to non-homeowner tenants (₱)"
+        help_text="Daily rental fee per unit charged to non-homeowner tenants (₱)"
     )
     # Per-unit security deposit charged to homeowners (refundable)
     security_deposit = models.DecimalField(
         max_digits=8,
         decimal_places=2,
         default=0.00,
-        help_text="Refundable security deposit per unit charged to homeowners (₱)"
+        help_text="Refundable security deposit per unit per day charged to homeowners (₱)"
     )
     date_added = models.DateTimeField(auto_now_add=True)
 
@@ -109,6 +109,7 @@ class Asset(models.Model):
 class BorrowStatus(models.TextChoices):
     PENDING  = 'PENDING',  'Pending'
     APPROVED = 'APPROVED', 'Approved'
+    PICKED_UP = 'PICKED_UP', 'Picked Up'
     REJECTED = 'REJECTED', 'Rejected'
     CANCELLED = 'CANCELLED', 'Cancelled'
     RETURNED = 'RETURNED', 'Returned'
@@ -154,8 +155,18 @@ class BorrowRequest(models.Model):
     return_date = models.DateField(
         null=True,
         blank=True,
-        help_text="Return date set by admin"
+        help_text="Expected return date selected by the borrower"
     )
+    actual_return_date = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Actual date the asset was returned"
+    )
+    inventory_deducted = models.BooleanField(
+        default=False,
+        help_text="Whether this request has already deducted units from available inventory"
+    )
+    picked_up_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(
         max_length=20,
         choices=BorrowStatus.choices,

@@ -42,12 +42,22 @@ from django.urls import reverse
 
 from .models import CustomUser, UserRole, PendingRegistration, Property, PropertyTransferRecord
 from decimal import Decimal, InvalidOperation
-from .forms import RegistrationForm, ProfileEditForm, StrongPasswordChangeForm, StrongSetPasswordForm
+from .forms import (
+    RegistrationForm,
+    ProfileEditForm,
+    StrongPasswordChangeForm,
+    StrongSetPasswordForm,
+    clean_lot_area,
+    username_is_taken,
+)
+from django.core.exceptions import ValidationError as DjangoValidationError
 from community.services import notify_admins, notify_user
 from payments.services import (
     reconcile_monthly_dues_for_property,
     generate_monthly_dues,
     generate_future_monthly_dues_for_member,
+    generate_tenant_monthly_dues,
+    generate_future_tenant_monthly_dues,
 )
 
 logger = logging.getLogger(__name__)
@@ -125,7 +135,8 @@ def _collect_registration_properties(request, cleaned):
     }]
 
     for index, values in enumerate(zip(blocks, lots, streets, lot_sizes), start=2):
-        block, lot, street, lot_size_raw = [value.strip() for value in values]
+        block, lot, street, lot_size_raw = values
+        block, lot, street = block.strip(), lot.strip(), street.strip()
         if not any((block, lot, street, lot_size_raw)):
             continue
         if not all((block, lot, street, lot_size_raw)):
@@ -137,13 +148,9 @@ def _collect_registration_properties(request, cleaned):
             raise ValueError(f"Please select a valid street for Property {index}.")
 
         try:
-            lot_size = Decimal(lot_size_raw)
-        except (InvalidOperation, TypeError):
-            raise ValueError(f"Enter a valid lot size for Property {index}.")
-        if not lot_size.is_finite() or lot_size <= 0:
-            raise ValueError(f"Lot size for Property {index} must be greater than 0.")
-        if lot_size.as_tuple().exponent < -2 or lot_size > Decimal('9999.99'):
-            raise ValueError(f"Lot size for Property {index} must be up to 9999.99 with 2 decimal places.")
+            lot_size = clean_lot_area(lot_size_raw, required=True)
+        except DjangoValidationError as exc:
+            raise ValueError(f"Property {index}: {exc.messages[0]}")
 
         properties.append({
             'block': block,
@@ -431,11 +438,7 @@ def verify_email_view(request, token):
 
     # Prevent duplicate accounts if another account was created
     # with the same username or email while this registration was pending.
-    if CustomUser.objects.filter(
-        username__iexact=pending.username,
-        is_deleted=False,
-
-    ).exists():
+    if username_is_taken(pending.username):
         messages.error(
             request,
             "This username is already registered. "
@@ -1243,26 +1246,16 @@ def profile_view(request):
             lot = request.POST.get('lot', '').strip()
             street = request.POST.get('street', '').strip()
             address = request.POST.get('address', '').strip()
-            lot_size_raw = request.POST.get('lot_size_sqm', '').strip()
+            lot_size_raw = request.POST.get('lot_size_sqm', '')  # not stripped: spaces are rejected
 
             if not block or not lot or not lot_size_raw:
                 messages.error(request, "Block, Lot, and Lot Area are required.")
                 return redirect('accounts:profile')
 
             try:
-                lot_size = Decimal(lot_size_raw)
-                if (
-                    not lot_size.is_finite()
-                    or lot_size <= 0
-                    or lot_size > Decimal("99999999.99")
-                    or lot_size.as_tuple().exponent < -2
-                ):
-                    raise InvalidOperation
-            except (InvalidOperation, ValueError):
-                messages.error(
-                    request,
-                    "Enter a valid lot area greater than zero, with up to 2 decimal places."
-                )
+                lot_size = clean_lot_area(lot_size_raw, required=True)
+            except DjangoValidationError as exc:
+                messages.error(request, exc.messages[0])
                 return redirect('accounts:profile')
 
             if Property.objects.filter(
@@ -1759,6 +1752,106 @@ def user_detail_view(request, user_id):
     )
 
     if request.method == 'POST':
+        # Save tenant classification and effective date independently from homeowner settings.
+        if target_user.role == UserRole.TENANT and request.POST.get('form_type') == 'tenant_classification':
+            classification = request.POST.get('tenant_classification', '').strip()
+            effective_date_raw = request.POST.get('tenant_effective_date', '').strip()
+
+            valid_classifications = {
+                value for value, _label in CustomUser.TenantClassification.choices
+            }
+
+            if classification not in valid_classifications:
+                messages.error(request, 'Please select a valid tenant classification.')
+            elif not effective_date_raw:
+                messages.error(request, 'Please select a tenant effective date.')
+            else:
+                try:
+                    effective_date = date.fromisoformat(effective_date_raw)
+                except ValueError:
+                    effective_date = None
+
+                if effective_date is None:
+                    messages.error(request, 'Please enter a valid effective date.')
+                else:
+                    target_user.tenant_classification = classification
+                    target_user.tenant_effective_date = effective_date
+                    with transaction.atomic():
+                        target_user.save(update_fields=[
+                            'tenant_classification',
+                            'tenant_effective_date',
+                        ])
+
+                        # Generate the current and next 24 months of tenant
+                        # dues using the fixed amount configured in Payment Settings.
+                        created_current, _tenant_message = generate_tenant_monthly_dues(
+                            member=target_user
+                        )
+                        created_future = generate_future_tenant_monthly_dues(
+                            target_user,
+                            months=24,
+                        )
+
+                    messages.success(
+                        request,
+                        'Tenant classification and effective date saved successfully. '
+                        f'Generated {created_current + created_future} monthly due(s).'
+                    )
+
+            return redirect('accounts:user_detail', user_id=target_user.id)
+
+        # Admin can update the landlord/homeowner details for a tenant.
+        if target_user.role == UserRole.TENANT and request.POST.get('form_type') == 'tenant_homeowner':
+            linked_homeowner_id = request.POST.get('linked_homeowner', '').strip()
+            landlord_name = request.POST.get('landlord_name', '').strip()
+            landlord_contact_number = request.POST.get('landlord_contact_number', '').strip()
+            landlord_address = request.POST.get('landlord_address', '').strip()
+
+            linked_homeowner = None
+            if linked_homeowner_id:
+                linked_homeowner = CustomUser.objects.filter(
+                    pk=linked_homeowner_id,
+                    role=UserRole.HOMEOWNER,
+                    is_approved=True,
+                    is_active=True,
+                    is_deleted=False,
+                ).first()
+
+                if linked_homeowner is None:
+                    messages.error(
+                        request,
+                        "Please select a valid active homeowner account."
+                    )
+                    return redirect('accounts:user_detail', user_id=target_user.id)
+
+                # Use the selected account's details when the corresponding
+                # manual field was left blank. The fields remain editable.
+                landlord_name = landlord_name or (
+                    linked_homeowner.get_full_name() or linked_homeowner.username
+                )
+                landlord_contact_number = (
+                    landlord_contact_number or linked_homeowner.contact_number
+                )
+                landlord_address = landlord_address or linked_homeowner.address
+
+            with transaction.atomic():
+                target_user.linked_homeowner = linked_homeowner
+                target_user.landlord_name = landlord_name
+                target_user.landlord_contact_number = landlord_contact_number
+                target_user.landlord_address = landlord_address
+                target_user.save(update_fields=[
+                    'linked_homeowner',
+                    'landlord_name',
+                    'landlord_contact_number',
+                    'landlord_address',
+                ])
+
+            messages.success(
+                request,
+                "Landlord / homeowner details updated successfully."
+            )
+            return redirect('accounts:user_detail', user_id=target_user.id)
+
         if target_user.role != UserRole.HOMEOWNER:
             messages.error(
                 request,
@@ -1873,6 +1966,12 @@ def user_detail_view(request, user_id):
         {
             'target_user': target_user,
             'target_properties': target_properties,
+            'homeowner_accounts': CustomUser.objects.filter(
+                role=UserRole.HOMEOWNER,
+                is_approved=True,
+                is_active=True,
+                is_deleted=False,
+            ).order_by('last_name', 'first_name', 'username'),
         },
     )
 
@@ -2024,7 +2123,7 @@ def admin_property_add_view(request):
     lot = request.POST.get("lot", "").strip()
     street = request.POST.get("street", "").strip()
     address = request.POST.get("address", "").strip()
-    lot_size_raw = request.POST.get("lot_size_sqm", "").strip()
+    lot_size_raw = request.POST.get("lot_size_sqm", "")  # not stripped: spaces are rejected
     effective_date_raw = request.POST.get("monthly_dues_effective_date", "").strip()
 
     if not homeowner_id or not block or not lot or not lot_size_raw:
@@ -2042,18 +2141,9 @@ def admin_property_add_view(request):
     )
 
     try:
-        lot_size = Decimal(lot_size_raw)
-        if not lot_size.is_finite() or lot_size <= 0:
-            raise InvalidOperation
-        if lot_size > Decimal("99999999.99"):
-            raise InvalidOperation
-        if lot_size.as_tuple().exponent < -2:
-            raise InvalidOperation
-    except (InvalidOperation, ValueError):
-        messages.error(
-            request,
-            "Enter a valid lot size greater than zero, with up to 2 decimal places.",
-        )
+        lot_size = clean_lot_area(lot_size_raw, required=True)
+    except DjangoValidationError as exc:
+        messages.error(request, exc.messages[0])
         return redirect("accounts:admin_properties")
 
     effective_date = None

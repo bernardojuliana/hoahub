@@ -27,7 +27,7 @@
         </div>
         <div class="card-body p-4">
           <div class="mb-3">
-            <label class="form-label fw-semibold">Fixed Monthly Due per sqm</label>
+            <label class="form-label fw-semibold">Fixed Monthly Due per Property (Homeowners)</label>
             {{ form.monthly_due_amount }}
             <div class="mb-3">
                 <label class="form-label fw-semibold">Monthly Due Day</label>
@@ -49,6 +49,22 @@
             {% endif %}
           </div>
          
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3">
+          <h6 class="fw-bold mb-0">
+            <i class="bi bi-person me-2 text-info"></i>Fixed Monthly Due for Tenants
+          </h6>
+        </div>
+        <div class="card-body p-4">
+          <label class="form-label fw-semibold">Fixed Monthly Due per Tenant</label>
+          {{ form.monthly_tenant_due_amount }}
+          <div class="form-text">This amount applies to each approved tenant.</div>
+          {% if form.monthly_tenant_due_amount.errors %}
+            <div class="text-danger small mt-1">{{ form.monthly_tenant_due_amount.errors.0 }}</div>
+          {% endif %}
         </div>
       </div>
 

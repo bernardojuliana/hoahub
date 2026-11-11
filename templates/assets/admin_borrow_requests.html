@@ -163,6 +163,9 @@
                   Approved
                 </span>
 
+              {% elif req.status == 'PICKED_UP' %}
+                <span class="badge bg-primary">Picked Up</span>
+
               {% elif req.status == 'REJECTED' %}
 
                 <span class="badge bg-danger">
@@ -397,14 +400,16 @@
 
 
               {% elif req.status == 'APPROVED' %}
+                <form method="post" action="{% url 'assets:admin_mark_picked_up' req.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Picked Up
+                  </button>
+                </form>
 
-                <!-- MARK AS RETURNED: use a styled confirmation modal -->
-                <button type="button"
-                        class="btn btn-secondary btn-sm"
-                        data-bs-toggle="modal"
-                        data-bs-target="#markReturnedModal{{ req.id }}">
-                  <i class="bi bi-box-arrow-in-left me-1"></i>
-                  Returned
+              {% elif req.status == 'PICKED_UP' %}
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#markReturnedModal{{ req.id }}">
+                  <i class="bi bi-box-arrow-in-left me-1"></i> Returned
                 </button>
 
 
@@ -503,33 +508,10 @@
                             </div>
 
 
-                            <!-- ADMIN SETS RETURN DATE -->
                             <div class="mb-3">
-
-                                <label
-                                    for="returnDate{{ req.id }}"
-                                    class="form-label fw-semibold"
-                                >
-                                    Return Date
-                                    <span class="text-danger">*</span>
-                                </label>
-
-                                <input
-                                    type="date"
-                                    name="return_date"
-                                    id="returnDate{{ req.id }}"
-                                    class="form-control"
-                                    min="{{ req.borrow_date|date:'Y-m-d' }}"
-                                    required
-                                >
-
-                                <div class="text-muted small">
-                                    Set the date when the member is expected
-                                    to return the asset.
-                                </div>
-
+                                <div class="text-muted small">Expected Return Date</div>
+                                <div class="fw-semibold">{{ req.return_date|date:"M d, Y" }}</div>
                             </div>
-
 
                             <!-- ADMIN REMARKS -->
                             <div class="mb-3">
@@ -652,7 +634,7 @@
 <!-- MARK AS RETURNED CONFIRMATION MODALS -->
 <!-- ========================================================= -->
 {% for req in borrow_requests %}
-  {% if req.status == 'APPROVED' %}
+  {% if req.status == 'PICKED_UP' %}
     <div class="modal fade" id="markReturnedModal{{ req.id }}" tabindex="-1"
          aria-labelledby="markReturnedModalLabel{{ req.id }}" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">

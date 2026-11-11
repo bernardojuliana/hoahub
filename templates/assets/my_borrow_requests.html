@@ -81,6 +81,8 @@
                 <span class="badge bg-warning text-dark">Pending</span>
               {% elif req.status == 'APPROVED' %}
                 <span class="badge bg-success">Approved</span>
+              {% elif req.status == 'PICKED_UP' %}
+                <span class="badge bg-primary">Picked Up</span>
               {% elif req.status == 'REJECTED' %}
                 <span class="badge bg-danger">Rejected</span>
               {% elif req.status == 'CANCELLED' %}
@@ -144,7 +146,7 @@
             </td>
             <td class="text-muted small">{{ req.admin_remarks|default:"—" }}</td>
             <td>
-              {% if req.status == 'APPROVED' %}
+              {% if req.status == 'PICKED_UP' %}
                 {% if not req.damage_report %}
                 <button type="button" class="btn btn-warning btn-sm open-damage-report-modal"
                         data-report-url="{% url 'assets:damage_report_submit' req.id %}?modal=1"

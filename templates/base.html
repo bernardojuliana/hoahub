@@ -921,6 +921,45 @@
       margin-top: 0 !important;
       transform: translateY(0) !important;
     }
+  
+    /* Global search in the top navigation */
+    .hoa-global-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: clamp(190px, 25vw, 330px);
+      height: 40px;
+      margin: 0 4px 0 0;
+      padding: 0 12px;
+      gap: 9px;
+      border: 1px solid var(--bs-border-color, #ced4da);
+      border-radius: 9px;
+      background: var(--bs-body-bg, #fff);
+      color: var(--bs-secondary-color, #6c757d);
+    }
+    .hoa-global-search:focus-within {
+      border-color: #0d6efd;
+      box-shadow: 0 0 0 .15rem rgba(13,110,253,.12);
+    }
+    .hoa-global-search input {
+      width: 100%; min-width: 0; border: 0; outline: 0;
+      background: transparent; color: var(--bs-body-color, #212529);
+      font-size: .88rem;
+    }
+    .hoa-global-search input::placeholder { color: var(--bs-secondary-color, #6c757d); opacity: 1; }
+    html.dark-mode .hoa-global-search {
+      background: #202b3b; border-color: #455166; color: #cbd5e1;
+    }
+    html.dark-mode .hoa-global-search input { color: #f1f5f9; }
+    @media (max-width: 767.98px) {
+      .hoa-global-search { width: clamp(130px, 36vw, 210px); height: 36px; }
+      .topbar-right-actions { gap: 6px !important; }
+    }
+    @media (max-width: 420px) {
+      .hoa-global-search { width: 118px; padding: 0 8px; gap: 6px; }
+      .hoa-global-search input { font-size: .76rem; }
+    }
+
   </style>
   
   {% block extra_head %}{% endblock %}
@@ -1211,8 +1250,9 @@
     
 
 </div>
-<div class="d-flex align-items-center gap-2">
-  <button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+<div class="d-flex align-items-center gap-2 topbar-right-actions">
+  
+<button type="button" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
     <i class="bi bi-moon-stars-fill"></i>
   </button>
   <a href="{% url 'community:notifications_list' %}" class="btn btn-sm btn-outline-secondary position-relative topbar-action" title="Notifications">
@@ -1221,6 +1261,12 @@
     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ unread_notifications_count }}</span>
     {% endif %}
   </a>
+<form method="get" action="{% url 'dashboard:global_search' %}" class="hoa-global-search" role="search">
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <input type="search" name="q" placeholder="Search" aria-label="Search" autocomplete="off">
+</form>
+
+
   <a href="{% url 'accounts:profile' %}"
   class="topbar-profile-btn"
   title="Profile"
@@ -1292,7 +1338,7 @@
           </li>
           
           
-          {% if user.role == 'HOMEOWNER' %}
+          {% if user.role == 'HOMEOWNER' or user.role == 'TENANT' %}
           <!-- Monthly Dues -->
           <li>
             <a
@@ -1410,9 +1456,11 @@
 </div>
 
 <!-- RIGHT SIDE -->
-<div class="d-flex align-items-center gap-2">
+<div class="d-flex align-items-center gap-2 topbar-right-actions">
   
   {% if user.is_authenticated %}
+  
+
   
   <button type="button"
   class="theme-toggle"
@@ -1434,6 +1482,10 @@ title="Notifications">
 {% endif %}
 
 </a>
+<form method="get" action="{% url 'dashboard:global_search' %}" class="hoa-global-search" role="search">
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <input type="search" name="q" placeholder="Search" aria-label="Search" autocomplete="off">
+</form>
 
 <a href="{% url 'accounts:profile' %}"
 class="topbar-profile-btn"

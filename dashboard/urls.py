@@ -15,10 +15,12 @@ Routes defined here:
 
 from django.urls import path
 from . import views
+from .global_search import global_search
 
 app_name = 'dashboard'
 
 urlpatterns = [
+    path('search/', global_search, name='global_search'),
     path('',       views.index_redirect, name='index'),
     path('home/',  views.dashboard_home, name='home'),
     path('tutorial/', views.tutorial,   name='tutorial'),

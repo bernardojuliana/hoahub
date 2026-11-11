@@ -10,6 +10,8 @@ Routes defined here:
     /bookings/book/<amenity_id>/      → submit a booking request
     /bookings/my-bookings/            → view my booking history
     /bookings/cancel/<booking_id>/    → cancel a booking
+    /bookings/reschedule/<booking_id>/ → request a reschedule
+    /bookings/my-reschedules/         → my reschedule history
 
   Admin:
     /bookings/admin/amenities/              → manage amenities
@@ -19,10 +21,14 @@ Routes defined here:
     /bookings/admin/requests/               → all booking requests
     /bookings/admin/approve/<id>/           → approve a booking
     /bookings/admin/reject/<id>/            → reject a booking
+    /bookings/admin/reschedules/            → reschedule requests
+    /bookings/admin/reschedules/approve/<id>/ → approve a reschedule
+    /bookings/admin/reschedules/reject/<id>/  → reject a reschedule
 """
 
 from django.urls import path
 from . import views
+from . import reschedule_views
 
 app_name = 'bookings'
 
@@ -35,6 +41,11 @@ urlpatterns = [
     
     path('cancel/<int:booking_id>/',      views.booking_cancel,       name='booking_cancel'),
 
+    # --- Reschedule (member) ---
+    path('reschedule/<int:booking_id>/',        reschedule_views.reschedule_request,     name='reschedule_request'),
+    path('reschedule/cancel/<int:request_id>/', reschedule_views.reschedule_cancel,      name='reschedule_cancel'),
+    path('my-reschedules/',                     reschedule_views.my_reschedule_requests, name='my_reschedule_requests'),
+
     # --- Admin URLs ---
     path('admin/amenities/',                          views.admin_amenity_list,   name='admin_amenity_list'),
     path('admin/amenities/add/',                      views.admin_amenity_add,    name='admin_amenity_add'),
@@ -46,4 +57,9 @@ urlpatterns = [
     path('admin/approve/<int:booking_id>/',           views.admin_approve_booking,name='admin_approve_booking'),
     path('admin/reject/<int:booking_id>/',            views.admin_reject_booking, name='admin_reject_booking'),
     path('admin/return-deposit/<int:booking_id>/',     views.admin_return_deposit, name='admin_return_deposit'),
+
+    # --- Reschedule (admin) ---
+    path('admin/reschedules/',                              reschedule_views.admin_reschedule_requests, name='admin_reschedule_requests'),
+    path('admin/reschedules/approve/<int:request_id>/',     reschedule_views.admin_reschedule_approve,  name='admin_reschedule_approve'),
+    path('admin/reschedules/reject/<int:request_id>/',      reschedule_views.admin_reschedule_reject,   name='admin_reschedule_reject'),
 ]
