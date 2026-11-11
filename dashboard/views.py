@@ -654,26 +654,174 @@ def dashboard_home(request):
         chart_start = date(first_year, first_month, 1)
         chart_end = date(next_year, next_month, 1)
 
-        payment_totals = (
+        from decimal import Decimal
+        from collections import defaultdict
+
+        # Build monthly NET collections from both verified cash payments
+        # and successful PayMongo transactions. Refunds are deducted only
+        # after they have been completed/recorded as refunded.
+        net_paid_by_month = defaultdict(lambda: Decimal("0.00"))
+
+        paid_transactions = (
             PayMongoTransaction.objects
             .filter(
                 status=PayMongoTransactionStatus.PAID,
                 date_paid__gte=chart_start,
                 date_paid__lt=chart_end,
             )
-            .annotate(
-                payment_year=ExtractYear('date_paid'),
-                payment_month=ExtractMonth('date_paid'),
-            )
-            .values('payment_year', 'payment_month')
-            .annotate(total=Sum('amount'))
+            .select_related("due", "member")
+            .prefetch_related("due__additional_fee_refunds")
         )
 
-        payment_totals_by_month = {
-            (int(row['payment_year']), int(row['payment_month'])):
-                float(row['total'] or 0)
-            for row in payment_totals
+        verified_cash_payments = (
+            Payment.objects
+            .filter(
+                payment_method="CASH",
+                status=PaymentStatus.VERIFIED,
+                date_reviewed__isnull=False,
+                date_reviewed__date__gte=chart_start,
+                date_reviewed__date__lt=chart_end,
+            )
+            .select_related("due", "member")
+        )
+
+        # Completed Additional HOA Fee refunds: match cash to its exact
+        # Payment record and PayMongo to its Due, following the reports logic.
+        completed_refunds = AdditionalFeeRefund.objects.filter(
+            status=AdditionalFeeRefund.Status.REFUNDED
+        )
+        cash_refunds_by_payment = defaultdict(lambda: Decimal("0.00"))
+        due_refunds_by_due = defaultdict(lambda: Decimal("0.00"))
+        for refund in completed_refunds.only("payment_id", "due_id", "amount"):
+            amount = Decimal(str(refund.amount or 0))
+            if refund.payment_id:
+                cash_refunds_by_payment[refund.payment_id] += amount
+            else:
+                due_refunds_by_due[refund.due_id] += amount
+
+        # Load locally recorded asset-deposit returns/refunds.
+        asset_refunds_by_id = {
+            item.id: item
+            for item in BorrowRequest.objects.filter(
+                Q(fee_status__in=[FeeStatus.RETURNED, FeeStatus.REFUNDED])
+                | Q(deposit_returned_at__isnull=False)
+                | (Q(deposit_return_reference__isnull=False)
+                   & ~Q(deposit_return_reference=""))
+            ).only("id", "member_id", "fee_amount")
         }
+
+        # Load facility booking deposit returns for matching against the
+        # original payment description.
+        booking_refund_rows = list(
+            Booking.objects.filter(
+                deposit_status__in=["RETURNED", "REFUNDED"],
+                deposit_returned_at__isnull=False,
+            ).select_related("amenity").only(
+                "id", "member_id", "amenity__name", "booking_date",
+                "start_time", "end_time", "deposit_refunded_amount",
+                "amenity__security_deposit",
+            )
+        )
+
+        def dashboard_refund_amount(member_id, description, due_id=None,
+                                    cash_payment_id=None):
+            description = description or ""
+            amount = Decimal("0.00")
+
+            if cash_payment_id:
+                amount += cash_refunds_by_payment[cash_payment_id]
+            elif due_id:
+                amount += due_refunds_by_due[due_id]
+
+            # Asset security-deposit refund.
+            asset_match = re.search(r"Borrow Request #(\\d+)", description)
+            if asset_match:
+                borrow = asset_refunds_by_id.get(int(asset_match.group(1)))
+                if borrow and borrow.member_id == member_id:
+                    amount += Decimal(str(borrow.fee_amount or 0))
+
+            # Facility booking security-deposit refund.
+            booking_match = re.search(
+                r"^(?:Amenity|Facility) booking: (.+?) on "
+                r"(\\d{4}-\\d{2}-\\d{2})(?: \\((.+?)\\))?$",
+                description,
+            )
+            if booking_match:
+                amenity_name, booking_day, booking_time = booking_match.groups()
+                booking_time = re.sub(r"\\s+", " ", (booking_time or "").strip())
+                matching_bookings = []
+                for booking in booking_refund_rows:
+                    if (
+                        booking.member_id != member_id
+                        or booking.amenity.name.strip() != amenity_name.strip()
+                        or booking.booking_date.isoformat() != booking_day
+                    ):
+                        continue
+                    exact_time = (
+                        re.sub(r"\\s+", " ", booking.time_range_display().strip())
+                        if booking.start_time and booking.end_time else ""
+                    )
+                    if exact_time == booking_time:
+                        matching_bookings.append(booking)
+
+                if not matching_bookings and not booking_time:
+                    same_day = [
+                        booking for booking in booking_refund_rows
+                        if booking.member_id == member_id
+                        and booking.amenity.name.strip() == amenity_name.strip()
+                        and booking.booking_date.isoformat() == booking_day
+                    ]
+                    if len(same_day) == 1:
+                        matching_bookings = same_day
+
+                if matching_bookings:
+                    booking = matching_bookings[0]
+                    booking_refund = (
+                        booking.deposit_refunded_amount
+                        if booking.deposit_refunded_amount is not None
+                        else booking.amenity.security_deposit
+                    )
+                    amount += Decimal(str(booking_refund or 0))
+
+            return amount
+
+        def add_net_collection(paid_on, paid_amount, member_id, description,
+                               due_id=None, cash_payment_id=None):
+            if not paid_on:
+                return
+            refund_amount = dashboard_refund_amount(
+                member_id,
+                description,
+                due_id=due_id,
+                cash_payment_id=cash_payment_id,
+            )
+            net_paid = max(
+                Decimal(str(paid_amount or 0)) - refund_amount,
+                Decimal("0.00"),
+            )
+            key = (paid_on.year, paid_on.month)
+            net_paid_by_month[key] += net_paid
+
+        for transaction in paid_transactions:
+            due = transaction.due
+            add_net_collection(
+                transaction.date_paid.date() if transaction.date_paid else None,
+                transaction.amount,
+                transaction.member_id,
+                due.description if due else "",
+                due_id=due.id if due else None,
+            )
+
+        for payment in verified_cash_payments:
+            due = payment.due
+            add_net_collection(
+                payment.date_reviewed.date(),
+                payment.amount_paid,
+                payment.member_id,
+                due.description if due else "",
+                due_id=due.id if due else None,
+                cash_payment_id=payment.id,
+            )
 
         chart_labels = [
             f"{MONTH_ABBR[month - 1]} {year}"
@@ -681,7 +829,7 @@ def dashboard_home(request):
         ]
 
         chart_data = [
-            payment_totals_by_month.get((year, month), 0)
+            float(net_paid_by_month.get((year, month), Decimal("0.00")))
             for year, month in month_keys
         ]
 

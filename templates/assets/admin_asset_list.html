@@ -15,9 +15,12 @@
     <a href="{% url 'assets:admin_borrow_requests' %}" class="btn btn-outline-primary">
       <i class="bi bi-list-check me-1"></i>Borrow Requests
     </a>
-    <a href="{% url 'assets:admin_asset_add' %}" class="btn btn-primary">
+    <button type="button" class="btn btn-primary"
+            data-asset-form-url="{% url 'assets:admin_asset_add' %}"
+            data-modal-title="Add Asset"
+            onclick="openAssetForm(this)">
       <i class="bi bi-plus-lg me-1"></i>Add Asset
-    </a>
+    </button>
   </div>
 </div>
 
@@ -63,9 +66,12 @@
             </td>
             <td class="text-center">
               <div class="d-flex gap-1 justify-content-center">
-                <a href="{% url 'assets:admin_asset_edit' asset.id %}" class="btn btn-outline-primary btn-sm">
+                <button type="button" class="btn btn-outline-primary btn-sm"
+                        data-asset-form-url="{% url 'assets:admin_asset_edit' asset.id %}"
+                        data-modal-title="Edit Asset"
+                        onclick="openAssetForm(this)" title="Edit Asset">
                   <i class="bi bi-pencil"></i>
-                </a>
+                </button>
                 <form method="post" action="{% url 'assets:admin_asset_delete' asset.id %}">
                   {% csrf_token %}
                   <button
@@ -92,11 +98,234 @@
     <i class="bi bi-box-seam text-muted" style="font-size:3rem;"></i>
     <h5 class="mt-3">No assets yet</h5>
     <p class="text-muted">Add the first HOA asset to the inventory.</p>
-    <a href="{% url 'assets:admin_asset_add' %}" class="btn btn-primary">Add Asset</a>
+    <button type="button" class="btn btn-primary"
+            data-asset-form-url="{% url 'assets:admin_asset_add' %}"
+            data-modal-title="Add Asset"
+            onclick="openAssetForm(this)">Add Asset</button>
   </div>
 </div>
 {% endif %}
 
+
+
+<style>
+  #assetFormModal .modal-dialog {
+    max-width: 850px;
+    width: calc(100% - 2rem);
+  }
+  #assetFormModal .modal-content {
+    max-height: 82vh;
+  }
+  #assetFormModal .modal-body {
+    overflow-y: auto;
+    padding: 1.25rem;
+  }
+  @media (max-width: 576px) {
+    #assetFormModal .modal-dialog {
+      width: calc(100% - 1rem);
+      margin: .5rem auto;
+    }
+    #assetFormModal .modal-content {
+      max-height: 92vh;
+    }
+  }
+</style>
+
+<!-- Add / Edit Asset Modal -->
+<div class="modal fade" id="assetFormModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="assetFormModalTitle">
+          <i class="bi bi-box-seam me-2 text-primary"></i>Add Asset
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="assetFormModalBody">
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <div class="text-muted mt-2">Loading form...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Save Confirmation Modal -->
+<div class="modal fade" id="assetSaveConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Save
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to save this asset?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmAssetSaveBtn">
+          <i class="bi bi-check-lg me-1"></i>Yes, Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const modalElement = document.getElementById("assetFormModal");
+  const modalBody = document.getElementById("assetFormModalBody");
+  const modalTitle = document.getElementById("assetFormModalTitle");
+  const confirmModalElement = document.getElementById("assetSaveConfirmModal");
+  const confirmSaveButton = document.getElementById("confirmAssetSaveBtn");
+
+  if (!modalElement || !modalBody || !confirmModalElement || !confirmSaveButton) {
+    console.error("Asset modal elements are missing from the page.");
+    return;
+  }
+
+  if (!window.bootstrap || !window.bootstrap.Modal) {
+    console.error("Bootstrap Modal is not loaded. Check that base.html includes bootstrap.bundle.min.js.");
+    return;
+  }
+
+  const assetModal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+  const saveConfirmModal = window.bootstrap.Modal.getOrCreateInstance(confirmModalElement);
+  let pendingAssetForm = null;
+  let saveConfirmed = false;
+
+  function loading() {
+    modalBody.innerHTML = `
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="text-muted mt-2">Loading form...</div>
+      </div>`;
+  }
+
+  function showError(message) {
+    modalBody.innerHTML = `<div class="alert alert-danger mb-0">${message}</div>`;
+  }
+
+  function extractForm(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const form = Array.from(doc.querySelectorAll("form")).find(function (candidate) {
+      return candidate.querySelector('[name="name"]') &&
+             candidate.querySelector('[name="category"]');
+    });
+    if (!form) return null;
+
+    const wrapper = form.closest(".row.justify-content-center") || form.parentElement;
+    return { content: wrapper ? wrapper.innerHTML : form.outerHTML, form: form };
+  }
+
+  async function loadForm(url) {
+    loading();
+    try {
+      const response = await fetch(url, {
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        credentials: "same-origin"
+      });
+      if (!response.ok) throw new Error("Unable to load the asset form.");
+      const result = extractForm(await response.text());
+      if (!result) throw new Error("The asset form could not be found.");
+
+      modalBody.innerHTML = result.content;
+      const form = modalBody.querySelector("form");
+      if (!form) throw new Error("The asset form could not be displayed.");
+
+      // Keep the original Add/Edit endpoint for the form submission.
+      form.action = url;
+      form.addEventListener("submit", submitAssetForm);
+    } catch (error) {
+      showError(error.message || "Unable to load the asset form. Please try again.");
+    }
+  }
+
+  async function submitAssetForm(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+
+    if (!saveConfirmed) {
+      pendingAssetForm = form;
+      saveConfirmModal.show();
+      return;
+    }
+    saveConfirmed = false;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+    const originalButton = submitButton ? submitButton.innerHTML : "";
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+    }
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+        credentials: "same-origin"
+      });
+
+      const responseHtml = await response.text();
+      const result = extractForm(responseHtml);
+
+      if (result) {
+        modalBody.innerHTML = result.content;
+        const refreshedForm = modalBody.querySelector("form");
+        if (refreshedForm) {
+          refreshedForm.action = form.action;
+          refreshedForm.addEventListener("submit", submitAssetForm);
+        }
+        return;
+      }
+
+      if (!response.ok) throw new Error("Unable to save the asset. Please try again.");
+
+      assetModal.hide();
+      window.location.reload();
+    } catch (error) {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalButton;
+      }
+      showError(error.message || "Unable to save the asset. Please try again.");
+    }
+  }
+
+  confirmSaveButton.addEventListener("click", function () {
+    if (!pendingAssetForm) return;
+    const formToSave = pendingAssetForm;
+    pendingAssetForm = null;
+    saveConfirmed = true;
+    saveConfirmModal.hide();
+    formToSave.requestSubmit();
+  });
+
+  confirmModalElement.addEventListener("hidden.bs.modal", function () {
+    pendingAssetForm = null;
+  });
+
+  // Expose this function globally because the Add/Edit buttons call it inline.
+  window.openAssetForm = function (trigger) {
+    const url = trigger && trigger.dataset ? trigger.dataset.assetFormUrl : null;
+    if (!url) {
+      console.error("The Add/Edit button is missing data-asset-form-url.");
+      return;
+    }
+
+    modalTitle.innerHTML = '<i class="bi bi-box-seam me-2 text-primary"></i>' +
+      (trigger.dataset.modalTitle || "Asset");
+    assetModal.show();
+    loadForm(url);
+  };
+
+  modalElement.addEventListener("hidden.bs.modal", loading);
+});
+</script>
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 

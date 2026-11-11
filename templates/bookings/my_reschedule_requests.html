@@ -63,8 +63,7 @@
           <td class="small text-muted">{{ req.date_requested|date:"M d, Y h:i A" }}</td>
           <td>
             {% if req.status == 'PENDING' %}
-              <form method="post" action="{% url 'bookings:reschedule_cancel' req.id %}"
-                    onsubmit="return confirm('Cancel this reschedule request?');">
+              <form method="post" action="{% url 'bookings:reschedule_cancel' req.id %}" class="member-reschedule-cancel-form">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">
                   <i class="bi bi-x-lg me-1"></i>Cancel request
@@ -89,6 +88,57 @@
   </div>
 </div>
 {% endif %}
+
+
+<!-- Bootstrap confirmation modal for cancelling a reschedule request -->
+<div class="modal fade" id="cancelMyRescheduleConfirmModal" tabindex="-1"
+     aria-labelledby="cancelMyRescheduleConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="cancelMyRescheduleConfirmModalLabel">
+          <i class="bi bi-exclamation-circle text-warning me-2"></i>Cancel Reschedule Request?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel this reschedule request?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, Keep Request</button>
+        <button type="button" class="btn btn-danger" id="confirmCancelMyReschedule">Yes, Cancel Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modalElement = document.getElementById('cancelMyRescheduleConfirmModal');
+  const confirmButton = document.getElementById('confirmCancelMyReschedule');
+
+  if (!modalElement || !confirmButton || !window.bootstrap || !window.bootstrap.Modal) return;
+
+  let selectedForm = null;
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+
+  document.querySelectorAll('.member-reschedule-cancel-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (form.dataset.confirmed === 'true') return;
+      event.preventDefault();
+      selectedForm = form;
+      modal.show();
+    });
+  });
+
+  confirmButton.addEventListener('click', function () {
+    if (!selectedForm) return;
+    selectedForm.dataset.confirmed = 'true';
+    modal.hide();
+    selectedForm.submit();
+  });
+});
+</script>
 
 {% include "partials/pagination.html" with page_obj=page_obj %}
 

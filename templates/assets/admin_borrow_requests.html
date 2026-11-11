@@ -53,13 +53,44 @@
     <input type="hidden" name="action" value="{% if viewing_archived %}restore_selected{% else %}archive_selected{% endif %}">
     <div id="selectedAdminBorrowInputs"></div>
     <span id="selectedAdminBorrowCount" class="small text-muted"></span>
-    <button type="submit" id="adminBorrowArchiveSelectedBtn" class="btn btn-sm btn-primary d-none" disabled
-            onclick="return confirm('{% if viewing_archived %}Restore selected borrow requests?{% else %}Archive selected eligible borrow requests?{% endif %}');">
+    <button type="submit"
+            id="adminBorrowArchiveSelectedBtn"
+            class="btn btn-sm btn-primary d-none"
+            disabled>
       <i class="bi {% if viewing_archived %}bi-arrow-counterclockwise{% else %}bi-archive{% endif %} me-1"></i>
       {% if viewing_archived %}Restore Selected{% else %}Archive Selected{% endif %}
     </button>
   </form>
   {% endif %}
+</div>
+
+
+<!-- Bootstrap confirmation modal for Archive/Restore Selected -->
+<div class="modal fade" id="adminBorrowArchiveConfirmModal" tabindex="-1"
+     aria-labelledby="adminBorrowArchiveConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-semibold" id="adminBorrowArchiveConfirmModalLabel">
+          {% if viewing_archived %}Confirm Restore{% else %}Confirm Archive{% endif %}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        {% if viewing_archived %}
+          Are you sure you want to restore the selected borrow requests?
+        {% else %}
+          Are you sure you want to archive the selected eligible borrow requests?
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmAdminBorrowArchiveAction">
+          {% if viewing_archived %}Yes, Restore{% else %}Yes, Archive{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 {% if borrow_requests %}
@@ -997,21 +1028,63 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   checkboxes.forEach(cb => cb.addEventListener('change', updateSelection));
 
-  if (form) form.addEventListener('submit', function (event) {
-    const selected = checkboxes.filter(cb => cb.checked);
-    if (!selected.length) {
-      event.preventDefault();
-      return;
-    }
+  const confirmModalElement = document.getElementById('adminBorrowArchiveConfirmModal');
+  const confirmActionButton = document.getElementById('confirmAdminBorrowArchiveAction');
+  let confirmModal = null;
+  let confirmed = false;
+
+  function addSelectedIds() {
+    if (!hiddenInputs) return 0;
+
     hiddenInputs.innerHTML = '';
-    selected.forEach(cb => {
+    const selected = checkboxes.filter(function (checkbox) {
+      return checkbox.checked;
+    });
+
+    selected.forEach(function (checkbox) {
       const input = document.createElement('input');
       input.type = 'hidden';
       input.name = 'borrow_request_ids';
-      input.value = cb.value;
+      input.value = checkbox.value;
       hiddenInputs.appendChild(input);
     });
-  });
+
+    return selected.length;
+  }
+
+  if (form) {
+    form.addEventListener('submit', function (event) {
+      const selectedCount = addSelectedIds();
+
+      if (selectedCount === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      if (confirmed) return;
+
+      event.preventDefault();
+
+      if (confirmModalElement && window.bootstrap && window.bootstrap.Modal) {
+        confirmModal = window.bootstrap.Modal.getOrCreateInstance(confirmModalElement);
+        confirmModal.show();
+      }
+    });
+  }
+
+  if (confirmActionButton && form) {
+    confirmActionButton.addEventListener('click', function () {
+      if (addSelectedIds() === 0) {
+        if (confirmModal) confirmModal.hide();
+        return;
+      }
+
+      confirmed = true;
+      if (confirmModal) confirmModal.hide();
+      form.submit();
+    });
+  }
+
   updateSelection();
 });
 </script>

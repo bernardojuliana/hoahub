@@ -62,16 +62,14 @@
         {% elif target_user.is_active %}
           <form method="post" action="{% url 'accounts:suspend_user' target_user.id %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-warning w-100"
-                    onclick="return confirm('Suspend {{ target_user.get_full_name|default:target_user.username }}\'s account?')">
+            <button type="submit" class="btn btn-warning w-100">
               <i class="bi bi-slash-circle me-1"></i>Suspend Account
             </button>
           </form>
         {% else %}
           <form method="post" action="{% url 'accounts:unsuspend_user' target_user.id %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-success w-100"
-                    onclick="return confirm('Reactivate {{ target_user.get_full_name|default:target_user.username }}\'s account?')">
+            <button type="submit" class="btn btn-success w-100">
               <i class="bi bi-check-circle me-1"></i>Activate Account
             </button>
           </form>
@@ -371,8 +369,7 @@
                               <i class="bi bi-check-lg me-1"></i>Approve
                             </button>
                           </form>
-                          <form method="post" action="{% url 'accounts:reject_property' property.id %}"
-                                onsubmit="return confirm('Reject this pending property? This removes the pending submission only.');">
+                          <form method="post" action="{% url 'accounts:reject_property' property.id %}">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-outline-danger btn-sm">
                               <i class="bi bi-x-lg me-1"></i>Reject
@@ -409,4 +406,102 @@
 
 </div>
 
+
+<!-- Reusable Bootstrap confirmation modal for all POST actions on this page -->
+<div class="modal fade" id="userDetailConfirmModal" tabindex="-1" aria-labelledby="userDetailConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="userDetailConfirmModalLabel">
+          <i class="bi bi-question-circle text-primary me-2"></i>Confirm Action
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="userDetailConfirmMessage">
+        Are you sure you want to continue?
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, go back</button>
+        <button type="button" class="btn btn-primary" id="userDetailConfirmProceed">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modalElement = document.getElementById('userDetailConfirmModal');
+  const messageElement = document.getElementById('userDetailConfirmMessage');
+  const proceedButton = document.getElementById('userDetailConfirmProceed');
+
+  if (!modalElement || !window.bootstrap || !bootstrap.Modal) return;
+
+  const confirmationModal = new bootstrap.Modal(modalElement);
+  let pendingForm = null;
+
+  function getConfirmation(form) {
+    const button = form.querySelector('button[type="submit"], input[type="submit"]');
+    const label = button ? (button.innerText || button.value || '').trim().replace(/\s+/g, ' ') : '';
+    const action = (form.getAttribute('action') || '').toLowerCase();
+
+    if (action.includes('suspend')) {
+      return { message: 'Are you sure you want to suspend this account?', label: 'Yes, suspend', danger: true };
+    }
+    if (action.includes('unsuspend')) {
+      return { message: 'Are you sure you want to reactivate this account?', label: 'Yes, activate', danger: false };
+    }
+    if (action.includes('reject_property') || label.toLowerCase().includes('reject')) {
+      return { message: 'Are you sure you want to reject this pending property? This removes the pending submission only.', label: 'Yes, reject', danger: true };
+    }
+    if (action.includes('approve_property') || label.toLowerCase().includes('approve')) {
+      return { message: 'Are you sure you want to approve this property?', label: 'Yes, approve', danger: false };
+    }
+    if (label.toLowerCase().includes('save date')) {
+      return { message: 'Are you sure you want to save this monthly dues effective date?', label: 'Yes, save', danger: false };
+    }
+    if (label.toLowerCase().includes('save classification')) {
+      return { message: 'Are you sure you want to save the classification changes?', label: 'Yes, save', danger: false };
+    }
+    if (label.toLowerCase().includes('save homeowner details')) {
+      return { message: 'Are you sure you want to save the landlord/homeowner details?', label: 'Yes, save', danger: false };
+    }
+    return { message: 'Are you sure you want to save these changes?', label: 'Yes, continue', danger: false };
+  }
+
+  document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (form.dataset.confirmed === 'true') {
+        form.dataset.confirmed = 'false';
+        return;
+      }
+
+      event.preventDefault();
+      pendingForm = form;
+      const confirmation = getConfirmation(form);
+      messageElement.textContent = confirmation.message;
+      proceedButton.textContent = confirmation.label;
+      proceedButton.classList.toggle('btn-danger', confirmation.danger);
+      proceedButton.classList.toggle('btn-primary', !confirmation.danger);
+      confirmationModal.show();
+    });
+  });
+
+  proceedButton.addEventListener('click', function () {
+    if (!pendingForm) return;
+    const formToSubmit = pendingForm;
+    pendingForm = null;
+    formToSubmit.dataset.confirmed = 'true';
+    confirmationModal.hide();
+    formToSubmit.requestSubmit();
+  });
+
+  modalElement.addEventListener('hidden.bs.modal', function () {
+    pendingForm = null;
+  });
+});
+</script>
+{% endblock %}
+

@@ -88,7 +88,9 @@
             <button type="submit" id="reschedule-submit" class="btn btn-primary">
               <i class="bi bi-send me-1"></i>Send Request
             </button>
-            <a href="{% url 'bookings:my_bookings' %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cancelRescheduleModal">
+              Cancel
+            </button>
           </div>
         </form>
       </div>
@@ -97,9 +99,80 @@
 
 </div>
 
+
+<!-- Bootstrap confirmation modal before submitting a reschedule request -->
+<div class="modal fade" id="submitRescheduleConfirmModal" tabindex="-1"
+     aria-labelledby="submitRescheduleConfirmModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="submitRescheduleConfirmModalLabel">
+          <i class="bi bi-calendar-check text-primary me-2"></i>Submit Reschedule Request?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Please confirm that you want to submit this new schedule for admin approval.
+        Your current booking will remain unchanged until the request is approved.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Review Details</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmitReschedule">Yes, Send Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel confirmation modal -->
+<div class="modal fade" id="cancelRescheduleModal" tabindex="-1" aria-labelledby="cancelRescheduleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="cancelRescheduleModalLabel">
+          <i class="bi bi-exclamation-circle text-warning me-2"></i>Cancel Reschedule Request?
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Are you sure you want to cancel? Any changes you entered will not be submitted.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, stay here</button>
+        <a href="{% url 'bookings:my_bookings' %}" class="btn btn-danger">Yes, cancel</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block extra_scripts %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const requestForm = document.querySelector('form[method="post"]');
+  const modalElement = document.getElementById('submitRescheduleConfirmModal');
+  const confirmButton = document.getElementById('confirmSubmitReschedule');
+
+  if (!requestForm || !modalElement || !confirmButton || !window.bootstrap || !window.bootstrap.Modal) return;
+
+  let confirmed = false;
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+
+  requestForm.addEventListener('submit', function (event) {
+    if (confirmed) return;
+    event.preventDefault();
+    modal.show();
+  });
+
+  confirmButton.addEventListener('click', function () {
+    confirmed = true;
+    modal.hide();
+    requestForm.submit();
+  });
+});
+</script>
+
 {{ blocked_date_ranges|json_script:"blocked-date-ranges" }}
 <script>
 (function () {

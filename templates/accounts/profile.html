@@ -273,7 +273,6 @@ body.dark #pwd-strength-wrap {
           <div class="mb-3">
             <label class="form-label fw-semibold">Lot Size (sqm)</label>
             {{ form.lot_size_sqm }}
-            <div class="form-text">Used by admin when computing monthly dues by lot size.</div>
             {% if form.lot_size_sqm.errors %}<div class="text-danger small mt-1">{{ form.lot_size_sqm.errors.0 }}</div>{% endif %}
           </div>
 

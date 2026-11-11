@@ -112,15 +112,12 @@
 
           <div class="d-flex gap-2">
           <button type="submit"
-            class="btn btn-primary"
-            onclick="return confirm('Are you sure you want to submit changes?')">
+            class="btn btn-primary">
             <i class="bi bi-check-lg me-1"></i>Save Asset
           </button>
-            <a href="{% url 'assets:admin_asset_list' %}"
-              class="btn btn-outline-secondary"
-              onclick="return confirm('Are you sure you want to cancel? Any information you entered will not be submitted.')">
-                Cancel
-            </a>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+              Cancel
+            </button>
           </div>
 
         </form>
