@@ -10,6 +10,7 @@ WHAT IT DOES:
 """
 
 import csv
+from collections import defaultdict
 import json
 import re
 
@@ -1238,7 +1239,6 @@ def reports_home(request):
 @admin_required
 def export_payments_csv(request):
     from decimal import Decimal
-    from django.conf import settings
 
     month = request.GET.get('month', '')
     year = request.GET.get('year', '')
@@ -1273,8 +1273,15 @@ def export_payments_csv(request):
         'Refund Remarks',
     ])
 
-    # Load recorded deposit returns/refunds once, then match them to the
-    # original payment using the description saved on its Due record.
+    # ------------------------------------------------------------------
+    # Load every refund record up front, in a fixed number of queries.
+    # Previously each payment row ran its own queries and, for PayMongo
+    # refunds, a live PayMongo API call. With enough rows that exceeded the
+    # server's request timeout. Rows are now matched against these
+    # in-memory lookups instead.
+    # ------------------------------------------------------------------
+
+    # Asset deposit returns, keyed by BorrowRequest id.
     asset_refunds = {
         br.id: br
         for br in BorrowRequest.objects.select_related('asset', 'member').filter(
@@ -1284,6 +1291,7 @@ def export_payments_csv(request):
         )
     }
 
+    # Facility deposit returns, keyed by (member, amenity, date, time).
     booking_refunds = {}
     for booking in Booking.objects.select_related('amenity', 'member').filter(
         deposit_status__in=['RETURNED', 'REFUNDED'],
@@ -1302,7 +1310,24 @@ def export_payments_csv(request):
         )
         booking_refunds[key] = booking
 
-    refund_cache = {}
+    # Same bookings grouped by (member, amenity, date) for the fallback
+    # match when a payment description omits the time.
+    booking_refunds_by_slot = defaultdict(list)
+    for key, booking in booking_refunds.items():
+        booking_refunds_by_slot[key[:3]].append(booking)
+
+    # Admin-recorded Other HOA Fee refunds (pending or completed).
+    additional_by_payment = defaultdict(list)
+    additional_by_due = defaultdict(list)
+    for item in AdditionalFeeRefund.objects.filter(
+        status__in=[
+            AdditionalFeeRefund.Status.PENDING,
+            AdditionalFeeRefund.Status.REFUNDED,
+        ]
+    ).order_by('created_at', 'id'):
+        if item.payment_id is not None:
+            additional_by_payment[item.payment_id].append(item)
+        additional_by_due[item.due_id].append(item)
 
     def get_refund_details(member_id, description, paid_amount, due=None, payment_record=None):
         """Return refund metadata for recorded deposit and Other HOA Fee refunds."""
@@ -1313,79 +1338,69 @@ def export_payments_csv(request):
         refund_remarks = ''
         refund_amount = Decimal('0.00')
 
-        # Other HOA Fee refunds are recorded in AdditionalFeeRefund and linked
-        # to the original Payment. Use only completed refunds for this exact
-        # payment so a refund is not accidentally applied to another payment
-        # for the same Due.
-        additional_refunds = []
-        pending_additional = []
-        if payment_record is not None or due is not None:
-            additional_qs = AdditionalFeeRefund.objects.filter(
-                status__in=[
-                    AdditionalFeeRefund.Status.PENDING,
-                    AdditionalFeeRefund.Status.REFUNDED,
-                ]
+        # Other HOA Fee refunds are linked to the original Payment. Cash rows
+        # match the exact payment; PayMongo rows match by due. Only pending or
+        # completed refunds are considered.
+        if payment_record is not None:
+            all_additional = additional_by_payment.get(payment_record.pk, [])
+        elif due is not None:
+            all_additional = additional_by_due.get(due.pk, [])
+        else:
+            all_additional = []
+
+        additional_refunds = [
+            item for item in all_additional
+            if item.status == AdditionalFeeRefund.Status.REFUNDED
+        ]
+        pending_additional = [
+            item for item in all_additional
+            if item.status == AdditionalFeeRefund.Status.PENDING
+        ]
+
+        if pending_additional and not additional_refunds:
+            # Requested but not yet confirmed (e.g. waiting for PayMongo).
+            refund_status = 'Pending'
+            refund_method = ', '.join(dict.fromkeys(
+                item.get_method_display() for item in pending_additional
+                if item.method
+            ))
+            refund_reference = ', '.join(
+                item.reference or item.paymongo_refund_id or ''
+                for item in pending_additional
+                if item.reference or item.paymongo_refund_id
             )
-            if payment_record is not None:
-                # Cash rows: match the exact payment.
-                additional_qs = additional_qs.filter(payment_id=payment_record.pk)
-            else:
-                # PayMongo rows have no Payment object here: match by due.
-                additional_qs = additional_qs.filter(due_id=due.pk)
-            all_additional = list(additional_qs.order_by('created_at', 'id'))
-            additional_refunds = [
-                item for item in all_additional
-                if item.status == AdditionalFeeRefund.Status.REFUNDED
-            ]
-            pending_additional = [
-                item for item in all_additional
-                if item.status == AdditionalFeeRefund.Status.PENDING
-            ]
+            refund_remarks = ' | '.join(
+                item.remarks for item in pending_additional if item.remarks
+            )
 
-            if pending_additional and not additional_refunds:
-                # Requested but not yet confirmed (e.g. waiting for PayMongo).
-                refund_status = 'Pending'
-                refund_method = ', '.join(dict.fromkeys(
-                    item.get_method_display() for item in pending_additional
-                    if item.method
-                ))
-                refund_reference = ', '.join(
-                    item.reference or item.paymongo_refund_id or ''
-                    for item in pending_additional
-                    if item.reference or item.paymongo_refund_id
-                )
-                refund_remarks = ' | '.join(
-                    item.remarks for item in pending_additional if item.remarks
-                )
-
-            if additional_refunds:
-                refund_amount = sum(
-                    (Decimal(str(item.amount or 0)) for item in additional_refunds),
-                    Decimal('0.00'),
-                )
-                refund_status = 'Refunded'
-                # Keep all recorded methods/references/remarks visible if there
-                # are multiple completed refund records.
-                refund_method = ', '.join(dict.fromkeys(
-                    item.get_method_display() for item in additional_refunds
-                    if item.method
-                ))
-                refund_reference = ', '.join(
-                    item.reference or item.paymongo_refund_id or ''
-                    for item in additional_refunds
-                    if item.reference or item.paymongo_refund_id
-                )
-                latest_refund = max(
-                    additional_refunds,
-                    key=lambda item: item.refunded_at or item.created_at,
-                )
-                refund_date = (
-                    (latest_refund.refunded_at or latest_refund.created_at).strftime('%Y-%m-%d')
-                    if (latest_refund.refunded_at or latest_refund.created_at) else ''
-                )
-                refund_remarks = ' | '.join(
-                    item.remarks for item in additional_refunds if item.remarks
-                )
+        if additional_refunds:
+            refund_amount = sum(
+                (Decimal(str(item.amount or 0)) for item in additional_refunds),
+                Decimal('0.00'),
+            )
+            refund_status = 'Refunded'
+            # Keep all recorded methods/references/remarks visible if there
+            # are multiple completed refund records.
+            refund_method = ', '.join(dict.fromkeys(
+                item.get_method_display() for item in additional_refunds
+                if item.method
+            ))
+            refund_reference = ', '.join(
+                item.reference or item.paymongo_refund_id or ''
+                for item in additional_refunds
+                if item.reference or item.paymongo_refund_id
+            )
+            latest_refund = max(
+                additional_refunds,
+                key=lambda item: item.refunded_at or item.created_at,
+            )
+            refund_date = (
+                (latest_refund.refunded_at or latest_refund.created_at).strftime('%Y-%m-%d')
+                if (latest_refund.refunded_at or latest_refund.created_at) else ''
+            )
+            refund_remarks = ' | '.join(
+                item.remarks for item in additional_refunds if item.remarks
+            )
 
         description = description or ''
         asset_match = re.search(r'Borrow Request #(\d+)', description)
@@ -1418,14 +1433,12 @@ def export_payments_csv(request):
                 booking = booking_refunds.get(key)
 
                 # If the payment description omits the time, match only if
-                # one returned booking exists for that member/facility/date.
+                # exactly one returned booking exists for that
+                # member/facility/date.
                 if not booking and not booking_time:
-                    matches = [
-                        item for refund_key, item in booking_refunds.items()
-                        if refund_key[0] == member_id
-                        and refund_key[1] == amenity_name
-                        and refund_key[2] == booking_date
-                    ]
+                    matches = booking_refunds_by_slot.get(
+                        (member_id, amenity_name, booking_date), []
+                    )
                     if len(matches) == 1:
                         booking = matches[0]
 
@@ -1444,32 +1457,6 @@ def export_payments_csv(request):
                         # For recorded full cash returns, use the configured
                         # deposit amount when no explicit actual amount exists.
                         refund_amount = booking.amenity.security_deposit or Decimal('0.00')
-
-        # If a PayMongo refund reference is recorded, use the actual amount
-        # from PayMongo (API amounts are in centavos). If unavailable, keep
-        # the amount recorded locally rather than inventing another value.
-        if refund_status == 'Refunded' and refund_reference and refund_method.lower() in ('paymongo', 'paymongo refund'):
-            if refund_reference not in refund_cache:
-                try:
-                    import requests
-                    refund_response = requests.get(
-                        f"https://api.paymongo.com/v1/refunds/{refund_reference}",
-                        auth=(settings.PAYMONGO_SECRET_KEY, ''),
-                        timeout=15,
-                    )
-                    if refund_response.status_code < 400:
-                        attributes = refund_response.json().get('data', {}).get('attributes', {})
-                        actual_amount = attributes.get('amount')
-                        refund_cache[refund_reference] = (
-                            Decimal(str(actual_amount)) / Decimal('100')
-                            if actual_amount is not None else None
-                        )
-                    else:
-                        refund_cache[refund_reference] = None
-                except Exception:
-                    refund_cache[refund_reference] = None
-            if refund_cache[refund_reference] is not None:
-                refund_amount = refund_cache[refund_reference]
 
         refund_amount = max(Decimal(str(refund_amount or 0)), Decimal('0.00'))
         paid_amount = Decimal(str(paid_amount or 0))
