@@ -1254,23 +1254,26 @@ def export_payments_csv(request):
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     writer = csv.writer(response)
 
-    writer.writerow([
-        'Member',
-        'Payment Source',
-        'Due Type',
-        'Description',
-        'Amount Due',
-        'Paid',
-        'Refund',
-        'Net Paid',
-        'Reference #',
-        'Status',
-        'Date Paid',
-        'Refund Status',
-        'Refund Method',
-        'Refund Reference',
-        'Refund Date',
-    ])
+    # (header, index into the row built below). Keeping header and value
+    # together means the two can never drift apart.
+    report_columns = [
+        ('Member', 0),
+        ('Payment Source', 1),
+        ('Due Type', 2),
+        ('Description', 3),
+        ('Date Paid', 10),
+        ('Reference #', 8),
+        ('Amount Due', 4),
+        ('Paid', 5),
+        ('Refund', 6),
+        ('Net Paid', 7),
+        ('Status', 9),
+        ('Refund Status', 11),
+        ('Refund Method', 12),
+        ('Refund Reference', 13),
+        ('Refund Date', 14),
+    ]
+    writer.writerow([header for header, _ in report_columns])
 
     # ------------------------------------------------------------------
     # Load every refund record up front, in a fixed number of queries.
@@ -1564,7 +1567,7 @@ def export_payments_csv(request):
     # Combine PayMongo and Cash records, newest payment first.
     report_rows.sort(key=lambda item: (item[0] is not None, item[0]), reverse=True)
     for _, row in report_rows:
-        writer.writerow(row)
+        writer.writerow([row[index] for _, index in report_columns])
 
     return response
 
