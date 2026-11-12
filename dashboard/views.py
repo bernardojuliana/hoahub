@@ -1270,7 +1270,6 @@ def export_payments_csv(request):
         'Refund Method',
         'Refund Reference',
         'Refund Date',
-        'Refund Remarks',
     ])
 
     # ------------------------------------------------------------------
@@ -1514,7 +1513,6 @@ def export_payments_csv(request):
                 refund['method'],
                 refund['reference'],
                 refund['date'],
-                refund['remarks'],
             ],
         ))
 
@@ -1560,7 +1558,6 @@ def export_payments_csv(request):
                 refund['method'],
                 refund['reference'],
                 refund['date'],
-                refund['remarks'],
             ],
         ))
 
