@@ -13,7 +13,7 @@
         </h3>
 
         <p class="text-muted small mb-0">
-            View PayMongo payment records and manage eligible deposit refunds
+            View payment records and manage eligible deposit refunds
         </p>
     </div>
 
@@ -293,9 +293,9 @@
                         <td class="small">
                             {% if payment.refund_record %}
                                 <div class="mb-1">
-                                    {% if payment.refund_record.status == 'REFUNDED' %}
+                                    {% if payment.refund_record.status_code == 'REFUNDED' %}
                                         <span class="badge bg-success">{{ payment.refund_status_display|default:"Refunded" }}</span>
-                                    {% elif payment.refund_record.status == 'PENDING' %}
+                                    {% elif payment.refund_record.status_code == 'PENDING' %}
                                         <span class="badge bg-warning text-dark">{{ payment.refund_status_display|default:"Pending" }}</span>
                                     {% else %}
                                         <span class="badge bg-secondary">{{ payment.refund_status_display|default:payment.refund_record.status }}</span>

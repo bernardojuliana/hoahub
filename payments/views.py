@@ -27,6 +27,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.db import models, transaction
 import json
+from collections import defaultdict
 import hmac
 import hashlib
 import logging
@@ -2265,6 +2266,142 @@ def admin_due_delete(request, due_id):
     return admin_due_archive(request, due_id)
 
 
+BORROW_DESCRIPTION_RE = re.compile(r"Borrow Request #(\d+)$")
+FACILITY_DESCRIPTION_RE = re.compile(
+    r"^Facility booking: (.+?) on (\d{4}-\d{2}-\d{2}) \((.+?)\)$"
+)
+
+
+def _refund_eligible_payments(candidates):
+    """
+    Return the candidate payments that still have a refund to pay out.
+
+    Uses a fixed number of queries (one per deposit type) instead of several
+    per payment, so the To Refund tab does not time out as history grows.
+    """
+    payments_by_id = {p.id: p for p in candidates}
+    eligible = {}  # payment.id -> (refund_type, refund_amount)
+
+    fee_candidates = []
+    borrow_links = {}   # payment.id -> borrow request id
+    booking_links = {}  # payment.id -> (amenity name, booking date, time range)
+
+    for payment in candidates:
+        due = payment.due
+        if not due:
+            continue
+
+        if due.is_additional_fee and due.is_refundable:
+            if due.is_paid and payment.status == PaymentStatus.VERIFIED:
+                fee_candidates.append(payment)
+            continue
+
+        description = (due.description or "").strip()
+        if not description:
+            continue
+
+        borrow_match = BORROW_DESCRIPTION_RE.search(description)
+        if borrow_match:
+            borrow_links[payment.id] = int(borrow_match.group(1))
+            continue
+
+        booking_match = FACILITY_DESCRIPTION_RE.match(description)
+        if booking_match:
+            booking_links[payment.id] = booking_match.groups()
+
+    # 1) Other HOA fees: one query for every blocked due.
+    if fee_candidates:
+        blocked_due_ids = set(
+            AdditionalFeeRefund.objects
+            .filter(
+                due_id__in={p.due_id for p in fee_candidates},
+                status__in=[
+                    AdditionalFeeRefund.Status.PENDING,
+                    AdditionalFeeRefund.Status.REFUNDED,
+                ],
+            )
+            .values_list("due_id", flat=True)
+        )
+        for payment in fee_candidates:
+            if payment.due_id not in blocked_due_ids:
+                eligible[payment.id] = (
+                    "Other HOA Fee Refund",
+                    Decimal(str(payment.due.amount or payment.amount_paid or 0)),
+                )
+
+    # 2) Asset security deposits: one query for all linked borrow requests.
+    if borrow_links:
+        borrow_requests = BorrowRequest.objects.filter(
+            id__in=set(borrow_links.values()),
+            fee_type="SECURITY_DEPOSIT",
+            fee_status=FeeStatus.PAID,
+            status="RETURNED",
+        )
+        borrow_by_key = {(br.id, br.member_id): br for br in borrow_requests}
+
+        for payment_id, borrow_id in borrow_links.items():
+            payment = payments_by_id[payment_id]
+            borrow_request = borrow_by_key.get((borrow_id, payment.member_id))
+            if (
+                borrow_request
+                and not borrow_request.deposit_return_reference
+                and not hasattr(borrow_request, "damage_report")
+            ):
+                eligible[payment_id] = (
+                    "Asset Security Deposit",
+                    Decimal(str(borrow_request.fee_amount or 0)),
+                )
+
+    # 3) Facility deposits: one query for all related bookings.
+    if booking_links:
+        bookings = (
+            Booking.objects
+            .filter(
+                member_id__in={payments_by_id[pid].member_id for pid in booking_links},
+                amenity__name__in={v[0] for v in booking_links.values()},
+                booking_date__in={v[1] for v in booking_links.values()},
+                status__in=[BookingStatus.APPROVED, BookingStatus.CANCELLED],
+            )
+            .select_related("amenity")
+            .order_by("-id")
+        )
+        bookings_by_key = defaultdict(list)
+        for booking in bookings:
+            key = (booking.member_id, booking.amenity.name, booking.booking_date.isoformat())
+            bookings_by_key[key].append(booking)
+
+        for payment_id, (amenity_name, booking_date, booking_time) in booking_links.items():
+            payment = payments_by_id[payment_id]
+            wanted_time = re.sub(r"\s+", " ", booking_time.strip())
+            key = (payment.member_id, amenity_name, booking_date)
+            for booking in bookings_by_key.get(key, []):
+                if booking.deposit_return_reference:
+                    continue
+                booking_time_text = re.sub(r"\s+", " ", booking.time_range_display().strip())
+                if booking_time_text != wanted_time:
+                    continue
+                refund_amount = get_booking_refund_target(booking)
+                if refund_amount > Decimal("0.00"):
+                    eligible[payment_id] = ("Facility Booking Refund", refund_amount)
+                    break
+
+    # Keep the original ordering and set the same display fields as before.
+    results = []
+    for payment in candidates:
+        if payment.id not in eligible:
+            continue
+        refund_type, refund_amount = eligible[payment.id]
+        payment.can_refund = True
+        payment.refund_type = refund_type
+        payment.refund_amount = refund_amount
+        payment.refund_record = None
+        payment.refund_status_display = None
+        payment.refund_method_display = None
+        payment.is_cash_refund = str(payment.payment_method or "").strip().upper() == "CASH"
+        results.append(payment)
+    return results
+
+
 @admin_required
 def admin_payments_list(request):
     """Admin views active/archived payment submissions, including a To Refund filter."""
@@ -2387,40 +2524,27 @@ def admin_payments_list(request):
                         return
 
     if status_filter == 'TO_REFUND':
-        # Only inspect payment rows that can possibly be refundable.
-        # The previous implementation evaluated every historical payment and
-        # ran several refund-related queries for each row. That becomes very
-        # expensive on production databases and can exceed Render's worker
-        # timeout. Keep the eligibility checks in attach_refund_details(),
-        # but narrow the candidate set before evaluating it.
-        from django.db.models import Q
-
-        refund_candidates = payments_qs.filter(
-            Q(
-                due__is_additional_fee=True,
-                due__is_refundable=True,
-                due__is_paid=True,
-                status=PaymentStatus.VERIFIED,
-            )
-            | Q(due__description__contains='Borrow Request #')
-            | Q(due__description__startswith='Facility booking:')
-        ).distinct()
-
-        refundable_payments = []
-        # Iterate in chunks so Django does not cache the entire candidate
-        # queryset in addition to the final list needed by the paginator.
-        for payment in refund_candidates.iterator(chunk_size=200):
-            attach_refund_details(payment)
-            if payment.can_refund:
-                refundable_payments.append(payment)
-
-        paginator = Paginator(refundable_payments, 10)
+        # Narrow to payments that could possibly be refundable, then let the
+        # bulk helper decide eligibility without per-row queries.
+        refund_candidates = list(
+            payments_qs.filter(
+                models.Q(
+                    due__is_additional_fee=True,
+                    due__is_refundable=True,
+                    due__is_paid=True,
+                    status=PaymentStatus.VERIFIED,
+                )
+                | models.Q(due__description__contains='Borrow Request #')
+                | models.Q(due__description__startswith='Facility booking:')
+            ).distinct()
+        )
+        paginator = Paginator(_refund_eligible_payments(refund_candidates), 10)
     else:
         paginator = Paginator(payments_qs, 10)
 
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    # Attach refund details to the visible page for the regular tabs.
+    # Per-row refund details are only needed for the visible page of regular tabs.
     if status_filter != 'TO_REFUND':
         for payment in page_obj:
             attach_refund_details(payment)
