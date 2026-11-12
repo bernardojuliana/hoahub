@@ -2387,14 +2387,33 @@ def admin_payments_list(request):
                         return
 
     if status_filter == 'TO_REFUND':
-        # Filter before pagination so eligible deposits appear even when they
-        # are not on the first page of payment history.
-        eligible_payments = list(payments_qs)
+        # Only inspect payment rows that can possibly be refundable.
+        # The previous implementation evaluated every historical payment and
+        # ran several refund-related queries for each row. That becomes very
+        # expensive on production databases and can exceed Render's worker
+        # timeout. Keep the eligibility checks in attach_refund_details(),
+        # but narrow the candidate set before evaluating it.
+        from django.db.models import Q
+
+        refund_candidates = payments_qs.filter(
+            Q(
+                due__is_additional_fee=True,
+                due__is_refundable=True,
+                due__is_paid=True,
+                status=PaymentStatus.VERIFIED,
+            )
+            | Q(due__description__contains='Borrow Request #')
+            | Q(due__description__startswith='Facility booking:')
+        ).distinct()
+
         refundable_payments = []
-        for payment in eligible_payments:
+        # Iterate in chunks so Django does not cache the entire candidate
+        # queryset in addition to the final list needed by the paginator.
+        for payment in refund_candidates.iterator(chunk_size=200):
             attach_refund_details(payment)
             if payment.can_refund:
                 refundable_payments.append(payment)
+
         paginator = Paginator(refundable_payments, 10)
     else:
         paginator = Paginator(payments_qs, 10)
