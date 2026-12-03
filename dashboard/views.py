@@ -558,53 +558,44 @@ def dashboard_home(request):
         )
         
         # ----------------------------------------------------
-        # COMPLAINT ANALYTICS — DATABASE AGGREGATION
+        # COMPLAINT ANALYTICS — AGGREGATED, PRIVACY-SAFE DATA
         # ----------------------------------------------------
-
-        complaint_ranking_rows = list(
-            Complaint.objects
-            .values(
-                'submitted_by_id',
-                'submitted_by__first_name',
-                'submitted_by__last_name',
-                'submitted_by__username',
-            )
-            .annotate(total=Count('id'))
-            .order_by('-total', 'submitted_by__username')[:5]
-        )
 
         total_complaints = Complaint.objects.count()
 
-        complaint_ranking = []
-        complaint_chart_labels = []
-        complaint_chart_data = []
-
-        for row in complaint_ranking_rows:
-            full_name = (
-                f"{row['submitted_by__first_name'] or ''} "
-                f"{row['submitted_by__last_name'] or ''}"
-            ).strip()
-
-            name = full_name or row['submitted_by__username'] or 'Unknown User'
-            count = row['total']
-
-            complaint_ranking.append({
-                'name': name,
-                'count': count,
-            })
-
-            complaint_chart_labels.append(name)
-            complaint_chart_data.append(count)
-
-        top_five_total = sum(
-            item['count'] for item in complaint_ranking
+        category_totals = {
+            row['category']: row['total']
+            for row in Complaint.objects.values('category').annotate(
+                total=Count('id')
+            )
+        }
+        category_choices = dict(Complaint._meta.get_field('category').choices)
+        sorted_categories = sorted(
+            category_choices.items(),
+            key=lambda item: category_totals.get(item[0], 0),
+            reverse=True,
         )
+        complaint_category_labels = [label for value, label in sorted_categories]
+        complaint_category_data = [
+            category_totals.get(value, 0)
+            for value, label in sorted_categories
+        ]
 
-        others_count = max(0, total_complaints - top_five_total)
+        complaint_status_labels = []
+        complaint_status_data = []
+        for status_value, status_label in ComplaintStatus.choices:
+            complaint_status_labels.append(status_label)
+            complaint_status_data.append(
+                Complaint.objects.filter(status=status_value).count()
+            )
 
-        if others_count > 0:
-            complaint_chart_labels.append('Others')
-            complaint_chart_data.append(others_count)
+        # Count distinct residents with at least three complaints; never expose names.
+        residents_with_3_plus_complaints = (
+            Complaint.objects.values('submitted_by_id')
+            .annotate(total=Count('id'))
+            .filter(total__gte=3)
+            .count()
+        )
 
         
         # Fixed number of queries regardless of how many payments exist.
@@ -864,9 +855,11 @@ def dashboard_home(request):
                     open_complaints,
                 
                 
-                'complaint_ranking': complaint_ranking,
-                'complaint_chart_labels': json.dumps(complaint_chart_labels),
-                'complaint_chart_data': json.dumps(complaint_chart_data),
+                'complaint_category_labels': json.dumps(complaint_category_labels),
+                'complaint_category_data': json.dumps(complaint_category_data),
+                'complaint_status_labels': json.dumps(complaint_status_labels),
+                'complaint_status_data': json.dumps(complaint_status_data),
+                'residents_with_3_plus_complaints': residents_with_3_plus_complaints,
                 'total_complaints': total_complaints,
 
 
