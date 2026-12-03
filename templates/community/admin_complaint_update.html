@@ -1,33 +1,34 @@
 {% extends "base.html" %}
 
-{% block title %}Update Complaint{% endblock %}
+{% block title %}Update Entry{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-md-7">
 
-    
     <div class="card border-0 shadow-sm">
       <div class="card-body p-4">
 
         <h5 class="fw-bold mb-1">
-          <i class="bi bi-pencil me-2 text-primary"></i>Update Complaint
+          <i class="bi bi-pencil me-2 text-primary"></i>
+          {% if complaint.kind == 'REQUEST' %}Update Service Request{% else %}Update Complaint{% endif %}
         </h5>
 
-        <!-- Complaint Summary -->
+        <!-- Summary -->
         <div class="alert alert-light border mb-4">
           <div class="fw-semibold mb-1">{{ complaint.subject }}</div>
           <div class="text-muted small mb-1">
             From: {{ complaint.submitted_by.get_full_name|default:complaint.submitted_by.username }}
             &mdash; {{ complaint.date_submitted|date:"M d, Y" }}
           </div>
+          {% if complaint.kind == 'COMPLAINT' and complaint.category %}
           <div class="text-muted small mb-1">
             Category: {{ complaint.get_category_display }}
           </div>
+          {% endif %}
           <p class="small mb-0">{{ complaint.description }}</p>
         </div>
 
-        <!-- IMPORTANT: {% csrf_token %} required -->
         <form method="post">
           {% csrf_token %}
 
@@ -46,7 +47,7 @@
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-check-lg me-1"></i>Save Update
             </button>
-            <a href="{% url 'community:admin_complaints_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            <a href="{% url 'community:admin_complaints_list' %}?kind={{ complaint.kind }}" class="btn btn-outline-secondary">Cancel</a>
           </div>
         </form>
 

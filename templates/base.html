@@ -1318,6 +1318,7 @@
           <ul class="nav flex-column gap-1 mb-1">
             <li><a href="{{ url_member_ann }}" class="nav-link {% if request.path == url_member_ann %}active{% endif %}"><i class="bi bi-megaphone"></i> Announcements</a></li>
             <li><a href="{{ url_member_complaints }}" class="nav-link {% if request.path == url_member_complaints %}active{% endif %}"><i class="bi bi-chat-left-text"></i> My Complaints</a></li>
+            <li><a href="{% url 'community:my_requests' %}" class="nav-link {% if request.path == url_member_requests %}active{% endif %}"><i class="bi bi-tools"></i> My Service Requests</a></li>
           </ul>
           <div class="sidebar-section-label">Finance</div>
           

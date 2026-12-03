@@ -1,117 +1,69 @@
 {% extends "base.html" %}
 
-{% block title %}My Complaints & Requests{% endblock %}
+{% block title %}My Complaints{% endblock %}
 
 {% block content %}
 <style>
-  /* Keep the complaint form scrollable when browser zoom makes the modal taller. */
-  #complaintModal .modal-dialog {
-    max-height: calc(100vh - 1rem);
-  }
-
-  #complaintModal .modal-content {
-    max-height: calc(100vh - 1rem);
-  }
-
-  #complaintModal .complaint-modal-body {
+  .entry-modal .modal-dialog  { max-height: calc(100vh - 1rem); }
+  .entry-modal .modal-content { max-height: calc(100vh - 1rem); }
+  .entry-modal .entry-modal-body {
     overflow-y: auto;
     min-height: 0;
     max-height: calc(100vh - 12rem);
   }
 
   @media (max-height: 600px) {
-    #complaintModal .modal-dialog {
-      margin-top: .5rem;
-      margin-bottom: .5rem;
-    }
-
-    #complaintModal .complaint-modal-body {
-      max-height: calc(100vh - 9rem);
-    }
+    .entry-modal .modal-dialog { margin-top: .5rem; margin-bottom: .5rem; }
+    .entry-modal .entry-modal-body { max-height: calc(100vh - 9rem); }
   }
 </style>
+
 <div class="d-flex justify-content-between align-items-center mb-4">
-  <h3 class="fw-bold mb-0">
-    <i class="bi bi-chat-left-text me-2 text-primary"></i>My Complaints & Requests
-  </h3>
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-exclamation-circle me-2 text-primary"></i>My Complaints
+    </h3>
+    <p class="text-muted small mb-0">Report an issue to the HOA.</p>
+  </div>
   <button type="button" class="btn btn-primary btn-sm"
           data-bs-toggle="modal" data-bs-target="#complaintModal">
-    <i class="bi bi-plus me-1"></i>Submit New
+    <i class="bi bi-plus me-1"></i>Submit Complaint
   </button>
 </div>
 
+{% include "partials/entry_list.html" with items=page_obj show_category=True empty_text="No complaints yet" %}
 
-
-{% if complaints %}
-<div class="row g-3">
-  {% for complaint in complaints %}
-  <div class="col-12">
-    <div class="card border-0 shadow-sm">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <h6 class="fw-bold mb-1">{{ complaint.subject }}</h6>
-            <div class="text-muted small mb-2">
-              <span class="badge bg-secondary me-2">{{ complaint.get_category_display }}</span>
-              <i class="bi bi-clock me-1"></i>{{ complaint.date_submitted|date:"M d, Y" }}
-            </div>
-            <p class="text-muted small mb-0">{{ complaint.description|truncatechars:120 }}</p>
-          </div>
-          <div class="ms-3 text-end flex-shrink-0">
-            {% if complaint.status == 'RECEIVED' %}
-              <span class="badge bg-info">Received</span>
-            {% elif complaint.status == 'IN_PROGRESS' %}
-              <span class="badge bg-warning text-dark">In Progress</span>
-            {% else %}
-              <span class="badge bg-success">Resolved</span>
-            {% endif %}
-          </div>
-        </div>
-        {% if complaint.admin_notes %}
-        <div class="alert alert-light border mt-3 mb-0 small">
-          <strong><i class="bi bi-person-gear me-1"></i>Admin Note:</strong>
-          {{ complaint.admin_notes }}
-        </div>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  {% endfor %}
-</div>
-{% else %}
-<div class="card border-0 shadow-sm">
-  <div class="card-body text-center py-5">
-    <i class="bi bi-chat-left-text text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No complaints or requests yet</h5>
-    <p class="text-muted">Submit a complaint or service request to the HOA.</p>
-    <button type="button" class="btn btn-primary"
-            data-bs-toggle="modal" data-bs-target="#complaintModal">Submit Now</button>
-  </div>
-</div>
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
 {% endif %}
 
-{% include "partials/pagination.html" with page_obj=page_obj %}
-
-<!-- Complaint form is embedded in a modal; standalone complaint_form.html remains separate. -->
-<div class="modal fade" id="complaintModal" tabindex="-1"
+<!-- Complaint modal -->
+<div class="modal fade entry-modal" id="complaintModal" tabindex="-1"
      aria-labelledby="complaintModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
         <div>
           <h5 class="modal-title fw-bold" id="complaintModalLabel">
-            <i class="bi bi-chat-left-text me-2 text-primary"></i>Submit a Complaint or Request
+            <i class="bi bi-exclamation-circle me-2 text-primary"></i>Submit a Complaint
           </h5>
-          <p class="text-muted small mb-0 mt-1">
-            Use this form to report an issue or submit a service request to the HOA.
-          </p>
+          <p class="text-muted small mb-0 mt-1">Report an issue to the HOA.</p>
         </div>
       </div>
 
       <form id="complaintForm" method="post" action="{% url 'community:complaint_submit' %}">
         {% csrf_token %}
-        <input type="hidden" name="from_modal" value="1">
-        <div class="modal-body complaint-modal-body">
+        <div class="modal-body entry-modal-body">
           <div class="mb-3">
             <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">
               Category <span class="text-danger">*</span>
@@ -138,8 +90,8 @@
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" id="openComplaintCancelConfirm">Cancel</button>
-          <button type="button" class="btn btn-primary" id="openComplaintSubmitConfirm">
+          <button type="button" class="btn btn-outline-secondary" id="openCancelConfirm">Cancel</button>
+          <button type="button" class="btn btn-primary" id="openSubmitConfirm">
             <i class="bi bi-send me-1"></i>Submit Complaint
           </button>
         </div>
@@ -148,13 +100,12 @@
   </div>
 </div>
 
-<!-- Confirm leaving the form without saving -->
-<div class="modal fade" id="confirmComplaintCancelModal" tabindex="-1"
-     aria-labelledby="confirmComplaintCancelModalLabel" aria-hidden="true">
+<!-- Confirm discard -->
+<div class="modal fade" id="confirmCancelModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="confirmComplaintCancelModalLabel">
+        <h5 class="modal-title fw-bold">
           <i class="bi bi-exclamation-triangle text-warning me-2"></i>Discard Changes?
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -162,24 +113,23 @@
       <div class="modal-body">Are you sure you want to cancel? <strong>All changes will be lost</strong> if you leave this form.</div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep Editing</button>
-        <button type="button" class="btn btn-danger" id="confirmComplaintCancel"><i class="bi bi-trash me-1"></i>Discard Changes</button>
+        <button type="button" class="btn btn-danger" id="confirmCancelButton"><i class="bi bi-trash me-1"></i>Discard Changes</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Separate confirmation modal -->
-<div class="modal fade" id="confirmSubmitModal" tabindex="-1"
-     aria-labelledby="confirmSubmitModalLabel" aria-hidden="true">
+<!-- Confirm submit -->
+<div class="modal fade" id="confirmSubmitModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="confirmSubmitModalLabel">
+        <h5 class="modal-title fw-bold">
           <i class="bi bi-question-circle text-primary me-2"></i>Confirm Submission
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">Are you sure you want to submit this complaint or request?</div>
+      <div class="modal-body">Are you sure you want to submit this complaint?</div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-primary" id="confirmSubmitButton">
@@ -192,50 +142,49 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const form = document.getElementById('complaintForm');
-  const confirmButton = document.getElementById('confirmSubmitButton');
-  const confirmModalElement = document.getElementById('confirmSubmitModal');
-  const complaintModalElement = document.getElementById('complaintModal');
-  const openSubmitConfirm = document.getElementById('openComplaintSubmitConfirm');
-  const openCancelConfirm = document.getElementById('openComplaintCancelConfirm');
-  const cancelConfirmModalElement = document.getElementById('confirmComplaintCancelModal');
-  const confirmCancelButton = document.getElementById('confirmComplaintCancel');
+  if (!window.bootstrap) return;
 
-  if (!form || !confirmButton || !confirmModalElement || !complaintModalElement ||
-      !openSubmitConfirm || !openCancelConfirm || !cancelConfirmModalElement ||
-      !confirmCancelButton || !window.bootstrap) return;
+  const form = document.getElementById('complaintForm');
+  const modalEl = document.getElementById('complaintModal');
+  const submitModalEl = document.getElementById('confirmSubmitModal');
+  const cancelModalEl = document.getElementById('confirmCancelModal');
+  const openSubmitBtn = document.getElementById('openSubmitConfirm');
+  const openCancelBtn = document.getElementById('openCancelConfirm');
+  const confirmSubmitBtn = document.getElementById('confirmSubmitButton');
+  const confirmCancelBtn = document.getElementById('confirmCancelButton');
+  if (!form || !modalEl) return;
 
   form.querySelectorAll('input, select, textarea').forEach(function (field) {
-    if (field.name && field.type !== 'hidden' && field.type !== 'submit' && field.type !== 'button') {
+    if (field.name && field.type !== 'hidden') {
       field.required = true;
       field.setAttribute('aria-required', 'true');
     }
   });
 
-  openSubmitConfirm.addEventListener('click', function () {
+  function swapModal(fromEl, toEl) {
+    fromEl.addEventListener('hidden.bs.modal', function handler() {
+      fromEl.removeEventListener('hidden.bs.modal', handler);
+      bootstrap.Modal.getOrCreateInstance(toEl).show();
+    });
+    bootstrap.Modal.getOrCreateInstance(fromEl).hide();
+  }
+
+  openSubmitBtn.addEventListener('click', function () {
     if (!form.reportValidity()) return;
-    complaintModalElement.addEventListener('hidden.bs.modal', function showSubmitConfirmation() {
-      complaintModalElement.removeEventListener('hidden.bs.modal', showSubmitConfirmation);
-      bootstrap.Modal.getOrCreateInstance(confirmModalElement).show();
-    }, { once: true });
-    bootstrap.Modal.getOrCreateInstance(complaintModalElement).hide();
+    swapModal(modalEl, submitModalEl);
   });
 
-  openCancelConfirm.addEventListener('click', function () {
-    complaintModalElement.addEventListener('hidden.bs.modal', function showCancelConfirmation() {
-      complaintModalElement.removeEventListener('hidden.bs.modal', showCancelConfirmation);
-      bootstrap.Modal.getOrCreateInstance(cancelConfirmModalElement).show();
-    }, { once: true });
-    bootstrap.Modal.getOrCreateInstance(complaintModalElement).hide();
+  openCancelBtn.addEventListener('click', function () {
+    swapModal(modalEl, cancelModalEl);
   });
 
-  confirmCancelButton.addEventListener('click', function () {
-    bootstrap.Modal.getOrCreateInstance(cancelConfirmModalElement).hide();
+  confirmCancelBtn.addEventListener('click', function () {
+    bootstrap.Modal.getOrCreateInstance(cancelModalEl).hide();
     form.reset();
   });
 
-  confirmButton.addEventListener('click', function () {
-    if (form.reportValidity()) form.requestSubmit();
+  confirmSubmitBtn.addEventListener('click', function () {
+    form.requestSubmit();
   });
 });
 </script>
@@ -243,10 +192,8 @@ document.addEventListener('DOMContentLoaded', function () {
 {% if form.errors %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const modalElement = document.getElementById('complaintModal');
-  if (modalElement && window.bootstrap) {
-    bootstrap.Modal.getOrCreateInstance(modalElement).show();
-  }
+  const el = document.getElementById('complaintModal');
+  if (el && window.bootstrap) bootstrap.Modal.getOrCreateInstance(el).show();
 });
 </script>
 {% endif %}
