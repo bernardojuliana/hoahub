@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Service Requests{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">
+      <i class="bi bi-tools me-2 text-primary"></i>Service Requests
+    </h3>
+    <p class="text-muted small mb-0">Review and resolve member submissions</p>
+  </div>
+</div>
+
+<!-- Status filter -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="?"
+     class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+  {% for value, label in status_choices %}
+  <a href="?status={{ value }}"
+     class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+{% if complaints %}
+<div class="row g-3">
+  {% for complaint in complaints %}
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h6 class="fw-bold mb-0">{{ complaint.subject }}</h6>
+              {% if complaint.kind == 'COMPLAINT' and complaint.category %}
+                <span class="badge bg-secondary">{{ complaint.get_category_display }}</span>
+              {% endif %}
+            </div>
+            <div class="text-muted small mb-2">
+              By <strong>{{ complaint.submitted_by.get_full_name|default:complaint.submitted_by.username }}</strong>
+              &mdash; {{ complaint.date_submitted|date:"M d, Y" }}
+            </div>
+            <p class="text-muted small mb-0">{{ complaint.description|truncatechars:150 }}</p>
+            {% if complaint.admin_notes %}
+            <div class="mt-2 text-muted small">
+              <strong>Notes:</strong> {{ complaint.admin_notes|truncatechars:80 }}
+            </div>
+            {% endif %}
+          </div>
+          <div class="ms-3 text-end flex-shrink-0">
+            {% if complaint.status == 'RECEIVED' %}
+              <span class="badge bg-info d-block mb-2">Received</span>
+            {% elif complaint.status == 'IN_PROGRESS' %}
+              <span class="badge bg-warning text-dark d-block mb-2">In Progress</span>
+            {% else %}
+              <span class="badge bg-success d-block mb-2">Resolved</span>
+            {% endif %}
+            <button type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#updateComplaintModal"
+                    data-update-url="{% url 'community:admin_complaint_update' complaint.id %}">
+              <i class="bi bi-pencil me-1"></i>Update
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
+    <h5 class="mt-3">No service requests found</h5>
+    <p class="text-muted">No submissions match the current filter.</p>
+  </div>
+</div>
+{% endif %}
+
+{% include "partials/pagination.html" with page_obj=page_obj %}
+
+
+<!-- Update Modal -->
+<div class="modal fade" id="updateComplaintModal" tabindex="-1" aria-labelledby="updateComplaintModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="updateComplaintModalLabel">
+          <i class="bi bi-pencil-square text-primary me-2"></i>Update Service Request
+        </h5>
+      </div>
+      <div class="modal-body" id="updateComplaintModalBody">
+        <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading form...</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+#updateComplaintModal .modal-content,
+#complaintSaveConfirmModal .modal-content,
+#complaintCancelConfirmModal .modal-content {
+  color: var(--bs-body-color, #212529);
+  background: var(--bs-body-bg, #fff);
+}
+#updateComplaintModal .modal-header,
+#updateComplaintModal .modal-footer,
+#complaintSaveConfirmModal .modal-header,
+#complaintSaveConfirmModal .modal-footer,
+#complaintCancelConfirmModal .modal-header,
+#complaintCancelConfirmModal .modal-footer {
+  border-color: var(--bs-border-color, #dee2e6);
+}
+#updateComplaintModal .text-muted,
+#updateComplaintModal .form-text,
+#complaintSaveConfirmModal .text-muted,
+#complaintCancelConfirmModal .text-muted {
+  color: var(--bs-secondary-color, #6c757d) !important;
+}
+#updateComplaintModal .modal-body { max-height: calc(100dvh - 10rem); overflow-y: auto; }
+#updateComplaintModal .form-control,
+#updateComplaintModal .form-select,
+#updateComplaintModal textarea,
+#updateComplaintModal select {
+  color: var(--bs-body-color, #212529);
+  background-color: var(--bs-body-bg, #fff);
+  border-color: var(--bs-border-color, #ced4da);
+}
+/* Keep confirmation dialogs above the page and make their controls clickable */
+#complaintSaveConfirmModal,
+#complaintCancelConfirmModal {
+  z-index: 1070 !important;
+  pointer-events: auto !important;
+}
+.modal-backdrop.complaint-confirm-backdrop {
+  z-index: 1065 !important;
+}
+#complaintSaveConfirmModal .modal-dialog,
+#complaintCancelConfirmModal .modal-dialog,
+#complaintSaveConfirmModal .modal-content,
+#complaintCancelConfirmModal .modal-content,
+#complaintSaveConfirmModal button,
+#complaintCancelConfirmModal button {
+  pointer-events: auto !important;
+}
+
+/* Dark-mode contrast for the dynamically loaded form and modals.
+   The site's theme toggle is applied to html.dark-mode. */
+html.dark-mode #updateComplaintModal .modal-content,
+html.dark-mode #complaintSaveConfirmModal .modal-content,
+html.dark-mode #complaintCancelConfirmModal .modal-content {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html.dark-mode #updateComplaintModal .modal-header,
+html.dark-mode #updateComplaintModal .modal-body,
+html.dark-mode #updateComplaintModal .modal-footer,
+html.dark-mode #complaintSaveConfirmModal .modal-header,
+html.dark-mode #complaintSaveConfirmModal .modal-body,
+html.dark-mode #complaintSaveConfirmModal .modal-footer,
+html.dark-mode #complaintCancelConfirmModal .modal-header,
+html.dark-mode #complaintCancelConfirmModal .modal-body,
+html.dark-mode #complaintCancelConfirmModal .modal-footer {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html.dark-mode #updateComplaintModal label,
+html.dark-mode #updateComplaintModal .form-label,
+html.dark-mode #updateComplaintModal .form-text,
+html.dark-mode #updateComplaintModal .text-muted,
+html.dark-mode #updateComplaintModal small,
+html.dark-mode #complaintSaveConfirmModal .text-muted,
+html.dark-mode #complaintCancelConfirmModal .text-muted {
+  color: #cbd5e1 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal .form-control,
+html.dark-mode #updateComplaintModal .form-select,
+html.dark-mode #updateComplaintModal input,
+html.dark-mode #updateComplaintModal textarea,
+html.dark-mode #updateComplaintModal select {
+  color: #f8fafc !important;
+  background-color: #0f172a !important;
+  border-color: #64748b !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal input::placeholder,
+html.dark-mode #updateComplaintModal textarea::placeholder {
+  color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+html.dark-mode #updateComplaintModal .btn-close,
+html.dark-mode #complaintSaveConfirmModal .btn-close,
+html.dark-mode #complaintCancelConfirmModal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%) !important;
+}
+html.dark-mode #updateComplaintModal .card,
+html.dark-mode #updateComplaintModal .card-body,
+html.dark-mode #updateComplaintModal .border,
+html.dark-mode #updateComplaintModal .bg-light {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+</style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const modalEl = document.getElementById("updateComplaintModal");
+  const bodyEl = document.getElementById("updateComplaintModalBody");
+  if (!modalEl || !bodyEl || !window.bootstrap) return;
+
+  const loadingHtml = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="text-muted mt-2 mb-0">Loading form...</p></div>';
+
+  const confirmations = `
+    <div class="modal fade" id="complaintSaveConfirmModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-chat-square-text-fill text-primary fs-3"></i><div><p class="mb-1 fw-semibold">Save this update?</p><p class="mb-0 text-muted">The status and admin notes will be updated.</p></div></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueComplaintEditing">Continue Editing</button><button type="button" class="btn btn-primary" id="confirmComplaintSave"><i class="bi bi-check-lg me-1"></i>Yes, Save Update</button></div>
+      </div></div>
+    </div>
+    <div class="modal fade" id="complaintCancelConfirmModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 shadow">
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-question-circle-fill text-primary me-2"></i>Are you sure?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div class="d-flex align-items-start gap-3"><i class="bi bi-exclamation-circle-fill text-warning fs-3"></i><div><p class="mb-1 fw-semibold">Cancel editing?</p><p class="mb-0 text-muted">Your unsaved changes will be lost.</p></div></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="continueCancelComplaintEditing">Continue Editing</button><button type="button" class="btn btn-danger" id="confirmComplaintCancel"><i class="bi bi-x-lg me-1"></i>Yes, Cancel</button></div>
+      </div></div>
+    </div>`;
+
+  function showConfirmation(confirmEl) {
+    modalEl.addEventListener("hidden.bs.modal", function showOnce() {
+      modalEl.removeEventListener("hidden.bs.modal", showOnce);
+      const confirmation = bootstrap.Modal.getOrCreateInstance(confirmEl, { backdrop: true, keyboard: true, focus: true });
+      confirmEl.addEventListener("shown.bs.modal", function markBackdropOnce() {
+        confirmEl.removeEventListener("shown.bs.modal", markBackdropOnce);
+        const backdrops = document.querySelectorAll(".modal-backdrop");
+        if (backdrops.length) backdrops[backdrops.length - 1].classList.add("complaint-confirm-backdrop");
+      });
+      confirmation.show();
+    });
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+  }
+
+  function returnToUpdateForm(confirmEl) {
+    confirmEl.addEventListener("hidden.bs.modal", function showOnce() {
+      confirmEl.removeEventListener("hidden.bs.modal", showOnce);
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+    bootstrap.Modal.getOrCreateInstance(confirmEl).hide();
+  }
+
+  modalEl.addEventListener("show.bs.modal", async function (event) {
+    const trigger = event.relatedTarget;
+    const url = trigger && trigger.getAttribute("data-update-url");
+    if (!url) return;
+    bodyEl.innerHTML = loadingHtml;
+
+    try {
+      const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+      if (!response.ok) throw new Error("Could not load form.");
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      const sourceCardBody = doc.querySelector(".card .card-body");
+      const sourceForm = doc.querySelector("form");
+      if (!sourceCardBody || !sourceForm) throw new Error("Update form was not found.");
+
+      bodyEl.innerHTML = sourceCardBody.innerHTML;
+      const form = bodyEl.querySelector("form");
+      if (!form) throw new Error("Form could not be loaded.");
+      form.action = url;
+      form.method = "post";
+      form.removeAttribute("onsubmit");
+
+      const oldActions = form.querySelector(".d-flex.gap-2");
+      if (oldActions) oldActions.remove();
+      form.insertAdjacentHTML("beforeend", `
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-outline-secondary" id="cancelComplaintUpdateForm">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveComplaintUpdateForm"><i class="bi bi-check-lg me-1"></i>Save Update</button>
+        </div>`);
+
+      document.querySelectorAll("#complaintSaveConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
+      document.body.insertAdjacentHTML("beforeend", confirmations);
+      const saveConfirm = document.getElementById("complaintSaveConfirmModal");
+      const cancelConfirm = document.getElementById("complaintCancelConfirmModal");
+
+      document.getElementById("saveComplaintUpdateForm").addEventListener("click", function () {
+        if (form.reportValidity()) showConfirmation(saveConfirm);
+      });
+
+      document.getElementById("confirmComplaintSave").addEventListener("click", async function () {
+        const confirmButton = document.getElementById("confirmComplaintSave");
+        const originalButtonHtml = confirmButton.innerHTML;
+        confirmButton.disabled = true;
+        confirmButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...';
+
+        try {
+          const response = await fetch(form.action || url, {
+            method: "POST",
+            body: new FormData(form),
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+          });
+          if (!response.ok) throw new Error("The server could not save this update.");
+          // Django redirects to the list after saving. Follow that destination so the updated status is shown.
+          window.location.href = response.url || window.location.href;
+        } catch (error) {
+          console.error("Update failed:", error);
+          confirmButton.disabled = false;
+          confirmButton.innerHTML = originalButtonHtml;
+          bootstrap.Modal.getOrCreateInstance(saveConfirm).hide();
+          bodyEl.insertAdjacentHTML(
+            "afterbegin",
+            '<div class="alert alert-danger" role="alert">Hindi na-save ang update. Pakisubukan muli.</div>'
+          );
+          bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+      });
+
+      document.getElementById("cancelComplaintUpdateForm").addEventListener("click", function () {
+        showConfirmation(cancelConfirm);
+      });
+      document.getElementById("continueComplaintEditing").addEventListener("click", function () {
+        returnToUpdateForm(saveConfirm);
+      });
+      document.getElementById("continueCancelComplaintEditing").addEventListener("click", function () {
+        returnToUpdateForm(cancelConfirm);
+      });
+      document.getElementById("confirmComplaintCancel").addEventListener("click", function () {
+        bootstrap.Modal.getOrCreateInstance(cancelConfirm).hide();
+        setTimeout(function () {
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }, 150);
+      });
+    } catch (error) {
+      bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Could not load the form. Please try again.</div>';
+      console.error(error);
+    }
+  });
+
+  modalEl.addEventListener("hidden.bs.modal", function () {
+    bodyEl.innerHTML = loadingHtml;
+    document.querySelectorAll("#complaintSaveConfirmModal, #complaintCancelConfirmModal").forEach(el => el.remove());
+  });
+});
+</script>
+
+{% endblock %}

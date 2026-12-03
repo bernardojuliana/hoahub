@@ -1,34 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Complaints & Requests{% endblock %}
+{% block title %}Complaints{% endblock %}
 
 {% block content %}
 
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h3 class="fw-bold mb-0">
-      <i class="bi bi-chat-left-text me-2 text-primary"></i>Complaints & Requests
+      <i class="bi bi-chat-left-text me-2 text-primary"></i>Complaints
     </h3>
     <p class="text-muted small mb-0">Review and resolve member submissions</p>
   </div>
 </div>
 
-<!-- Kind tabs -->
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item">
-    <a class="nav-link {% if kind == 'COMPLAINT' %}active{% endif %}" href="?kind=COMPLAINT">Complaints</a>
-  </li>
-  <li class="nav-item">
-    <a class="nav-link {% if kind == 'REQUEST' %}active{% endif %}" href="?kind=REQUEST">Service Requests</a>
-  </li>
-</ul>
-
 <!-- Status filter -->
 <div class="d-flex flex-wrap gap-2 mb-4">
-  <a href="?kind={{ kind }}"
+  <a href="?"
      class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
   {% for value, label in status_choices %}
-  <a href="?kind={{ kind }}&status={{ value }}"
+  <a href="?status={{ value }}"
      class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
     {{ label }}
   </a>
@@ -87,7 +77,7 @@
 <div class="card border-0 shadow-sm">
   <div class="card-body text-center py-5">
     <i class="bi bi-inbox text-muted" style="font-size:3rem;"></i>
-    <h5 class="mt-3">No {% if kind == 'REQUEST' %}service requests{% else %}complaints{% endif %} found</h5>
+    <h5 class="mt-3">No complaints found</h5>
     <p class="text-muted">No submissions match the current filter.</p>
   </div>
 </div>
@@ -102,7 +92,7 @@
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
         <h5 class="modal-title fw-bold" id="updateComplaintModalLabel">
-          <i class="bi bi-pencil-square text-primary me-2"></i>Update Entry
+          <i class="bi bi-pencil-square text-primary me-2"></i>Update Complaint
         </h5>
       </div>
       <div class="modal-body" id="updateComplaintModalBody">

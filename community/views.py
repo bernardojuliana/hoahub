@@ -193,7 +193,7 @@ def complaint_submit(request):
                     f'{request.user.get_full_name() or request.user.username} '
                     f'submitted a complaint: "{complaint.subject}".'
                 ),
-                url=reverse("community:admin_complaints_list") + "?kind=COMPLAINT",
+                url=reverse("community:admin_complaints_list"),
             )
 
         messages.success(request, "Your complaint has been submitted.")
@@ -242,7 +242,7 @@ def request_submit(request):
                     f'{request.user.get_full_name() or request.user.username} '
                     f'submitted a service request: "{service_request.subject}".'
                 ),
-                url=reverse("community:admin_complaints_list") + "?kind=REQUEST",
+                url=reverse("community:admin_service_requests_list"),
             )
 
         messages.success(request, "Your service request has been submitted.")
@@ -257,12 +257,11 @@ def request_submit(request):
 
 @admin_required
 def admin_complaints_list(request):
-    kind = request.GET.get("kind", ComplaintKind.COMPLAINT)
-    if kind not in ComplaintKind.values:
-        kind = ComplaintKind.COMPLAINT
-
+    """Admin page showing complaints only."""
     status = request.GET.get("status", "")
-    qs = Complaint.objects.select_related("submitted_by").filter(kind=kind)
+    qs = Complaint.objects.select_related("submitted_by").filter(
+        kind=ComplaintKind.COMPLAINT
+    )
 
     if status in ComplaintStatus.values:
         qs = qs.filter(status=status)
@@ -273,7 +272,30 @@ def admin_complaints_list(request):
     return render(request, "community/admin_complaints_list.html", {
         "complaints": page_obj,
         "page_obj": page_obj,
-        "kind": kind,
+        "kind": ComplaintKind.COMPLAINT,
+        "status_filter": status,
+        "status_choices": ComplaintStatus.choices,
+    })
+
+
+@admin_required
+def admin_service_requests_list(request):
+    """Separate admin page showing service requests only."""
+    status = request.GET.get("status", "")
+    qs = Complaint.objects.select_related("submitted_by").filter(
+        kind=ComplaintKind.REQUEST
+    )
+
+    if status in ComplaintStatus.values:
+        qs = qs.filter(status=status)
+    else:
+        status = ""
+
+    page_obj = _paginate(request, qs)
+    return render(request, "community/admin_service_requests_list.html", {
+        "complaints": page_obj,
+        "page_obj": page_obj,
+        "kind": ComplaintKind.REQUEST,
         "status_filter": status,
         "status_choices": ComplaintStatus.choices,
     })
@@ -318,9 +340,12 @@ def admin_complaint_update(request, complaint_id):
                 )
 
             messages.success(request, "Status updated successfully.")
-            return redirect(
-                f"{reverse('community:admin_complaints_list')}?kind={updated.kind}"
+            admin_list_url = (
+                "community:admin_service_requests_list"
+                if updated.kind == ComplaintKind.REQUEST
+                else "community:admin_complaints_list"
             )
+            return redirect(admin_list_url)
     else:
         form = ComplaintUpdateForm(instance=complaint)
 

@@ -166,6 +166,7 @@
       <div class="sidebar-section-label">Community</div>
       {% url 'community:announcements_list' as url_announcements %}
       {% url 'community:admin_complaints_list' as url_complaints %}
+{% url 'community:admin_service_requests_list' as url_service_requests %}
       {% url 'community:donations_list' as url_donations %}
       <ul class="nav flex-column gap-1 mb-1">
         <li>
@@ -176,6 +177,11 @@
         <li>
           <a href="{{ url_complaints }}" class="nav-link {% if request.path == url_complaints %}active{% endif %}">
             <i class="bi bi-chat-left-text"></i> Complaints
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_service_requests }}" class="nav-link {% if request.path == url_service_requests %}active{% endif %}">
+            <i class="bi bi-tools"></i> Service Requests
           </a>
         </li>
         <li>

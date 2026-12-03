@@ -49,6 +49,7 @@ urlpatterns = [
     path('complaints/mine/',                            views.my_complaints,               name='my_complaints'),
     path('complaints/submit/',                          views.complaint_submit,            name='complaint_submit'),
     path('complaints/admin/',                           views.admin_complaints_list,       name='admin_complaints_list'),
+    path('requests/admin/',                             views.admin_service_requests_list, name='admin_service_requests_list'),
     path('complaints/admin/<int:complaint_id>/',        views.admin_complaint_update,      name='admin_complaint_update'),
 
     # --- Service Requests ---
